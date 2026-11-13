@@ -39,7 +39,8 @@ import java.io.File
 /** Settings persisted in SharedPreferences; defaults come from core's settings.json. */
 class SettingsRepository(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-    private val defaults: Settings = ConfigJson.json.decodeFromString(Settings.serializer(), ConfigLoader.resource(ConfigLoader.SETTINGS))
+    /** Shipped defaults (placeholder test numbers); the UI warns while they are unchanged. */
+    val defaults: Settings = ConfigJson.json.decodeFromString(Settings.serializer(), ConfigLoader.resource(ConfigLoader.SETTINGS))
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<Settings> = _settings
 

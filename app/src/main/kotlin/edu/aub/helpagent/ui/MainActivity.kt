@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -32,11 +33,27 @@ class MainActivity : ComponentActivity() {
             }.toTypedArray()
         )
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFFB71C1C), secondary = Color(0xFF37474F))) {
+            MaterialTheme(
+                colorScheme = lightColorScheme(
+                    primary = Palette.Red, secondary = Palette.Grey, background = Color.White, surface = Color.White,
+                    onBackground = Palette.Ink, onSurface = Palette.Ink,
+                ),
+            ) {
                 Surface {
                     var screen by remember { mutableStateOf(Screen.MAIN) }
+                    BackHandler(enabled = screen != Screen.MAIN) { screen = Screen.MAIN }
                     when (screen) {
-                        Screen.MAIN -> MainScreen(vm, onOpenFeasibility = { screen = Screen.FEASIBILITY }, onOpenHelpers = { screen = Screen.HELPERS })
+                        Screen.MAIN -> MainScreen(
+                            vm,
+                            onOpenSettings = { screen = Screen.SETTINGS },
+                            onOpenDebug = { screen = Screen.DEBUG },
+                            onOpenHelpers = { screen = Screen.HELPERS },
+                        )
+                        Screen.SETTINGS -> SettingsScreen(
+                            vm, onBack = { screen = Screen.MAIN },
+                            onOpenFeasibility = { screen = Screen.FEASIBILITY }, onOpenDebug = { screen = Screen.DEBUG },
+                        )
+                        Screen.DEBUG -> DebugScreen(vm, onBack = { screen = Screen.MAIN })
                         Screen.FEASIBILITY -> FeasibilityScreen(vm, onBack = { screen = Screen.MAIN })
                         Screen.HELPERS -> HelperScreen(vm, onBack = { screen = Screen.MAIN })
                     }
@@ -46,4 +63,4 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Screen { MAIN, FEASIBILITY, HELPERS }
+enum class Screen { MAIN, SETTINGS, DEBUG, FEASIBILITY, HELPERS }

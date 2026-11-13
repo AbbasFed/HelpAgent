@@ -95,7 +95,8 @@ fun FeasibilityScreen(vm: MainViewModel, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        Row { TextButton(onClick = onBack) { Text("← Back") }; Text("M1 feasibility: on-device LLM", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp)) }
+        Row { TextButton(onClick = onBack) { Text("← Back") }; Text("LLM feasibility test (M1)", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(top = 12.dp)) }
+        Text("Loads the on-device model, sends one sentence through the real agent prompt, and shows the raw output, the validated tool call, latency and memory.", fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Input (or use mic)") })
         Row {
             Button(onClick = { runOnce(input) }, enabled = !busy) { Text(if (busy) "Running…" else "Run once") }

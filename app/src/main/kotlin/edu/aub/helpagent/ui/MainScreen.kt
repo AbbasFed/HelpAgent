@@ -1,38 +1,55 @@
 package edu.aub.helpagent.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import edu.aub.helpagent.BuildConfig
@@ -44,207 +61,351 @@ import edu.aub.helpagent.core.model.HelpStatus
 import edu.aub.helpagent.core.model.IncidentPhase
 import edu.aub.helpagent.core.model.IncidentState
 import edu.aub.helpagent.core.model.QuestionKind
+import edu.aub.helpagent.core.model.TaskStatus
 import edu.aub.helpagent.platform.SpeechInput
+import java.io.File
 
-/** Section 7: one main screen. Card on top, one question, timers + help status, big buttons, mic. */
+/**
+ * Section 7: one main screen. Top to bottom: what is happening (status), the one question the
+ * assistant is waiting for, what to do now (card + task), the assistant's last words, the big
+ * action buttons, and a talk bar (mic + typed fallback) pinned at the bottom.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(vm: MainViewModel, onOpenFeasibility: () -> Unit, onOpenHelpers: () -> Unit) {
+fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit, onOpenDebug: () -> Unit, onOpenHelpers: () -> Unit) {
     val state by vm.state.collectAsState()
     val settings by vm.settings.collectAsState()
     val speech by vm.speechStatus.collectAsState()
     val restored by vm.restoredNotice.collectAsState()
     val now by vm.now.collectAsState()
-    val card = vm.graph.config.cards.card(state.activeCardId ?: "")
-    var showDebug by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
-    var typed by remember { mutableStateOf("") }
     val started = state.journal.isNotEmpty()
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("HelpAgent  •  ${if (settings.agentMode == AgentMode.LLM) "agent" else "baseline B"}", fontWeight = FontWeight.Bold)
-            Row {
-                TextButton(onClick = { showSettings = !showSettings }) { Text("Settings") }
-                if (BuildConfig.DEBUG_DRAWER) TextButton(onClick = { showDebug = !showDebug }) { Text("Debug") }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text("Help Agent", fontWeight = FontWeight.Bold)
+                        Text(
+                            if (settings.agentMode == AgentMode.LLM) "AI agent · offline" else "Rule-based · offline",
+                            fontSize = 12.sp, color = Palette.Muted,
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, "Settings") }
+                    if (BuildConfig.DEBUG_DRAWER) IconButton(onClick = onOpenDebug) { Icon(Icons.Default.BugReport, "Debug") }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
+            )
+        },
+        bottomBar = { if (started) TalkBar(vm, speech, state) },
+        containerColor = Color.White,
+    ) { inner ->
+        Column(Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            SetupBanners(vm, settings.agentMode, settings.modelPath, vm.testNumbersConfigured())
+            if (restored) Panel(Palette.BlueBg) { Text("Resumed the incident from before the app was closed. Everything you did is still here.", fontSize = 15.sp) }
+
+            if (!started) HomeContent(vm) else IncidentContent(vm, state, now, onOpenHelpers)
+            VSpace(24)
+        }
+    }
+}
+
+/* ---------------- before START ---------------- */
+
+@Composable
+private fun HomeContent(vm: MainViewModel) {
+    VSpace(20)
+    Text("Someone needs help?", fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 36.sp)
+    VSpace(8)
+    Text(
+        "I will guide you step by step, call for help, keep trying until someone confirms, and keep a record you can hand to the responders. " +
+            "Everything works without internet.",
+        fontSize = 17.sp, lineHeight = 24.sp, color = Palette.Ink,
+    )
+    VSpace(20)
+    BigButton("START — get help for this person", Palette.Red, icon = Icons.Default.Call, subtitle = "Nothing is dialled until you press “Call help”") { vm.startIncident() }
+    SectionLabel("How it works")
+    Panel(Palette.GreyBg) {
+        Step("1", "I show you one thing to do at a time, and say it out loud.")
+        Step("2", "Tell me where you are (GPS, or name a nearby landmark).")
+        Step("3", "Press “Call help”. I call your test contacts in order, and retry if nobody answers.")
+        Step("4", "After each call, tell me what happened. When help is confirmed, I keep you updated.")
+        Step("5", "When responders arrive, I read them a summary of everything.")
+    }
+    SectionLabel("How to talk to me")
+    Panel(Palette.GreyBg) {
+        Text("Tap the microphone and speak right away, or type in the box. You can say things like:", fontSize = 15.sp)
+        VSpace(6)
+        Text("• “I'm near Jafet library”\n• “He is breathing but not responding”\n• “Nobody answered”\n• “They accepted, ten minutes”", fontSize = 15.sp, lineHeight = 22.sp)
+    }
+}
+
+@Composable
+private fun Step(n: String, text: String) {
+    Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
+        Surface(color = Palette.Red, shape = CircleShape) {
+            Text(n, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(text, fontSize = 15.sp, lineHeight = 21.sp)
+    }
+}
+
+/* ---------------- during the incident ---------------- */
+
+@Composable
+private fun IncidentContent(vm: MainViewModel, state: IncidentState, now: Long, onOpenHelpers: () -> Unit) {
+    val config = vm.graph.config
+    val card = vm.graph.config.cards.card(state.activeCardId ?: "")
+
+    // 1. What is happening with the request for help.
+    val sv = helpStatusView(state, now, config)
+    VSpace(8)
+    Panel(sv.bg) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(sv.icon, null, Modifier.size(30.dp), tint = sv.color)
+            Spacer(Modifier.width(10.dp))
+            Text(sv.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = sv.color, lineHeight = 25.sp)
+        }
+        VSpace(6)
+        Text(sv.detail, fontSize = 15.sp, lineHeight = 21.sp)
+        VSpace(10)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            InfoPill(Icons.Default.LocationOn, locationText(state), if (state.location.status.name == "UNKNOWN") Palette.Amber else Palette.Blue)
+        }
+        VSpace(6)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            InfoPill(Icons.Default.Call, attemptsSummary(state, config.policy.retry.maxAttemptsTotal), Palette.Grey)
+            state.timers.filter { !it.finished }.forEach { t ->
+                InfoPill(Icons.Default.Timer, "${t.label}: ${fmtCountdown(secondsLeft(t.endsAt, now))}", Palette.Blue)
             }
         }
-        if (restored) Text("Resumed incident after restart.", color = MaterialTheme.colorScheme.primary)
+    }
 
-        if (showSettings) SettingsPanel(vm, settings, onOpenFeasibility)
+    // 2. The one question the assistant is waiting for.
+    state.pendingQuestion?.let { q -> VSpace(10); QuestionCard(vm, state, q.kind, q.text, q.options) }
 
-        if (!started) {
-            Spacer(Modifier.height(24.dp))
-            Text("Help me get help for this person.", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(16.dp))
-            BigButton("START", Color(0xFFB71C1C)) { vm.startIncident() }
-        } else {
-            // Top: current card
-            Card(Modifier.fillMaxWidth().padding(vertical = 8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0))) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(card?.title ?: "Getting ready…", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(6.dp))
-                    Text(card?.text ?: "", fontSize = 20.sp)
-                }
+    // 3. What to do now.
+    if (card != null && state.phase != IncidentPhase.HANDED_OVER) {
+        SectionLabel("What to do now")
+        Panel(Palette.AmberBg) {
+            Text(card.title, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
+            VSpace(6)
+            Text(cardBody(card.text), fontSize = 19.sp, lineHeight = 27.sp)
+            if (isPlaceholder(card.text)) {
+                VSpace(8)
+                Text("Draft guidance — not medically reviewed", fontSize = 12.sp, color = Palette.Muted)
             }
-            // One outstanding question
-            state.pendingQuestion?.let { q ->
-                Card(Modifier.fillMaxWidth().padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD))) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(q.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                        if (q.kind == QuestionKind.CALL_OUTCOME) OutcomeButtons(vm)
-                        if (q.kind == QuestionKind.PLACE_CLARIFY) q.options.forEach { opt ->
-                            OutlinedButton(onClick = { vm.submit(Event.UserSpeech(opt)) }, Modifier.fillMaxWidth()) { Text(opt, fontSize = 18.sp) }
-                        }
+            state.activeTask?.let { task ->
+                VSpace(12)
+                if (task.status == TaskStatus.DONE) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("✓ You marked this as done", fontWeight = FontWeight.SemiBold, color = Palette.Green, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { vm.button(ButtonKind.NOT_DONE) }) { Text("Undo") }
+                    }
+                } else {
+                    Text("Have you done this?", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    VSpace(6)
+                    RowSpaced {
+                        BigButton("Yes, done", Palette.Green, Modifier.weight(1f)) { vm.button(ButtonKind.DONE) }
+                        BigOutlinedButton("Not yet", Palette.Amber, Modifier.weight(1f)) { vm.button(ButtonKind.NOT_DONE) }
                     }
                 }
             }
-            StatusRow(state, now)
-            state.lastSpoken?.let { Text("🔊 $it", fontSize = 16.sp, modifier = Modifier.padding(vertical = 4.dp)) }
+        }
+    }
 
-            // Big buttons
-            Row(Modifier.fillMaxWidth()) {
-                BigButton("Repeat", Color(0xFF546E7A), Modifier.weight(1f)) { vm.button(ButtonKind.REPEAT) }
+    // 4. The assistant's last words.
+    state.lastSpoken?.let { spoken ->
+        VSpace(10)
+        Surface(Modifier.fillMaxWidth(), color = Palette.GreyBg, shape = RoundedCornerShape(18.dp)) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = Palette.Grey)
                 Spacer(Modifier.width(8.dp))
-                BigButton("Done", Color(0xFF2E7D32), Modifier.weight(1f)) { vm.button(ButtonKind.DONE) }
-                Spacer(Modifier.width(8.dp))
-                BigButton("Not done", Color(0xFFEF6C00), Modifier.weight(1f)) { vm.button(ButtonKind.NOT_DONE) }
-            }
-            Spacer(Modifier.height(8.dp))
-            BigButton("Something changed", Color(0xFF6A1B9A)) { vm.button(ButtonKind.SOMETHING_CHANGED) }
-            Spacer(Modifier.height(8.dp))
-            BigButton(callLabel(state), Color(0xFFB71C1C)) { vm.button(ButtonKind.CALL_HELP) }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth()) {
-                BigButton("Prepare handover", Color(0xFF1565C0), Modifier.weight(1f)) { vm.button(ButtonKind.PREPARE_HANDOVER) }
-                Spacer(Modifier.width(8.dp))
-                when (state.phase) {
-                    IncidentPhase.ACTIVE -> BigButton("Responder arrived", Color(0xFF00695C), Modifier.weight(1f)) { vm.button(ButtonKind.RESPONDER_ARRIVED) }
-                    IncidentPhase.RESPONDER_ARRIVED -> BigButton("Handed over", Color(0xFF00695C), Modifier.weight(1f)) { vm.button(ButtonKind.HANDED_OVER) }
-                    IncidentPhase.HANDED_OVER -> BigButton("New incident", Color(0xFF455A64), Modifier.weight(1f)) { vm.startIncident() }
+                Column(Modifier.weight(1f)) {
+                    Text("Assistant said", fontSize = 12.sp, color = Palette.Muted)
+                    Text(spoken, fontSize = 16.sp, lineHeight = 22.sp)
                 }
-            }
-            if (state.retry != null) TextButton(onClick = { vm.button(ButtonKind.CANCEL) }) { Text("Cancel automatic retries") }
-            TextButton(onClick = onOpenHelpers) { Text("Helpers (hotspot + QR)") }
-
-            // Mic + typed fallback
-            Spacer(Modifier.height(8.dp))
-            val listening = speech is SpeechInput.Status.Listening
-            BigButton(
-                when (speech) {
-                    is SpeechInput.Status.Listening -> "🎤 Listening… (tap to stop)"
-                    is SpeechInput.Status.Unavailable -> "🎤 Offline speech unavailable – type below"
-                    is SpeechInput.Status.Error -> "🎤 ${(speech as SpeechInput.Status.Error).message} – tap to retry"
-                    else -> "🎤 Speak"
-                },
-                if (listening) Color(0xFFC62828) else Color(0xFF37474F),
-            ) { if (listening) vm.speech.stop() else vm.speech.start() }
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                OutlinedTextField(typed, { typed = it }, Modifier.weight(1f), placeholder = { Text("…or type what you'd say") }, singleLine = true)
-                Spacer(Modifier.width(6.dp))
-                Button(onClick = { if (typed.isNotBlank()) { vm.submit(Event.UserSpeech(typed)); typed = "" } }) { Text("Send") }
+                TextButton(onClick = { vm.button(ButtonKind.REPEAT) }) { Text("Say again") }
             }
         }
+    }
 
-        if (showDebug && BuildConfig.DEBUG_DRAWER) DebugDrawer(vm, state)
+    // 5. Actions.
+    if (state.phase == IncidentPhase.HANDED_OVER) {
+        SectionLabel("Incident closed")
+        Panel(Palette.GreenBg) {
+            Text("Handover complete. The record is kept on this phone.", fontSize = 16.sp)
+            VSpace(10)
+            BigButton("Start a new incident", Palette.Grey) { vm.startIncident() }
+        }
+        return
+    }
+
+    SectionLabel("Get help")
+    val next = vm.graph.policy.nextContact(state)
+    val calling = state.activeCall != null
+    BigButton(
+        label = when {
+            calling -> "Call in progress"
+            state.helpStatus == HelpStatus.CONFIRMED -> "Call again"
+            state.contactAttempts.isEmpty() -> "Call help now"
+            else -> "Call the next contact now"
+        },
+        subtitle = when {
+            calling -> "When it ends, tell me what happened above"
+            state.helpStatus == HelpStatus.CONFIRMED -> "Help is already confirmed — only if needed"
+            next != null -> "Will call: ${contactName(vm.graph.config, next.id)}"
+            else -> "No contact available — check the test numbers in Settings"
+        },
+        color = Palette.Red, icon = Icons.Default.Call, enabled = !calling,
+    ) { vm.button(ButtonKind.CALL_HELP) }
+    if (state.retry != null && !state.retryCancelledByUser) {
+        VSpace(8)
+        BigOutlinedButton("Stop the automatic calls", Palette.Red, subtitle = "You can still press “Call help” yourself") { vm.button(ButtonKind.CANCEL) }
+    }
+    VSpace(8)
+    BigButton("Something changed", Palette.Purple, subtitle = "The person got better or worse, or you had to move") { vm.button(ButtonKind.SOMETHING_CHANGED) }
+
+    SectionLabel("Need more hands?")
+    BigOutlinedButton("Get people nearby to help", Palette.Teal, subtitle = "Shows a code they scan — no internet needed") { onOpenHelpers() }
+
+    SectionLabel("When the responders arrive")
+    when (state.phase) {
+        IncidentPhase.ACTIVE -> {
+            BigOutlinedButton("Prepare the handover", Palette.Blue, subtitle = "I read out a summary you can give them") { vm.button(ButtonKind.PREPARE_HANDOVER) }
+            VSpace(8)
+            BigButton("The responder is here", Palette.Teal, subtitle = "I will read the handover to them now") { vm.button(ButtonKind.RESPONDER_ARRIVED) }
+        }
+        IncidentPhase.RESPONDER_ARRIVED -> {
+            Panel(Palette.BlueBg) {
+                Text("I am reading the handover.", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("You can say: “pause”, “continue”, “repeat”, “more detail”, or “correction: …”.", fontSize = 15.sp, lineHeight = 21.sp)
+            }
+            VSpace(8)
+            BigButton("Handed over — I am done", Palette.Teal, subtitle = "Closes the incident. No more calls will be made.") { vm.button(ButtonKind.HANDED_OVER) }
+        }
+        IncidentPhase.HANDED_OVER -> Unit
     }
 }
 
-private fun callLabel(s: IncidentState): String = when {
-    s.activeCall != null -> "Call in progress – report outcome"
-    s.helpStatus == HelpStatus.CONFIRMED -> "Call help (already confirmed)"
-    else -> "Call help"
+/** One outstanding question, with the answers as buttons where there is a fixed set. */
+@Composable
+private fun QuestionCard(vm: MainViewModel, state: IncidentState, kind: QuestionKind, text: String, options: List<String>) {
+    Panel(Palette.BlueBg) {
+        Text("I need an answer", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Palette.Blue, letterSpacing = 1.sp)
+        VSpace(4)
+        Text(text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 26.sp)
+        VSpace(10)
+        when (kind) {
+            QuestionKind.CALL_OUTCOME -> OutcomeButtons(vm)
+            QuestionKind.PLACE_CLARIFY -> options.forEach { opt ->
+                BigOutlinedButton(opt, Palette.Blue, Modifier.padding(bottom = 6.dp)) { vm.submit(Event.UserSpeech(opt)) }
+            }
+            QuestionKind.LOCATION -> Hint("Use the microphone or the text box below. Example: “I'm at the main gate” or “next to Jafet library”.")
+            QuestionKind.FREE_TEXT -> Hint(if (state.awaitingChangeDescription) "Describe the change below, e.g. “he stopped responding” or “she is awake now”." else "Answer below with the microphone or the text box.")
+            QuestionKind.HANDOVER_CORRECTION -> Hint("Say what is wrong, e.g. “correction: she is seventy”.")
+            QuestionKind.NONE -> Unit
+        }
+    }
 }
 
+@Composable
+private fun Hint(text: String) = Text(text, fontSize = 15.sp, lineHeight = 21.sp, color = Palette.Muted)
+
+/** After a call: four clear outcomes. ETA is optional and only used with “accepted”. */
 @Composable
 private fun OutcomeButtons(vm: MainViewModel) {
     var eta by remember { mutableStateOf("") }
-    Column {
-        Row(Modifier.fillMaxWidth()) {
-            OutlinedButton({ vm.callOutcome(AttemptResult.NO_ANSWER, null) }, Modifier.weight(1f)) { Text("No answer") }
-            Spacer(Modifier.width(6.dp))
-            OutlinedButton({ vm.callOutcome(AttemptResult.ACCEPTED, eta.toIntOrNull()) }, Modifier.weight(1f)) { Text("Accepted") }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BigButton("Nobody answered", Palette.Grey, subtitle = "I will call the next contact in 30 seconds") { vm.callOutcome(AttemptResult.NO_ANSWER, null) }
+        OutlinedTextField(
+            eta, { eta = it.filter(Char::isDigit).take(3) }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text("Minutes until they arrive (if they told you)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+        BigButton("They accepted — help is coming", Palette.Green, subtitle = if (eta.isBlank()) "Arrival time unknown" else "Arriving in about $eta min") {
+            vm.callOutcome(AttemptResult.ACCEPTED, eta.toIntOrNull())
         }
-        Row(Modifier.fillMaxWidth()) {
-            OutlinedButton({ vm.callOutcome(AttemptResult.REACHED_NOT_CONFIRMED, null) }, Modifier.weight(1f)) { Text("Reached, not confirmed") }
-            Spacer(Modifier.width(6.dp))
-            OutlinedButton({ vm.callOutcome(AttemptResult.UNSURE, null) }, Modifier.weight(1f)) { Text("Not sure") }
-        }
-        OutlinedTextField(eta, { eta = it.filter(Char::isDigit) }, label = { Text("ETA minutes (if given)") }, singleLine = true)
+        BigOutlinedButton("Someone answered, but did not confirm help", Palette.Amber) { vm.callOutcome(AttemptResult.REACHED_NOT_CONFIRMED, null) }
+        BigOutlinedButton("I'm not sure what happened", Palette.Grey) { vm.callOutcome(AttemptResult.UNSURE, null) }
     }
 }
 
-@Composable
-private fun StatusRow(s: IncidentState, now: Long) {
-    val contactName = { id: String? -> id?.let { cid -> "contact $cid" } ?: "" }
-    val status = when (s.helpStatus) {
-        HelpStatus.NOT_STARTED -> "Help not requested yet"
-        HelpStatus.ATTEMPTING -> s.activeCall?.let { "Calling ${it.contactId}…" } ?: s.retry?.let { "Retry in ${((it.dueAt - now) / 1000).coerceAtLeast(0)} s" } ?: "Attempting to reach help"
-        HelpStatus.PENDING_NO_SIGNAL -> "No signal – will retry when it returns"
-        HelpStatus.REACHED_NOT_CONFIRMED -> "Reached, help not confirmed"
-        HelpStatus.CONFIRMED -> "Help confirmed" + (s.etaMin?.let { ", ETA $it min" } ?: ", ETA unknown")
-    }
-    Text(status, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = if (s.helpStatus == HelpStatus.CONFIRMED) Color(0xFF2E7D32) else Color(0xFFB71C1C))
-    Text("Location: ${s.location.status.name.lowercase().replace('_', ' ')}" + (s.location.label?.let { " – $it" } ?: ""), fontSize = 14.sp)
-    s.timers.filter { !it.finished }.forEach { t ->
-        Text("⏱ ${t.label}: ${((t.endsAt - now) / 1000).coerceAtLeast(0)} s", fontSize = 16.sp)
-    }
-    s.activeTask?.let { Text("Task: ${it.title} (${it.status.name.lowercase()})", fontSize = 14.sp) }
-    @Suppress("UNUSED_VARIABLE") val unused = contactName
-}
+/* ---------------- banners about set-up problems ---------------- */
 
 @Composable
-fun BigButton(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = modifier.fillMaxWidth().height(60.dp), colors = ButtonDefaults.buttonColors(containerColor = color)) {
-        Text(label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun SettingsPanel(vm: MainViewModel, settings: edu.aub.helpagent.core.data.Settings, onOpenFeasibility: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Column(Modifier.padding(12.dp)) {
-            Text("Settings", fontWeight = FontWeight.Bold)
-            Row { Text("Mode: "); TextButton({ vm.setMode(AgentMode.LLM) }) { Text(if (settings.agentMode == AgentMode.LLM) "[LLM agent]" else "LLM agent") }
-                TextButton({ vm.setMode(AgentMode.BASELINE) }) { Text(if (settings.agentMode == AgentMode.BASELINE) "[Baseline B]" else "Baseline B") } }
-            Text("Allow-listed test numbers (only these can be dialled):", fontSize = 13.sp)
-            for (slot in listOf("test1", "test2", "test3")) {
-                var v by remember(settings) { mutableStateOf(settings.testNumbers[slot] ?: "") }
-                Row(Modifier.fillMaxWidth()) {
-                    OutlinedTextField(v, { v = it }, Modifier.weight(1f), label = { Text(slot) }, singleLine = true)
-                    TextButton({ vm.setTestNumber(slot, v) }) { Text("Save") }
-                }
+private fun SetupBanners(vm: MainViewModel, mode: AgentMode, modelPath: String, numbersConfigured: Boolean) {
+    if (!numbersConfigured) {
+        VSpace(8)
+        Panel(Palette.RedBg) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Warning, null, tint = Palette.Red)
+                Spacer(Modifier.width(8.dp))
+                Text("Test phone numbers are not set", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Palette.Red)
             }
-            var mp by remember(settings) { mutableStateOf(settings.modelPath) }
-            Row(Modifier.fillMaxWidth()) {
-                OutlinedTextField(mp, { mp = it }, Modifier.weight(1f), label = { Text("Model .task path") }, singleLine = true)
-                TextButton({ vm.setModelPath(mp) }) { Text("Save") }
+            Text("“Call help” would dial placeholder numbers. Enter your own test phones in Settings first.", fontSize = 14.sp, lineHeight = 20.sp)
+        }
+    }
+    if (mode == AgentMode.LLM && !File(modelPath).exists()) {
+        VSpace(8)
+        Panel(Palette.AmberBg) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Warning, null, tint = Palette.Amber)
+                Spacer(Modifier.width(8.dp))
+                Text("AI model not installed on this phone", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Palette.Amber)
             }
-            TextButton(onClick = onOpenFeasibility) { Text("Open LLM feasibility test screen (M1)") }
+            Text("The assistant will only follow fixed rules until the model file is installed. Rule-based mode does the same job without it.", fontSize = 14.sp, lineHeight = 20.sp)
+            VSpace(8)
+            BigOutlinedButton("Switch to rule-based mode", Palette.Amber) { vm.setMode(AgentMode.BASELINE) }
         }
     }
 }
 
+/* ---------------- bottom talk bar ---------------- */
+
 @Composable
-private fun DebugDrawer(vm: MainViewModel, state: IncidentState) {
-    var noGps by remember { mutableStateOf(edu.aub.helpagent.platform.DebugToggles.simulateNoGps) }
-    var noSignal by remember { mutableStateOf(edu.aub.helpagent.platform.DebugToggles.simulateNoSignal) }
-    Column(Modifier.fillMaxWidth().background(Color(0xFFECEFF1)).padding(8.dp)) {
-        Text("DEBUG", fontWeight = FontWeight.Bold)
-        Row { Text("Simulate no GPS"); Switch(noGps, { noGps = it; vm.toggleNoGps(it) }) ; Spacer(Modifier.width(12.dp)); Text("Simulate no signal"); Switch(noSignal, { noSignal = it; vm.toggleNoSignal(it) }) }
-        Row {
-            TextButton({ vm.submit(Event.SignalChanged(true)) }) { Text("signal on") }
-            TextButton({ vm.submit(Event.RetryDue(state.retry?.contactId)) }) { Text("fire retry") }
-            state.timers.firstOrNull { !it.finished }?.let { t -> TextButton({ vm.submit(Event.TimerFinished(t.timerId)) }) { Text("fire ${t.timerId}") } }
+private fun TalkBar(vm: MainViewModel, speech: SpeechInput.Status, state: IncidentState) {
+    var typed by remember { mutableStateOf("") }
+    val listening = speech is SpeechInput.Status.Listening
+    val prompt = when {
+        state.pendingQuestion?.kind == QuestionKind.LOCATION -> "Where are you? Name a nearby place"
+        state.pendingQuestion?.kind == QuestionKind.FREE_TEXT -> "What changed?"
+        state.phase == IncidentPhase.RESPONDER_ARRIVED -> "pause · repeat · more detail · correction: …"
+        else -> "Tell me what you see, or answer my question"
+    }
+    Surface(color = Color.White, shadowElevation = 8.dp) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(
+                when (speech) {
+                    is SpeechInput.Status.Listening -> "Listening… speak now"
+                    is SpeechInput.Status.Unavailable -> "Voice input is not available offline on this phone — type instead"
+                    is SpeechInput.Status.Error -> "I didn't catch that. Tap the microphone and speak straight away."
+                    else -> prompt
+                },
+                fontSize = 13.sp, color = if (listening) Palette.Red else Palette.Muted,
+            )
+            VSpace(4)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilledIconButton(
+                    onClick = { if (listening) vm.speech.stop() else vm.speech.start() },
+                    modifier = Modifier.size(60.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (listening) Palette.Red else Palette.Blue),
+                ) { Icon(if (listening) Icons.Default.Stop else Icons.Default.Mic, if (listening) "Stop" else "Speak", Modifier.size(30.dp)) }
+                Spacer(Modifier.width(8.dp))
+                OutlinedTextField(
+                    typed, { typed = it }, Modifier.weight(1f), singleLine = true,
+                    placeholder = { Text("…or type here") }, shape = RoundedCornerShape(16.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                FilledIconButton(
+                    onClick = { if (typed.isNotBlank()) { vm.submit(Event.UserSpeech(typed)); typed = "" } },
+                    enabled = typed.isNotBlank(),
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Palette.Red),
+                ) { Icon(Icons.Default.Send, "Send") }
+            }
         }
-        Text("Controller: ${vm.graph.controllerId}", fontSize = 12.sp)
-        HorizontalDivider()
-        Text("Event log", fontWeight = FontWeight.Bold)
-        state.journal.takeLast(25).forEach { Text("${java.text.SimpleDateFormat("HH:mm:ss").format(it.timestamp)} [${it.type}] ${it.text}", fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
-        HorizontalDivider()
-        Text("Agent steps", fontWeight = FontWeight.Bold)
-        Text(vm.stepLogText(), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-        HorizontalDivider()
-        Text("State dump", fontWeight = FontWeight.Bold)
-        Text(edu.aub.helpagent.core.tools.CompactState.toJson(state, vm.graph.ctx).toString(), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
     }
 }

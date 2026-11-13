@@ -6,79 +6,151 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import edu.aub.helpagent.core.model.HelperStatus
+import edu.aub.helpagent.core.model.TaskStatus
 import edu.aub.helpagent.core.tools.ToolCall
 import edu.aub.helpagent.core.tools.ToolNames
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
-/** M6: shows the two QR codes (Wi-Fi config, local URL), joined helpers and their tasks. */
+/** M6: recruit bystanders. Two QR codes (join Wi-Fi, open page), who joined, and what each one is doing. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HelperScreen(vm: MainViewModel, onBack: () -> Unit) {
     val hub = vm.graph.helperHub
     val session by hub.session.collectAsState()
     val status by hub.status.collectAsState()
     val state by vm.state.collectAsState()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scope = rememberCoroutineScope()
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        Row { TextButton(onClick = onBack) { Text("← Back") }; Text("Helpers", fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(top = 12.dp)) }
-        Text("Status: $status", fontSize = 13.sp)
-        val s = session
-        if (s == null) {
-            Text("Start a helper session: the phone opens a local-only hotspot and a web page. Helpers scan two codes. They never see patient details.")
-            Spacer(Modifier.height(8.dp))
-            Button(onClick = {
-                scope.launch {
-                    vm.graph.executor.run(ToolCall(ToolNames.CREATE_HELPER_SESSION, buildJsonObject { put("n", JsonPrimitive(vm.graph.config.policy.defaultHelpersWanted)) }))
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Get people to help", fontWeight = FontWeight.Bold) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            )
+        },
+        containerColor = Color.White,
+    ) { inner ->
+        Column(Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            val s = session
+            if (s == null) {
+                VSpace(8)
+                Panel(Palette.GreyBg) {
+                    Text("How it works", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    VSpace(4)
+                    Text(
+                        "This phone opens its own Wi-Fi (no internet needed) and shows two codes. People nearby scan them with their camera, " +
+                            "enter their name, and get one simple task each — for example “wait at the street to guide the ambulance”. " +
+                            "They never see the patient's details.",
+                        fontSize = 15.sp, lineHeight = 22.sp,
+                    )
                 }
-            }) { Text("I need people – start session") }
-        } else {
-            Text("I need ${s.wanted} people to scan this.", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("1) Join Wi-Fi  ${s.ssid}" + (if (s.passphrase.isNotEmpty()) "  /  ${s.passphrase}" else ""), fontSize = 14.sp)
-            Image(s.wifiQr.asImageBitmap(), "wifi qr", Modifier.size(220.dp))
-            Text("2) Open  ${s.url}", fontSize = 14.sp)
-            Image(s.urlQr.asImageBitmap(), "url qr", Modifier.size(220.dp))
-            Row {
-                Button(onClick = { scope.launch { vm.graph.executor.run(ToolCall(ToolNames.REQUEST_MORE_HELPERS, buildJsonObject { put("n", JsonPrimitive(1)) })) } }) { Text("Need one more") }
-                Spacer(Modifier.size(8.dp))
-                TextButton(onClick = { hub.stop(); vm.graph.store.update { it.copy(helperSession = null) } }) { Text("Stop session") }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Text("Joined helpers", fontWeight = FontWeight.Bold)
-        if (state.helpers.isEmpty()) Text("none yet", fontSize = 13.sp)
-        state.helpers.forEach { h ->
-            val task = state.tasks.firstOrNull { it.assignee == h.id && it.status != edu.aub.helpagent.core.model.TaskStatus.DONE }
-            Text("• ${h.name} (${h.status.name.lowercase()})" + (task?.let { " – ${it.title} [${it.status.name.lowercase()}]" } ?: " – no task"), fontSize = 15.sp,
-                color = if (h.status == HelperStatus.LEFT) androidx.compose.ui.graphics.Color.Gray else androidx.compose.ui.graphics.Color.Black)
-        }
-        Spacer(Modifier.height(12.dp))
-        Text("Open tasks", fontWeight = FontWeight.Bold)
-        state.tasks.filter { it.status != edu.aub.helpagent.core.model.TaskStatus.DONE }.forEach { t ->
-            Row(Modifier.fillMaxWidth()) {
-                Text("• ${t.title} → ${t.assignee ?: "unassigned"}", Modifier.weight(1f), fontSize = 14.sp)
-                state.helpers.filter { it.status == HelperStatus.ACTIVE }.forEach { h ->
-                    TextButton(onClick = { scope.launch { vm.graph.executor.run(ToolCall(ToolNames.ASSIGN_TASK, buildJsonObject { put("helper_id", JsonPrimitive(h.id)); put("task_id", JsonPrimitive(t.id)) })) } }) { Text("→${h.name}") }
+                VSpace(12)
+                BigButton("I need people — show the codes", Palette.Teal, subtitle = "Asks for ${vm.graph.config.policy.defaultHelpersWanted} helpers; you can ask for more later") {
+                    scope.launch {
+                        vm.graph.executor.run(ToolCall(ToolNames.CREATE_HELPER_SESSION, buildJsonObject { put("n", JsonPrimitive(vm.graph.config.policy.defaultHelpersWanted)) }))
+                    }
+                }
+            } else {
+                VSpace(8)
+                Text("I need ${s.wanted} people to scan this", fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
+                VSpace(10)
+                Panel(Palette.GreyBg) {
+                    Text("Step 1 — join the Wi-Fi", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("Network: ${s.ssid}" + (if (s.passphrase.isNotEmpty()) "   Password: ${s.passphrase}" else ""), fontSize = 14.sp, color = Palette.Muted)
+                    VSpace(6)
+                    Image(s.wifiQr.asImageBitmap(), "Wi-Fi QR code", Modifier.size(230.dp).align(Alignment.CenterHorizontally))
+                }
+                VSpace(10)
+                Panel(Palette.GreyBg) {
+                    Text("Step 2 — open the page", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(s.url, fontSize = 14.sp, color = Palette.Muted)
+                    VSpace(6)
+                    Image(s.urlQr.asImageBitmap(), "Page QR code", Modifier.size(230.dp).align(Alignment.CenterHorizontally))
+                }
+                VSpace(10)
+                RowSpaced {
+                    BigOutlinedButton("Need one more", Palette.Teal, Modifier.weight(1f)) {
+                        scope.launch { vm.graph.executor.run(ToolCall(ToolNames.REQUEST_MORE_HELPERS, buildJsonObject { put("n", JsonPrimitive(1)) })) }
+                    }
+                    BigOutlinedButton("Stop", Palette.Grey, Modifier.weight(1f)) { hub.stop(); vm.graph.store.update { it.copy(helperSession = null) } }
                 }
             }
+            Text("Status: $status", fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(top = 6.dp))
+
+            SectionLabel("Who joined")
+            Panel(Palette.GreyBg) {
+                if (state.helpers.isEmpty()) Text("Nobody yet. Helpers appear here as soon as they enter their name.", fontSize = 14.sp, color = Palette.Muted)
+                state.helpers.forEach { h ->
+                    val task = state.tasks.firstOrNull { it.assignee == h.id && it.status != TaskStatus.DONE }
+                    val left = h.status == HelperStatus.LEFT
+                    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (left) "○" else "●", color = if (left) Palette.Muted else Palette.Green, fontSize = 18.sp)
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text(h.name + if (left) " (left)" else "", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = if (left) Palette.Muted else Palette.Ink)
+                            Text(task?.let { "${it.title} — ${taskWord(it.status)}" } ?: "No task yet", fontSize = 13.sp, color = Palette.Muted)
+                        }
+                    }
+                }
+            }
+
+            val open = state.tasks.filter { it.status != TaskStatus.DONE }
+            val active = state.helpers.filter { it.status == HelperStatus.ACTIVE }
+            if (open.isNotEmpty()) {
+                SectionLabel("Give a task to someone")
+                Panel(Palette.GreyBg) {
+                    open.forEach { t ->
+                        Text(t.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text("Now: ${t.assignee?.let { a -> state.helpers.firstOrNull { it.id == a }?.name ?: a } ?: "nobody"}", fontSize = 12.sp, color = Palette.Muted)
+                        if (active.isEmpty()) Text("Waiting for a helper to join…", fontSize = 12.sp, color = Palette.Muted)
+                        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                            active.forEach { h ->
+                                OutlinedButton(onClick = {
+                                    scope.launch { vm.graph.executor.run(ToolCall(ToolNames.ASSIGN_TASK, buildJsonObject { put("helper_id", JsonPrimitive(h.id)); put("task_id", JsonPrimitive(t.id)) })) }
+                                }, Modifier.padding(end = 6.dp)) { Text("→ ${h.name}") }
+                            }
+                        }
+                    }
+                }
+            }
+            VSpace(24)
         }
     }
+}
+
+private fun taskWord(s: TaskStatus): String = when (s) {
+    TaskStatus.SUGGESTED -> "suggested"
+    TaskStatus.PENDING -> "waiting"
+    TaskStatus.IN_PROGRESS -> "accepted, in progress"
+    TaskStatus.DONE -> "done"
+    TaskStatus.BLOCKED -> "could not do it"
+    TaskStatus.UNKNOWN -> "unknown"
 }

@@ -68,6 +68,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         graph.rebuild()
     }
 
+    /** True once at least one test number differs from the shipped placeholders. */
+    fun testNumbersConfigured(): Boolean {
+        val s = settings.value
+        val d = graph.settingsRepo.defaults.testNumbers
+        return s.allowedNumbers.any { n -> n !in d.values }
+    }
+
     fun setModelPath(path: String) {
         graph.settingsRepo.update { it.copy(modelPath = path.trim()) }
         graph.rebuild()

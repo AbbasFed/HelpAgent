@@ -1,0 +1,133 @@
+package edu.aub.helpagent.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import edu.aub.helpagent.BuildConfig
+import edu.aub.helpagent.core.data.AgentMode
+import kotlinx.coroutines.delay
+import java.io.File
+
+/** Settings: who may be called, which brain runs, where the model file is. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () -> Unit, onOpenDebug: () -> Unit) {
+    val settings by vm.settings.collectAsState()
+    val defaults = vm.graph.settingsRepo.defaults
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Settings", fontWeight = FontWeight.Bold) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            )
+        },
+        containerColor = Color.White,
+    ) { inner ->
+        Column(Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+
+            SectionLabel("Phones this app may call")
+            Panel(Palette.GreyBg) {
+                Text(
+                    "For safety the app can only dial the numbers below — use your own test phones. " +
+                        "Emergency numbers (112, 140, 911…) and short codes are always refused, even if typed here.",
+                    fontSize = 14.sp, lineHeight = 20.sp,
+                )
+                VSpace(8)
+                for ((slot, label) in listOf("test1" to "Test phone 1", "test2" to "Test phone 2", "test3" to "Test phone 3")) {
+                    var v by remember(slot) { mutableStateOf(settings.testNumbers[slot] ?: "") }
+                    val isPlaceholder = v.isNotBlank() && v == defaults.testNumbers[slot]
+                    // Save shortly after typing stops, so there is no Save button to forget.
+                    LaunchedEffect(v) { delay(700); if (v.trim() != (settings.testNumbers[slot] ?: "")) vm.setTestNumber(slot, v) }
+                    OutlinedTextField(
+                        v, { v = it }, Modifier.fillMaxWidth().padding(vertical = 4.dp), singleLine = true,
+                        label = { Text(label) },
+                        placeholder = { Text("+961 70 123 456") },
+                        supportingText = { Text(if (isPlaceholder) "Placeholder — replace with a real test phone" else "Saved automatically", fontSize = 12.sp) },
+                        isError = isPlaceholder,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    )
+                }
+                Text("Directory contacts map to these phones: dispatch → 1, ambulance → 3 / 1, hospital → 2 / 3.", fontSize = 12.sp, color = Palette.Muted)
+            }
+
+            SectionLabel("Assistant mode")
+            Panel(Palette.GreyBg) {
+                val modelFound = File(settings.modelPath).exists()
+                ModeRow(
+                    selected = settings.agentMode == AgentMode.LLM,
+                    title = "AI agent",
+                    detail = "Understands what you say with an on-device language model. " +
+                        if (modelFound) "Model file found ✓" else "Model file NOT found — it will fall back to fixed rules.",
+                    warn = !modelFound,
+                ) { vm.setMode(AgentMode.LLM) }
+                ModeRow(
+                    selected = settings.agentMode == AgentMode.BASELINE,
+                    title = "Rule-based",
+                    detail = "Fixed steps, no model needed. Same calls, retries and safety rules.",
+                ) { vm.setMode(AgentMode.BASELINE) }
+            }
+
+            SectionLabel("AI model file")
+            Panel(Palette.GreyBg) {
+                var mp by remember { mutableStateOf(settings.modelPath) }
+                OutlinedTextField(mp, { mp = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Path to the .task file on this phone") })
+                LaunchedEffect(mp) { delay(700); if (mp.trim() != settings.modelPath) vm.setModelPath(mp) }
+                VSpace(6)
+                Text(
+                    if (File(settings.modelPath).exists()) "Found (${File(settings.modelPath).length() / (1024 * 1024)} MB)."
+                    else "Not found. Copy it with:  adb push gemma3-1b-it-int4.task /data/local/tmp/llm/",
+                    fontSize = 13.sp, color = Palette.Muted, lineHeight = 18.sp,
+                )
+            }
+
+            SectionLabel("For developers")
+            BigOutlinedButton("LLM feasibility test (M1)", Palette.Blue, subtitle = "Load the model, run one input, see latency and memory") { onOpenFeasibility() }
+            if (BuildConfig.DEBUG_DRAWER) { VSpace(8); BigOutlinedButton("Debug tools", Palette.Grey, subtitle = "Simulate no GPS / no signal, fire timers, see logs") { onOpenDebug() } }
+            VSpace(24)
+        }
+    }
+}
+
+@Composable
+private fun ModeRow(selected: Boolean, title: String, detail: String, warn: Boolean = false, onSelect: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onSelect() }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected = selected, onClick = onSelect)
+        Spacer(Modifier.width(4.dp))
+        Column {
+            Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(detail, fontSize = 13.sp, lineHeight = 18.sp, color = if (warn) Palette.Amber else Palette.Muted)
+        }
+    }
+}
