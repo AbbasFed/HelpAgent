@@ -1,0 +1,87 @@
+package edu.aub.helpagent.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import edu.aub.helpagent.AppGraph
+import edu.aub.helpagent.core.data.AgentMode
+import edu.aub.helpagent.core.events.ButtonKind
+import edu.aub.helpagent.core.events.Event
+import edu.aub.helpagent.core.model.AttemptResult
+import edu.aub.helpagent.core.model.IncidentState
+import edu.aub.helpagent.platform.DebugToggles
+import edu.aub.helpagent.platform.IncidentService
+import edu.aub.helpagent.platform.SpeechInput
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+class MainViewModel(app: Application) : AndroidViewModel(app) {
+    val graph: AppGraph = AppGraph.get(app)
+    val state: StateFlow<IncidentState> = graph.store.state
+    val settings = graph.settingsRepo.settings
+
+    /** The feasibility screen temporarily redirects recognised speech to itself. */
+    @Volatile var speechSink: ((String) -> Unit)? = null
+    val speech = SpeechInput(app) { text -> speechSink?.invoke(text) ?: submit(Event.UserSpeech(text)) }
+    val speechStatus = speech.status
+
+    private val _restoredNotice = MutableStateFlow(false)
+    val restoredNotice: StateFlow<Boolean> = _restoredNotice
+
+    private val _now = MutableStateFlow(System.currentTimeMillis())
+    val now: StateFlow<Long> = _now
+
+    init {
+        if (graph.store.restored && graph.store.current.phase != edu.aub.helpagent.core.model.IncidentPhase.HANDED_OVER && graph.store.current.journal.isNotEmpty()) {
+            _restoredNotice.value = true
+            IncidentService.ensureRunning(app)
+            viewModelScope.launch { graph.coordinator.restore() }
+        }
+        viewModelScope.launch {
+            while (true) { _now.value = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) }
+        }
+    }
+
+    fun submit(e: Event) = graph.coordinator.submit(e)
+
+    fun startIncident() {
+        IncidentService.ensureRunning(getApplication())
+        _restoredNotice.value = false
+        graph.coordinator.startIncident()
+    }
+
+    fun button(kind: ButtonKind) = submit(Event.Button(kind))
+
+    fun callOutcome(result: AttemptResult, etaMin: Int?) {
+        val attempt = state.value.activeCall ?: return
+        submit(Event.CallOutcome(attempt.id, result, etaMin))
+    }
+
+    fun setMode(mode: AgentMode) {
+        graph.settingsRepo.update { it.copy(agentMode = mode) }
+        graph.rebuild()
+    }
+
+    fun setTestNumber(slot: String, number: String) {
+        graph.settingsRepo.update { it.copy(testNumbers = it.testNumbers + (slot to number.trim())) }
+        graph.rebuild()
+    }
+
+    fun setModelPath(path: String) {
+        graph.settingsRepo.update { it.copy(modelPath = path.trim()) }
+        graph.rebuild()
+    }
+
+    fun toggleNoGps(v: Boolean) { DebugToggles.simulateNoGps = v }
+    fun toggleNoSignal(v: Boolean) {
+        DebugToggles.simulateNoSignal = v
+        submit(Event.SignalChanged(!v))
+    }
+
+    fun stepLogText(): String = graph.memoryLog.records.takeLast(40).joinToString("\n") {
+        "#${it.step} ${it.event.take(40)} | ${it.tool ?: "say"} | ${it.parse} | ${it.validation.take(60)} | ${it.llmLatencyMs}ms"
+    }
+
+    override fun onCleared() { speech.destroy() }
+}

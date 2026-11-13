@@ -1,0 +1,134 @@
+package edu.aub.helpagent
+
+import android.content.Context
+import edu.aub.helpagent.core.agent.AgentLoop
+import edu.aub.helpagent.core.agent.JsonlStepLogger
+import edu.aub.helpagent.core.agent.MemoryStepLogger
+import edu.aub.helpagent.core.agent.PromptBuilder
+import edu.aub.helpagent.core.baseline.RuleBasedController
+import edu.aub.helpagent.core.coordinator.Controller
+import edu.aub.helpagent.core.coordinator.IncidentCoordinator
+import edu.aub.helpagent.core.data.AgentMode
+import edu.aub.helpagent.core.data.AppConfig
+import edu.aub.helpagent.core.data.ConfigJson
+import edu.aub.helpagent.core.data.ConfigLoader
+import edu.aub.helpagent.core.data.Settings
+import edu.aub.helpagent.core.policy.PolicyEngine
+import edu.aub.helpagent.core.ports.SystemClock
+import edu.aub.helpagent.core.ports.UuidIdGenerator
+import edu.aub.helpagent.core.store.IncidentStore
+import edu.aub.helpagent.core.tools.ActionValidator
+import edu.aub.helpagent.core.tools.ToolContext
+import edu.aub.helpagent.core.tools.ToolExecutor
+import edu.aub.helpagent.core.tools.ToolRegistry
+import edu.aub.helpagent.helpers.AndroidHelperHub
+import edu.aub.helpagent.llm.MediaPipeLlmClient
+import edu.aub.helpagent.platform.AndroidDialer
+import edu.aub.helpagent.platform.AndroidLocationProvider
+import edu.aub.helpagent.platform.AndroidScheduler
+import edu.aub.helpagent.platform.AndroidSignalMonitor
+import edu.aub.helpagent.platform.AndroidSpeaker
+import edu.aub.helpagent.platform.SqlitePersistence
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.io.File
+
+/** Settings persisted in SharedPreferences; defaults come from core's settings.json. */
+class SettingsRepository(context: Context) {
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val defaults: Settings = ConfigJson.json.decodeFromString(Settings.serializer(), ConfigLoader.resource(ConfigLoader.SETTINGS))
+    private val _settings = MutableStateFlow(load())
+    val settings: StateFlow<Settings> = _settings
+
+    private fun load(): Settings = prefs.getString("json", null)
+        ?.let { runCatching { ConfigJson.json.decodeFromString(Settings.serializer(), it) }.getOrNull() } ?: defaults
+
+    fun update(f: (Settings) -> Settings) {
+        val next = f(_settings.value)
+        prefs.edit().putString("json", ConfigJson.json.encodeToString(Settings.serializer(), next)).apply()
+        _settings.value = next
+    }
+}
+
+/** Hand-wired dependency graph (no DI framework). One instance per process. */
+class AppGraph private constructor(val context: Context) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val settingsRepo = SettingsRepository(context)
+    val settings: Settings get() = settingsRepo.settings.value
+
+    /** Config is rebuilt lazily when settings change (allow-list, mode). */
+    val config: AppConfig get() = ConfigLoader.fromResources(settings)
+
+    val clock = SystemClock()
+    val ids = UuidIdGenerator()
+    val persistence = SqlitePersistence(context)
+    val store = IncidentStore(persistence, clock, ids)
+    val speaker = AndroidSpeaker(context)
+    val location = AndroidLocationProvider(context)
+    val dialer = AndroidDialer(context, { settings.allowedNumbers }, { config.policy })
+    val signal = AndroidSignalMonitor(context)
+    val scheduler = AndroidScheduler(context)
+    val helperHub = AndroidHelperHub(context) { coordinator }
+
+    // Everything below depends on config; it is rebuilt when settings change via rebuild().
+    @Volatile var policy = PolicyEngine(config); private set
+    @Volatile var registry: ToolRegistry; private set
+    @Volatile var handover: edu.aub.helpagent.core.tools.HandoverSession; private set
+    @Volatile var ctx: ToolContext; private set
+    @Volatile var executor: ToolExecutor; private set
+    @Volatile var prompts: PromptBuilder; private set
+
+    val memoryLog = MemoryStepLogger()
+    val stepLogFile = File(context.filesDir, "logs/agent-steps.jsonl")
+    val stepLogger = JsonlStepLogger(stepLogFile, memoryLog)
+
+    @Volatile var llm: MediaPipeLlmClient? = null
+        private set
+
+    @Volatile private var controller: Controller
+    val coordinator: IncidentCoordinator
+
+    init {
+        val (r, h) = ToolRegistry.standard(config, speaker)
+        registry = r; handover = h
+        ctx = ToolContext(store, config, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub)
+        executor = ToolExecutor(registry, ActionValidator(registry), ctx)
+        prompts = PromptBuilder(config, registry)
+        controller = buildController()
+        coordinator = IncidentCoordinator(ctx, executor, handover) { controller }
+        coordinator.start(scope)
+    }
+
+    private fun buildController(): Controller = when (settings.agentMode) {
+        AgentMode.BASELINE -> RuleBasedController(ctx, executor)
+        AgentMode.LLM -> {
+            val client = llm?.takeIf { it.id.endsWith(File(settings.modelPath).name) }
+                ?: MediaPipeLlmClient(context, settings.modelPath).also { llm?.close(); llm = it }
+            AgentLoop(client, prompts, executor, ctx, stepLogger, config.policy.maxAgentStepsPerEvent)
+        }
+    }
+
+    /** Call after settings change. Store, scheduler and coordinator keep running. */
+    fun rebuild() {
+        val cfg = config
+        policy = PolicyEngine(cfg)
+        val (r, h) = ToolRegistry.standard(cfg, speaker)
+        registry = r; handover = h
+        ctx = ToolContext(store, cfg, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub)
+        executor = ToolExecutor(registry, ActionValidator(registry), ctx)
+        prompts = PromptBuilder(cfg, registry)
+        controller = buildController()
+    }
+
+    val controllerId: String get() = controller.id
+
+    companion object {
+        @Volatile private var instance: AppGraph? = null
+        fun get(context: Context): AppGraph = instance ?: synchronized(this) {
+            instance ?: AppGraph(context.applicationContext).also { instance = it }
+        }
+    }
+}

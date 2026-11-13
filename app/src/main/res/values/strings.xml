@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HelpAgent</string>
+    <string name="notification_channel">Incident</string>
+    <string name="notification_title">Incident in progress</string>
+</resources>

@@ -343,8 +343,17 @@ class IncidentCoordinator(
         }
         if (q?.kind == QuestionKind.PLACE_CLARIFY && s.location.candidates.isNotEmpty()) {
             val candidates = s.location.candidates.mapNotNull { id -> ctx.config.landmarks.landmarks.firstOrNull { it.id == id } }
-            val pick = candidates.filter { c -> lower.contains(c.area.lowercase()) || lower.contains(c.name.lowercase()) }
-                .let { if (it.size == 1) it.first() else null }
+            // Tokens that identify exactly one candidate (area words + aliases), e.g. "lau", "aub", "manara".
+            fun tokens(c: edu.aub.helpagent.core.data.Landmark) =
+                (c.area.split(Regex("\\W+")) + c.aliases.flatMap { it.split(Regex("\\W+")) }).map { it.lowercase() }.filter { it.length >= 3 }.toSet()
+            val all = candidates.map { tokens(it) }
+            val said = lower.split(Regex("\\W+")).toSet()
+            val scored = candidates.mapIndexed { i, c ->
+                val distinctive = all[i] - all.filterIndexed { j, _ -> j != i }.flatten().toSet()
+                c to distinctive.count { it in said }
+            }
+            val best = scored.maxOfOrNull { it.second } ?: 0
+            val pick = scored.filter { it.second == best && best > 0 }.let { if (it.size == 1) it.first().first else null }
                 ?: Regex("(first|second|third|1|2|3)").find(lower)?.value?.let { w ->
                     val idx = when (w) { "first", "1" -> 0; "second", "2" -> 1; else -> 2 }
                     candidates.getOrNull(idx)

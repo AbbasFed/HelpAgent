@@ -1,0 +1,103 @@
+package edu.aub.helpagent.platform
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.net.Uri
+import android.os.SystemClock
+import android.speech.tts.TextToSpeech
+import android.telephony.TelephonyManager
+import android.util.Log
+import androidx.core.content.ContextCompat
+import edu.aub.helpagent.core.ports.DialResult
+import edu.aub.helpagent.core.ports.Dialer
+import edu.aub.helpagent.core.ports.LocationFix
+import edu.aub.helpagent.core.ports.LocationProvider
+import edu.aub.helpagent.core.ports.SignalMonitor
+import edu.aub.helpagent.core.ports.Speaker
+import edu.aub.helpagent.core.tools.NumberSafety
+import java.util.Locale
+
+/** Debug toggles from the debug drawer ("simulate no GPS" / "simulate no signal"). */
+object DebugToggles {
+    @Volatile var simulateNoGps = false
+    @Volatile var simulateNoSignal = false
+}
+
+class AndroidLocationProvider(private val context: Context) : LocationProvider {
+    override suspend fun currentFix(): LocationFix? {
+        if (DebugToggles.simulateNoGps) return null
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return null
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        // Offline: GPS and passive providers only (network provider needs connectivity).
+        val best = listOf(LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+            .mapNotNull { p -> runCatching { lm.getLastKnownLocation(p) }.getOrNull() }
+            .maxByOrNull { it.elapsedRealtimeNanos } ?: return null
+        val ageS = (SystemClock.elapsedRealtimeNanos() - best.elapsedRealtimeNanos) / 1_000_000_000L
+        if (ageS > MAX_FIX_AGE_S) return null // a stale fix is not a fix; unknown stays unknown
+        return LocationFix(best.latitude, best.longitude, best.accuracy.toDouble(), ageS)
+    }
+
+    companion object { const val MAX_FIX_AGE_S = 15 * 60L }
+}
+
+/** Dials via ACTION_CALL (needs CALL_PHONE) and re-checks the allow-list as a second barrier. */
+class AndroidDialer(private val context: Context, private val allowed: () -> Collection<String>, private val policy: () -> edu.aub.helpagent.core.data.Policy) : Dialer {
+    override fun dial(number: String): DialResult {
+        when (val v = NumberSafety.check(number, allowed(), policy())) {
+            is NumberSafety.Verdict.Rejected -> return DialResult.Failed(v.reason)
+            NumberSafety.Verdict.Allowed -> Unit
+        }
+        if (DebugToggles.simulateNoSignal) return DialResult.Failed("no signal (simulated)")
+        val hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+        val intent = Intent(if (hasPermission) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(intent)
+            DialResult.Initiated
+        } catch (e: Exception) {
+            Log.w("HelpAgent", "dial failed", e)
+            DialResult.Failed(e.message ?: "dial failed")
+        }
+    }
+}
+
+class AndroidSpeaker(context: Context) : Speaker {
+    @Volatile private var ready = false
+    private val pending = ArrayDeque<String>()
+    var networkRequired: Boolean? = null
+        private set
+    private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
+        if (status == TextToSpeech.SUCCESS) {
+            ready = true
+            runCatching { tts.language = Locale.US }
+            // Prefer an installed (offline) voice. Voices that require network are rejected.
+            val offline = runCatching { tts.voices?.filter { !it.isNetworkConnectionRequired && it.locale.language == "en" } }.getOrNull()
+            offline?.firstOrNull()?.let { tts.voice = it }
+            networkRequired = runCatching { tts.voice?.isNetworkConnectionRequired }.getOrNull()
+            synchronized(pending) { while (pending.isNotEmpty()) speakNow(pending.removeFirst()) }
+        }
+    }
+
+    override fun speak(text: String) {
+        if (!ready) { synchronized(pending) { pending += text }; return }
+        speakNow(text)
+    }
+
+    private fun speakNow(text: String) {
+        tts.speak(text, TextToSpeech.QUEUE_ADD, null, "ha-" + System.nanoTime())
+    }
+
+    override fun stop() { tts.stop() }
+    fun shutdown() { tts.shutdown() }
+}
+
+class AndroidSignalMonitor(private val context: Context) : SignalMonitor {
+    override fun cellularAvailable(): Boolean {
+        if (DebugToggles.simulateNoSignal) return false
+        val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+        return runCatching { tm.simState == TelephonyManager.SIM_STATE_READY && tm.networkOperator.isNotEmpty() }.getOrDefault(true)
+    }
+}

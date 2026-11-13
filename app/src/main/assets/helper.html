@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HelpAgent – helper</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #fff; color: #111; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  .task { font-size: 26px; font-weight: 700; padding: 16px; background: #fff3e0; border-radius: 12px; margin: 12px 0; }
+  button { width: 100%; font-size: 20px; padding: 16px; margin: 6px 0; border: 0; border-radius: 10px; color: #fff; }
+  .accept { background: #1565c0; } .done { background: #2e7d32; } .cant { background: #ef6c00; } .join { background: #b71c1c; }
+  input { width: 100%; font-size: 20px; padding: 12px; box-sizing: border-box; }
+  .status { color: #555; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>HelpAgent – helper</h1>
+<p class="status" id="status">Connecting…</p>
+<div id="joinBox">
+  <input id="name" placeholder="Your first name" autocomplete="off">
+  <button class="join" onclick="join()">I can help</button>
+</div>
+<div id="taskBox" style="display:none">
+  <div>Your task:</div>
+  <div class="task" id="task">Waiting for a task…</div>
+  <button class="accept" onclick="update('accepted')">Accept</button>
+  <button class="done" onclick="update('done')">Done</button>
+  <button class="cant" onclick="update('cant')">Can't do</button>
+  <p class="status" id="wanted"></p>
+</div>
+<script>
+  // Helpers only ever receive a task title. No patient details are sent to this page.
+  let ws, helperId = null, taskId = null, joined = false, myName = '';
+  function connect() {
+    ws = new WebSocket('ws://' + location.host + '/ws');
+    ws.onopen = () => { setStatus('Connected'); if (joined) send({type:'join', name: myName}); };
+    ws.onclose = () => { setStatus('Disconnected – retrying…'); setTimeout(connect, 2000); };
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.type === 'hello') { helperId = m.helperId; showWanted(m.wanted); }
+      if (m.type === 'assignment') { taskId = m.taskId; document.getElementById('task').textContent = m.title || 'Waiting for a task…'; if (navigator.vibrate) navigator.vibrate(200); }
+      if (m.type === 'wanted') showWanted(m.n);
+    };
+  }
+  function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  function setStatus(s) { document.getElementById('status').textContent = s; }
+  function showWanted(n) { document.getElementById('wanted').textContent = n ? (n + ' helper(s) wanted') : ''; }
+  function join() {
+    myName = document.getElementById('name').value.trim() || 'Helper';
+    joined = true; send({type:'join', name: myName});
+    document.getElementById('joinBox').style.display = 'none';
+    document.getElementById('taskBox').style.display = 'block';
+  }
+  function update(status) { send({type:'update', taskId: taskId, status: status}); setStatus('Sent: ' + status); }
+  setInterval(() => send({type:'heartbeat'}), 15000);
+  connect();
+</script>
+</body>
+</html>

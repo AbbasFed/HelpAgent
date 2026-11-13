@@ -87,8 +87,8 @@ object NoHelperHub : HelperHub {
 interface IdGenerator { fun next(prefix: String): String }
 
 class CounterIdGenerator : IdGenerator {
-    private var n = 0
-    override fun next(prefix: String): String = "$prefix-${++n}"
+    private val counters = mutableMapOf<String, Int>()
+    override fun next(prefix: String): String = "$prefix-${counters.merge(prefix, 1, Int::plus)}"
 }
 
 class UuidIdGenerator : IdGenerator {
