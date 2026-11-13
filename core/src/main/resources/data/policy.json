@@ -1,0 +1,19 @@
+{
+  "_comment": "Section 5 policy rules. Edit here, never in prompts.",
+  "retry": { "afterS": 30, "maxAttemptsTotal": 3, "maxFailuresPerContact": 2 },
+  "contactPreference": ["DISPATCH", "AMBULANCE_SERVICE", "HOSPITAL"],
+  "cardRules": [
+    { "trigger": "incident_start", "cardId": "scene_safety" },
+    { "trigger": "after_task_done", "cardId": "stay_with_person" },
+    { "trigger": "help_confirmed", "cardId": "waiting_for_help" },
+    { "trigger": "waiting_for_help", "cardId": "waiting_for_help" },
+    { "trigger": "no_signal", "cardId": "no_signal" },
+    { "trigger": "responder_arrived", "cardId": "responder_arrived" },
+    { "trigger": "timer_check_in_2min", "cardId": "responsiveness" }
+  ],
+  "blockedNumbers": ["112", "140", "125", "911", "999", "175", "000", "100", "101", "102", "108", "110", "119"],
+  "shortCodeMaxDigits": 6,
+  "maxAgentStepsPerEvent": 6,
+  "defaultHelpersWanted": 2,
+  "helperHeartbeatTimeoutS": 60
+}

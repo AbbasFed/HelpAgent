@@ -1,0 +1,123 @@
+package edu.aub.helpagent.core.handover
+
+import edu.aub.helpagent.core.data.AppConfig
+import edu.aub.helpagent.core.model.HelpStatus
+import edu.aub.helpagent.core.model.IncidentState
+import edu.aub.helpagent.core.model.LocationStatus
+import edu.aub.helpagent.core.model.ObservationSource
+import edu.aub.helpagent.core.model.TaskStatus
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class HandoverSection(val id: String, val title: String, val lines: List<String>, val detail: List<String> = emptyList()) {
+    fun spoken(moreDetail: Boolean): String =
+        (listOf("$title.") + lines + (if (moreDetail) detail else emptyList())).joinToString(" ")
+}
+
+@Serializable
+data class HandoverReport(val builtAt: Long, val sections: List<HandoverSection>) {
+    fun section(id: String?): HandoverSection? = if (id == null) null else sections.firstOrNull { it.id == id }
+    fun fullText(moreDetail: Boolean = false): String = sections.joinToString("\n") { it.spoken(moreDetail) }
+}
+
+/**
+ * Template-driven handover (M4). Pure function of the incident record. Strict wording:
+ * "verified" only for confirmed observations / user-confirmed actions, "reported" otherwise.
+ * Unknowns are listed as unknown; nothing is inferred.
+ */
+class HandoverBuilder(private val config: AppConfig) {
+
+    fun build(s: IncidentState, now: Long): HandoverReport {
+        val sections = mutableListOf<HandoverSection>()
+        val elapsedMin = ((now - s.startedAt) / 60000L).toInt()
+
+        // 1. What happened
+        val firstUser = s.observations.firstOrNull { it.source == ObservationSource.USER && it.field == null }
+        sections += HandoverSection(
+            "summary", "What happened",
+            listOf(
+                "Incident started ${ago(now, s.startedAt)}, about $elapsedMin minutes ago.",
+                firstUser?.let { "First report: ${it.text} (${wording(it.confirmed)})." } ?: "No description of the event was recorded.",
+            ),
+            detail = s.journal.filter { it.type in setOf("observation", "call", "card") }.takeLast(8).map { "${clock(it.timestamp)}: ${it.text}" },
+        )
+
+        // 2. Location
+        val loc = s.location
+        val locLine = when (loc.status) {
+            LocationStatus.GPS_FIX -> "Location verified by GPS: ${fmt(loc.lat)}, ${fmt(loc.lng)}, accuracy ${loc.accuracyM?.toInt() ?: "?"} meters."
+            LocationStatus.RESOLVED -> "Location reported by the user and matched to ${loc.label ?: loc.placeId}."
+            LocationStatus.USER_REPORTED -> "Location reported by the user as '${loc.label}', not matched to a known place."
+            LocationStatus.AMBIGUOUS -> "Location unclear: user said '${loc.label}', which matches several places."
+            LocationStatus.UNKNOWN -> "Location unknown."
+        }
+        sections += HandoverSection("location", "Location", listOf(locLine))
+
+        // 3. Latest observations with times
+        val obs = s.observations.filter { it.source != ObservationSource.GPS }.takeLast(6)
+        sections += HandoverSection(
+            "observations", "Latest observations",
+            if (obs.isEmpty()) listOf("No observations recorded.")
+            else obs.map { o -> "${clock(o.timestamp)}: ${o.field?.let { f -> "$f ${o.value ?: o.text}" } ?: o.text} (${wording(o.confirmed)} by ${o.source.name.lowercase()})." },
+            detail = s.observations.filter { it.source != ObservationSource.GPS }.dropLast(6).takeLast(6).map { o -> "${clock(o.timestamp)}: ${o.text} (${wording(o.confirmed)})." },
+        )
+
+        // 4. Confirmed actions (DONE = confirmed by user/helper) and open tasks
+        val done = s.tasks.filter { it.status == TaskStatus.DONE }
+        val open = s.tasks.filter { it.status != TaskStatus.DONE }
+        sections += HandoverSection(
+            "actions", "Actions",
+            buildList {
+                if (done.isEmpty()) add("No actions were confirmed as done.")
+                else add("Confirmed done: " + done.joinToString(", ") { "${it.title} at ${clock(it.updatedAt)} by ${it.assignee ?: "user"}" } + ".")
+                if (open.isNotEmpty()) add("Not confirmed: " + open.joinToString(", ") { "${it.title} (${it.status.name.lowercase().replace('_', ' ')})" } + ".")
+            },
+        )
+
+        // 5. Changes over time: fields reported more than once
+        val changes = s.observations.filter { it.field != null }.groupBy { it.field!! }.filter { it.value.size > 1 }
+            .map { (f, list) -> "$f changed: " + list.joinToString(" then ") { "${it.value ?: it.text} at ${clock(it.timestamp)}" } + "." }
+        sections += HandoverSection("changes", "Changes", if (changes.isEmpty()) listOf("No changes recorded.") else changes)
+
+        // 6. Help status + ETA
+        val contactName = s.confirmedContactId?.let { id -> config.directory.contacts.firstOrNull { it.id == id }?.name }
+        val helpLine = when (s.helpStatus) {
+            HelpStatus.CONFIRMED -> "Help confirmed by ${contactName ?: "a contact"}" +
+                (s.etaMin?.let { ", reported ETA $it minutes" } ?: ", ETA unknown") + "."
+            HelpStatus.REACHED_NOT_CONFIRMED -> "A contact was reached but did not confirm help."
+            HelpStatus.PENDING_NO_SIGNAL -> "No cellular signal; help request pending."
+            HelpStatus.ATTEMPTING -> "Still attempting to reach help; ${s.contactAttempts.size} call attempts so far."
+            HelpStatus.NOT_STARTED -> "No help has been requested yet."
+        }
+        sections += HandoverSection(
+            "help", "Help status", listOf(helpLine),
+            detail = s.contactAttempts.map { a ->
+                val n = config.directory.contacts.firstOrNull { it.id == a.contactId }?.name ?: a.contactId
+                "${clock(a.startedAt)}: called $n, result ${a.result.name.lowercase().replace('_', ' ')}."
+            },
+        )
+
+        // 7. Unknowns
+        val unknowns = buildList {
+            if (loc.status == LocationStatus.UNKNOWN) add("exact location")
+            if (s.helpStatus != HelpStatus.CONFIRMED) add("whether help is coming")
+            if (s.helpStatus == HelpStatus.CONFIRMED && s.etaMin == null) add("ETA")
+            if (s.observations.none { it.source == ObservationSource.USER }) add("what happened to the person")
+            if (s.tasks.any { it.status == TaskStatus.UNKNOWN }) add("status of " + s.tasks.filter { it.status == TaskStatus.UNKNOWN }.joinToString { it.title })
+        }
+        sections += HandoverSection("unknowns", "Unknowns", if (unknowns.isEmpty()) listOf("Nothing marked unknown.") else listOf("Unknown: " + unknowns.joinToString(", ") + "."))
+
+        return HandoverReport(now, sections)
+    }
+
+    private fun wording(confirmed: Boolean) = if (confirmed) "verified" else "reported"
+    private fun fmt(d: Double?) = d?.let { "%.4f".format(it) } ?: "?"
+    private fun ago(now: Long, ts: Long): String = "at ${clock(ts)}"
+
+    companion object {
+        fun clock(ts: Long): String {
+            val z = java.time.Instant.ofEpochMilli(ts).atZone(java.time.ZoneId.systemDefault())
+            return "%02d:%02d".format(z.hour, z.minute)
+        }
+    }
+}

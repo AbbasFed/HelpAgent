@@ -1,0 +1,10 @@
+{
+  "_comment": "Allow-list: put YOUR test phone numbers here (E.164). Directory contacts reference the slot names. The app also lets you edit these in Settings.",
+  "testNumbers": {
+    "test1": "+96170000001",
+    "test2": "+96170000002",
+    "test3": "+96170000003"
+  },
+  "agentMode": "LLM",
+  "modelPath": "/data/local/tmp/llm/gemma3-1b-it-int4.task"
+}

@@ -1,0 +1,54 @@
+{
+  "notice": "PLACEHOLDER – to be reviewed. These cards are demo coordination prompts, NOT medical advice. Replace with reviewed content before any real use.",
+  "cards": [
+    {
+      "id": "scene_safety",
+      "title": "Check the scene",
+      "text": "PLACEHOLDER – to be reviewed. Look around: is it safe for you to stay? Keep traffic and crowds away from the person. Tell me if you cannot stay.",
+      "taskTitle": "Check scene is safe"
+    },
+    {
+      "id": "stay_with_person",
+      "title": "Stay with the person",
+      "text": "PLACEHOLDER – to be reviewed. Stay next to the person and keep talking to them. Tell me if anything changes.",
+      "taskTitle": "Stay with the person",
+      "timerId": "check_in_2min"
+    },
+    {
+      "id": "responsiveness",
+      "title": "Is the person responding?",
+      "text": "PLACEHOLDER – to be reviewed. Say their name loudly and tap their shoulder. Tell me: responding, or not responding.",
+      "taskTitle": "Report whether the person responds"
+    },
+    {
+      "id": "waiting_for_help",
+      "title": "Help is on the way",
+      "text": "PLACEHOLDER – to be reviewed. Help is confirmed. Keep the person as they are, keep the path clear for responders, and send someone to the street to wave them in.",
+      "taskTitle": "Send someone to guide responders",
+      "timerId": "eta_check_5min"
+    },
+    {
+      "id": "no_signal",
+      "title": "No signal",
+      "text": "PLACEHOLDER – to be reviewed. There is no phone signal. If someone else is here, ask them to find signal or a landline. I will retry automatically when signal returns.",
+      "taskTitle": "Ask a bystander to find signal"
+    },
+    {
+      "id": "responder_arrived",
+      "title": "Responder arrived",
+      "text": "PLACEHOLDER – to be reviewed. Tell the responder what you saw and what was done. I will read the handover now.",
+      "taskTitle": "Give the handover"
+    },
+    {
+      "id": "gather_helpers",
+      "title": "Get helpers",
+      "text": "PLACEHOLDER – to be reviewed. Ask nearby people to scan the code on the screen so I can give them tasks.",
+      "taskTitle": "Recruit helpers"
+    }
+  ],
+  "timers": [
+    { "id": "check_in_2min", "label": "2-minute check-in", "durationS": 120 },
+    { "id": "eta_check_5min", "label": "5-minute ETA check", "durationS": 300 },
+    { "id": "retry_30s", "label": "30-second retry", "durationS": 30 }
+  ]
+}

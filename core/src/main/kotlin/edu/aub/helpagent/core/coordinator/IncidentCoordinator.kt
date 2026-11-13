@@ -1,0 +1,407 @@
+package edu.aub.helpagent.core.coordinator
+
+import edu.aub.helpagent.core.events.ButtonKind
+import edu.aub.helpagent.core.events.Event
+import edu.aub.helpagent.core.model.AttemptResult
+import edu.aub.helpagent.core.model.Helper
+import edu.aub.helpagent.core.model.HelperStatus
+import edu.aub.helpagent.core.model.HelpStatus
+import edu.aub.helpagent.core.model.IncidentPhase
+import edu.aub.helpagent.core.model.Observation
+import edu.aub.helpagent.core.model.ObservationSource
+import edu.aub.helpagent.core.model.PendingQuestion
+import edu.aub.helpagent.core.model.QuestionKind
+import edu.aub.helpagent.core.model.RetryPlan
+import edu.aub.helpagent.core.model.TaskStatus
+import edu.aub.helpagent.core.policy.PolicyEngine
+import edu.aub.helpagent.core.tools.HandoverSession
+import edu.aub.helpagent.core.tools.ToolCall
+import edu.aub.helpagent.core.tools.ToolContext
+import edu.aub.helpagent.core.tools.ToolExecutor
+import edu.aub.helpagent.core.tools.ToolNames
+import edu.aub.helpagent.core.tools.setTask
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+
+/**
+ * The event queue + deterministic layer around the controller (agent or baseline).
+ *
+ * Safety-critical transitions (call outcomes, retries, signal, the Call-help button, phase
+ * confirmations, handover) are applied here deterministically BEFORE the controller sees the
+ * event, so they keep working if the LLM stalls, crashes or talks nonsense.
+ */
+class IncidentCoordinator(
+    private val ctx: ToolContext,
+    private val executor: ToolExecutor,
+    private val handover: HandoverSession,
+    private val controllerProvider: () -> Controller,
+) {
+    private val store get() = ctx.store
+    private val policy get() = ctx.policy
+    private val queue = Channel<Event>(Channel.UNLIMITED)
+    private val listeners = mutableListOf<(Event, ControllerOutcome) -> Unit>()
+
+    /** Interactions = questions asked to the user + things spoken; used by the evaluation suite. */
+    var interactions: Int = 0
+        private set
+
+    fun onProcessed(l: (Event, ControllerOutcome) -> Unit) { listeners += l }
+
+    /** Non-blocking submit from UI / scheduler / phone callbacks. */
+    fun submit(event: Event) { queue.trySend(event) }
+
+    /** Runs the queue forever on the given scope (app). Tests call [process] directly instead. */
+    fun start(scope: CoroutineScope) {
+        scope.launch { for (e in queue) runCatching { process(e) }.onFailure { ctx.store.journal("error", "${it.javaClass.simpleName}: ${it.message}") } }
+    }
+
+    fun startIncident(goal: String? = null) {
+        store.reset(goal)
+        ctx.scheduler.cancelAll()
+        submit(Event.Start(goal ?: store.current.goal))
+    }
+
+    /** Called once on app start when a persisted incident exists: re-arms timers/retries and tells the controller. */
+    suspend fun restore(): ControllerOutcome {
+        val s = store.current
+        s.retry?.let { if (it.dueAt > ctx.clock.now()) ctx.scheduler.scheduleRetry(it.dueAt, it.contactId) else submit(Event.RetryDue(it.contactId)) }
+        s.timers.filter { !it.finished }.forEach { t ->
+            if (t.endsAt > ctx.clock.now()) ctx.scheduler.scheduleTimer(t.timerId, t.endsAt) else submit(Event.TimerFinished(t.timerId))
+        }
+        return process(Event.Restored)
+    }
+
+    /** Processes one event fully (deterministic effects, then controller). Sequential by design. */
+    suspend fun process(event: Event): ControllerOutcome {
+        store.journal("event", event.describe())
+        val forController = preprocess(event)
+        var outcome = ControllerOutcome()
+        if (forController != null) {
+            outcome = controllerProvider().handle(forController)
+        }
+        interactions += countInteractions(outcome)
+        listeners.forEach { it(event, outcome) }
+        return outcome
+    }
+
+    private fun countInteractions(o: ControllerOutcome): Int =
+        (if (o.spoken != null) 1 else 0)
+
+    // ----------------------------------------------------------------------------------------
+    // Deterministic pre-processing. Returns the event to hand to the controller, or null when
+    // it was handled completely here.
+    // ----------------------------------------------------------------------------------------
+    private suspend fun preprocess(event: Event): Event? {
+        val now = ctx.clock.now()
+        return when (event) {
+            is Event.Start -> {
+                store.update { it.copy(goal = event.goal) }
+                policy.cardFor("incident_start")?.let { runTool(ToolNames.SHOW_CARD, "card_id" to it) }
+                event
+            }
+
+            is Event.Button -> handleButton(event.kind, now)
+
+            is Event.CancelRetries -> { cancelRetries(now, byUser = true); speak("Retries cancelled."); null }
+
+            is Event.CallOutcome -> {
+                applyOutcome(event.attemptId, event.result, event.etaMin, now)
+                event
+            }
+
+            is Event.RetryDue -> { handleRetryDue(event.contactId, now); null }
+
+            is Event.SignalChanged -> { handleSignal(event.available, now); null }
+
+            is Event.TimerFinished -> {
+                val label = store.current.timers.firstOrNull { it.timerId == event.timerId }?.label ?: event.timerId
+                store.update { s -> s.copy(timers = s.timers.map { t -> if (t.timerId == event.timerId) t.copy(finished = true) else t }).withJournal(now, "timer", "$label finished") }
+                speak("$label finished.")
+                event
+            }
+
+            is Event.UserSpeech -> interpretSpeech(event, now)
+
+            is Event.HelperJoined -> {
+                store.update { s ->
+                    val existing = s.helpers.firstOrNull { it.id == event.helperId }
+                    val h = existing?.copy(status = HelperStatus.ACTIVE, lastHeartbeat = now, name = event.name)
+                        ?: Helper(event.helperId, event.name, now, now, HelperStatus.ACTIVE)
+                    s.copy(helpers = s.helpers.filter { it.id != event.helperId } + h).withJournal(now, "helpers", "${event.name} joined")
+                }
+                event
+            }
+
+            is Event.HelperUpdate -> {
+                store.update { s ->
+                    var n = s.copy(helpers = s.helpers.map { if (it.id == event.helperId) it.copy(lastHeartbeat = now, status = HelperStatus.ACTIVE) else it })
+                    if (event.taskId != null && n.tasks.any { it.id == event.taskId }) {
+                        // Helper confirmation is a legitimate completion source (invariant: user/helper only).
+                        n = n.setTask(event.taskId, event.status, null, now, "helper:${event.helperId}")
+                    }
+                    n
+                }
+                event
+            }
+
+            is Event.HelperLeft -> {
+                store.update { s ->
+                    s.copy(
+                        helpers = s.helpers.map { if (it.id == event.helperId) it.copy(status = HelperStatus.LEFT, lastHeartbeat = now) else it },
+                        tasks = s.tasks.map { t ->
+                            if (t.assignee == event.helperId && t.status != TaskStatus.DONE) t.copy(assignee = null, status = TaskStatus.PENDING, updatedAt = now, source = "helper_left") else t
+                        },
+                    ).withJournal(now, "helpers", "${event.helperId} left; tasks unassigned")
+                }
+                event
+            }
+
+            Event.Restored -> event
+        }
+    }
+
+    private suspend fun handleButton(kind: ButtonKind, now: Long): Event? {
+        val s = store.current
+        return when (kind) {
+            ButtonKind.REPEAT -> {
+                val text = s.pendingQuestion?.text ?: s.lastSpoken ?: ctx.config.cards.card(s.activeCardId ?: "")?.text ?: "Nothing to repeat yet."
+                ctx.speaker.speak(text)
+                null
+            }
+            ButtonKind.DONE -> {
+                val task = s.activeTask
+                if (task != null) {
+                    store.update { it.setTask(task.id, TaskStatus.DONE, null, now, "user") }
+                    speak("Marked ${task.title} as done.")
+                    Event.Button(kind)
+                } else {
+                    speak("There is no task to confirm right now."); null
+                }
+            }
+            ButtonKind.NOT_DONE -> {
+                val task = s.activeTask
+                if (task != null) store.update { it.setTask(task.id, TaskStatus.PENDING, null, now, "user") }
+                speak(if (task != null) "Okay, ${task.title} is not done yet." else "Okay.")
+                Event.Button(kind)
+            }
+            ButtonKind.SOMETHING_CHANGED -> {
+                val q = "What changed?"
+                store.update { it.copy(awaitingChangeDescription = true, pendingQuestion = PendingQuestion(QuestionKind.FREE_TEXT, q)).withJournal(now, "ask", q) }
+                ctx.speaker.speak(q)
+                null
+            }
+            ButtonKind.CALL_HELP -> { callHelpNow(now); null }
+            ButtonKind.PREPARE_HANDOVER -> {
+                runTool(ToolNames.BUILD_HANDOVER)
+                runTool(ToolNames.SPEAK_HANDOVER)
+                null
+            }
+            ButtonKind.RESPONDER_ARRIVED -> {
+                store.update { it.copy(phase = IncidentPhase.RESPONDER_ARRIVED, pendingQuestion = null).withJournal(now, "phase", "responder arrived (user confirmed)") }
+                runTool(ToolNames.BUILD_HANDOVER)
+                runTool(ToolNames.SPEAK_HANDOVER)
+                null
+            }
+            ButtonKind.HANDED_OVER -> {
+                cancelRetries(now, byUser = false)
+                ctx.scheduler.cancelAll()
+                store.update { it.copy(phase = IncidentPhase.HANDED_OVER, pendingQuestion = null, retry = null).withJournal(now, "phase", "handed over (user confirmed)") }
+                speak("Handover complete. Thank you.")
+                null
+            }
+            ButtonKind.CANCEL -> { cancelRetries(now, byUser = true); speak("Retries cancelled."); null }
+        }
+    }
+
+    /** The Call-help button never depends on the LLM or on location. */
+    suspend fun callHelpNow(now: Long) {
+        val s = store.current
+        if (s.activeCall != null) { runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to s.activeCall!!.id); return }
+        if (!s.signalAvailable) {
+            store.update { it.copy(helpStatus = if (it.helpStatus == HelpStatus.CONFIRMED) it.helpStatus else HelpStatus.PENDING_NO_SIGNAL) }
+            speak("No signal. I will call as soon as the signal returns."); return
+        }
+        if (s.helpStatus == HelpStatus.CONFIRMED) { speak("Help is already confirmed." + (s.etaMin?.let { " ETA $it minutes." } ?: "")); return }
+        val contact = policy.nextContact(s, s.retry?.contactId)
+        if (contact == null || !policy.canCall(s)) { speak("No more contacts can be called right now."); return }
+        val r = runTool(ToolNames.CALL_DEMO_CONTACT, "contact_id" to contact.id)
+        val attemptId = (r?.output?.get("attempt_id") as? JsonPrimitive)?.content
+        if (attemptId != null && r.ok) runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to attemptId)
+    }
+
+    private fun applyOutcome(attemptId: String, result: AttemptResult, etaMin: Int?, now: Long) {
+        val effect = policy.applyOutcome(store.current, attemptId, result, etaMin, now)
+        var s = effect.state.copy(pendingQuestion = if (effect.state.pendingQuestion?.kind == QuestionKind.CALL_OUTCOME) null else effect.state.pendingQuestion)
+        if (effect.cancelRetries) { ctx.scheduler.cancelRetry(); s = s.copy(retry = null) }
+        if (effect.scheduleRetry) {
+            val contact = policy.nextContact(s)
+            if (contact != null) {
+                val due = now + policy.policy.retry.afterS * 1000L
+                ctx.scheduler.scheduleRetry(due, contact.id)
+                s = s.copy(retry = RetryPlan(due, contact.id))
+            }
+        }
+        val contactName = ctx.config.directory.contacts.firstOrNull { c -> c.id == s.contactAttempts.firstOrNull { it.id == attemptId }?.contactId }?.name ?: "the contact"
+        s = s.withJournal(now, "outcome", "$contactName: ${result.name}" + (etaMin?.let { ", ETA $it min" } ?: ""))
+        store.update { s }
+        when (result) {
+            AttemptResult.ACCEPTED -> {
+                speak("Help confirmed." + (etaMin?.let { " ETA $it minutes." } ?: " ETA unknown."))
+                policy.cardFor("help_confirmed")?.let { kotlinx.coroutines.runBlocking { runTool(ToolNames.SHOW_CARD, "card_id" to it) } }
+            }
+            AttemptResult.NO_ANSWER, AttemptResult.UNSURE -> speak(retryMessage(s))
+            AttemptResult.REACHED_NOT_CONFIRMED -> speak("Reached, but help not confirmed. " + retryMessage(s))
+            AttemptResult.INITIATED -> Unit
+        }
+    }
+
+    private fun retryMessage(s: edu.aub.helpagent.core.model.IncidentState): String {
+        val r = s.retry
+        return if (r != null) {
+            val name = ctx.config.directory.contacts.firstOrNull { it.id == r.contactId }?.name ?: "next contact"
+            "I will retry $name in ${((r.dueAt - ctx.clock.now()) / 1000).coerceAtLeast(0)} seconds."
+        } else when (val d = policy.retryEligibility(s)) {
+            is PolicyEngine.RetryDecision.NotEligible -> "No automatic retry: ${d.reason}. Press Call help to try again."
+            PolicyEngine.RetryDecision.Eligible -> "Press Call help to try again."
+        }
+    }
+
+    private suspend fun handleRetryDue(contactId: String?, now: Long) {
+        val s = store.current
+        store.update { it.copy(retry = null) }
+        when (val d = policy.retryEligibility(store.current)) {
+            is PolicyEngine.RetryDecision.NotEligible -> {
+                if (!s.signalAvailable) {
+                    store.update { it.copy(helpStatus = if (it.helpStatus == HelpStatus.CONFIRMED) it.helpStatus else HelpStatus.PENDING_NO_SIGNAL, retry = RetryPlan(now, contactId)) }
+                    speak("No signal. I will retry when the signal returns.")
+                } else {
+                    store.journal("retry", "retry skipped: ${d.reason}")
+                }
+            }
+            PolicyEngine.RetryDecision.Eligible -> {
+                val contact = policy.nextContact(store.current, contactId) ?: return
+                speak("Retrying ${contact.name}.")
+                val r = runTool(ToolNames.CALL_DEMO_CONTACT, "contact_id" to contact.id)
+                val attemptId = (r?.output?.get("attempt_id") as? JsonPrimitive)?.content
+                if (attemptId != null && r.ok) runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to attemptId)
+            }
+        }
+    }
+
+    private suspend fun handleSignal(available: Boolean, now: Long) {
+        val before = store.current
+        store.update { it.copy(signalAvailable = available) }
+        if (!available) {
+            ctx.scheduler.cancelRetry()
+            store.update { s ->
+                s.copy(helpStatus = if (s.helpStatus in setOf(HelpStatus.ATTEMPTING, HelpStatus.NOT_STARTED) && s.activeCall == null) HelpStatus.PENDING_NO_SIGNAL else s.helpStatus)
+                    .withJournal(now, "signal", "signal lost")
+            }
+            policy.cardFor("no_signal")?.let { runTool(ToolNames.SHOW_CARD, "card_id" to it) }
+            speak("No signal. Calls will resume when it returns.")
+        } else {
+            store.journal("signal", "signal back")
+            val s = store.current
+            val wantsRetry = s.helpStatus == HelpStatus.PENDING_NO_SIGNAL || (before.retry != null && s.helpStatus != HelpStatus.CONFIRMED)
+            if (wantsRetry && policy.retryEligibility(s) is PolicyEngine.RetryDecision.Eligible) {
+                store.update { it.copy(helpStatus = HelpStatus.ATTEMPTING) }
+                speak("Signal is back. Calling now.")
+                handleRetryDue(s.retry?.contactId, now)
+            }
+        }
+    }
+
+    private fun cancelRetries(now: Long, byUser: Boolean) {
+        ctx.scheduler.cancelRetry()
+        store.update { it.copy(retry = null, retryCancelledByUser = byUser || it.retryCancelledByUser).withJournal(now, "retry", if (byUser) "retries cancelled by user" else "retries cancelled") }
+    }
+
+    /**
+     * Deterministic interpretation of speech while a structured question is open. Anything we
+     * cannot map with confidence goes to the controller untouched.
+     */
+    private suspend fun interpretSpeech(event: Event.UserSpeech, now: Long): Event? {
+        val s = store.current
+        val text = event.text.trim()
+        val lower = text.lowercase()
+        val q = s.pendingQuestion
+        if (q?.kind == QuestionKind.CALL_OUTCOME) {
+            val attempt = s.activeCall
+            val outcome = parseOutcome(lower)
+            if (attempt != null && outcome != null) {
+                val eta = Regex("(\\d{1,3})\\s*(min|minute)").find(lower)?.groupValues?.get(1)?.toIntOrNull()
+                applyOutcome(attempt.id, outcome, eta, now)
+                return Event.CallOutcome(attempt.id, outcome, eta)
+            }
+            // Could not map: re-ask once with the four options, stay deterministic.
+            ctx.speaker.speak("Please choose: no answer, accepted, reached but not confirmed, or not sure.")
+            store.journal("ask", "re-asked call outcome")
+            return null
+        }
+        if (q?.kind == QuestionKind.PLACE_CLARIFY && s.location.candidates.isNotEmpty()) {
+            val candidates = s.location.candidates.mapNotNull { id -> ctx.config.landmarks.landmarks.firstOrNull { it.id == id } }
+            val pick = candidates.filter { c -> lower.contains(c.area.lowercase()) || lower.contains(c.name.lowercase()) }
+                .let { if (it.size == 1) it.first() else null }
+                ?: Regex("(first|second|third|1|2|3)").find(lower)?.value?.let { w ->
+                    val idx = when (w) { "first", "1" -> 0; "second", "2" -> 1; else -> 2 }
+                    candidates.getOrNull(idx)
+                }
+            if (pick != null) {
+                store.update { st ->
+                    st.copy(
+                        location = edu.aub.helpagent.core.model.Location(edu.aub.helpagent.core.model.LocationStatus.RESOLVED, pick.lat, pick.lng, null, null, pick.id, pick.name),
+                        pendingQuestion = null,
+                        observations = st.observations + Observation(ctx.ids.next("obs"), "user clarified location: ${pick.name} (${pick.area})", "location", pick.name, ObservationSource.USER, confirmed = true, timestamp = now),
+                    ).withJournal(now, "location", "clarified -> ${pick.name}")
+                }
+                speak("Got it, ${pick.name} in ${pick.area}.")
+                return Event.UserSpeech(text) // controller continues (e.g. find contacts)
+            }
+        }
+        if (s.awaitingChangeDescription) {
+            store.update {
+                it.copy(
+                    awaitingChangeDescription = false,
+                    pendingQuestion = if (it.pendingQuestion?.kind == QuestionKind.FREE_TEXT) null else it.pendingQuestion,
+                    observations = it.observations + Observation(ctx.ids.next("obs"), "change: $text", "change", text, ObservationSource.USER, confirmed = false, timestamp = now),
+                ).withJournal(now, "observation", "change reported: $text")
+            }
+        }
+        // Handover voice commands while a handover is loaded.
+        if (handover.reader.report != null && s.phase != IncidentPhase.ACTIVE) {
+            handover.reader.handleCommand(lower)?.let { return null }
+            if (lower.startsWith("correct") || lower.startsWith("correction") || lower.startsWith("actually")) {
+                store.update {
+                    it.copy(observations = it.observations + Observation(ctx.ids.next("obs"), "correction: $text", "correction", text, ObservationSource.USER, confirmed = true, timestamp = now))
+                        .withJournal(now, "handover", "user correction: $text")
+                }
+                val current = handover.reader.currentSection?.id
+                handover.reader.correct(handover.rebuild(ctx), current)
+                speak("Noted. " + (handover.reader.speakNext() ?: ""))
+                return null
+            }
+        }
+        return event
+    }
+
+    private fun parseOutcome(lower: String): AttemptResult? = when {
+        Regex("no answer|no one answered|nobody answered|didn'?t answer|did not answer|voicemail|busy|no response").containsMatchIn(lower) -> AttemptResult.NO_ANSWER
+        Regex("accept|they are coming|they're coming|on the way|on their way|confirmed|sending|dispatched|yes they").containsMatchIn(lower) -> AttemptResult.ACCEPTED
+        Regex("not confirmed|reached but|not sure if they|couldn'?t confirm|could not confirm|no commitment|said they would check|call back").containsMatchIn(lower) -> AttemptResult.REACHED_NOT_CONFIRMED
+        Regex("not sure|unsure|don'?t know|do not know|unclear|maybe").containsMatchIn(lower) -> AttemptResult.UNSURE
+        else -> null
+    }
+
+    private fun speak(text: String) {
+        ctx.speaker.speak(text)
+        store.update { it.copy(lastSpoken = text).withJournal(ctx.clock.now(), "say", text) }
+        interactions++
+    }
+
+    private suspend fun runTool(name: String, vararg args: Pair<String, String>) = executor.run(
+        ToolCall(name, buildJsonObject { args.forEach { (k, v) -> put(k, JsonPrimitive(v)) } })
+    )
+}

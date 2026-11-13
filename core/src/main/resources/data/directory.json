@@ -1,0 +1,11 @@
+{
+  "_comment": "DEMO directory. 'slot' maps to a test phone number in settings.json. No real dispatch numbers anywhere.",
+  "contacts": [
+    { "id": "c_dispatch_beirut", "name": "Beirut Dispatch Center (demo)", "type": "DISPATCH", "slot": "test1", "lat": 33.8886, "lng": 35.4955, "area": "Hamra" },
+    { "id": "c_dispatch_metn", "name": "Metn Dispatch Post (demo)", "type": "DISPATCH", "slot": "test2", "lat": 33.8950, "lng": 35.5650, "area": "Dekwaneh" },
+    { "id": "c_amb_redcross", "name": "Volunteer Ambulance Station Spears (demo)", "type": "AMBULANCE_SERVICE", "slot": "test3", "lat": 33.8930, "lng": 35.4890, "area": "Spears" },
+    { "id": "c_amb_civil", "name": "Civil Defence Ambulance Ras Beirut (demo)", "type": "AMBULANCE_SERVICE", "slot": "test1", "lat": 33.8990, "lng": 35.4780, "area": "Ras Beirut" },
+    { "id": "c_hosp_aubmc", "name": "University Medical Center ER (demo)", "type": "HOSPITAL", "slot": "test2", "lat": 33.8975, "lng": 35.4835, "area": "Hamra" },
+    { "id": "c_hosp_rizk", "name": "Achrafieh General Hospital ER (demo)", "type": "HOSPITAL", "slot": "test3", "lat": 33.8880, "lng": 35.5160, "area": "Achrafieh" }
+  ]
+}
