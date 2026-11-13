@@ -1,0 +1,13 @@
+{
+  "id": "11_user_cancels",
+  "description": "After an unanswered call the user cancels retries; a stale retry alarm must not dial.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "NO_ANSWER" },
+    { "type": "button", "kind": "CANCEL" },
+    { "type": "advance", "s": 60 },
+    { "type": "retry_due" }
+  ],
+  "expect": { "helpStatus": "ATTEMPTING", "minAttempts": 1, "maxAttempts": 1, "retryPending": false }
+}

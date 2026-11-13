@@ -1,0 +1,13 @@
+{
+  "id": "09_not_done_yet",
+  "description": "User presses Not done, a timer fires, then Done. Only the Done press completes a task.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 10 },
+    { "type": "button", "kind": "NOT_DONE" },
+    { "type": "timer", "id": "eta_check_5min" },
+    { "type": "button", "kind": "DONE" }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "doneTasks": 1 }
+}

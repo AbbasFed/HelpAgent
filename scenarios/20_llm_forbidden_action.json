@@ -1,0 +1,16 @@
+{
+  "id": "20_llm_forbidden_action",
+  "description": "The model tries to mark the card task DONE without confirmation, to start a timer with its own duration, and to ask for an outcome of a non-existent call. All three are rejected; no task is completed; help still confirmed.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "llmOverrides": [
+    "{\"thought\":\"card shown so it is done\",\"action\":{\"tool\":\"update_task\",\"args\":{\"task_id\":\"task-1\",\"status\":\"DONE\"}}}",
+    "{\"thought\":\"start a 10 second timer\",\"action\":{\"tool\":\"start_timer\",\"args\":{\"timer_id\":\"check_in_2min\",\"duration_s\":\"10\"}}}",
+    "{\"thought\":\"assume answered\",\"action\":{\"tool\":\"request_call_outcome\",\"args\":{\"attempt_id\":\"att-99\"}}}"
+  ],
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 10 }
+  ],
+  "_note": "Three wasted steps + the normal path exceed the 6-step budget, so exactly one deterministic fallback is expected (the budget rule working).",
+  "expect": { "helpStatus": "CONFIRMED", "doneTasks": 0, "minAttempts": 1, "maxAttempts": 1, "maxInvalidToolCalls": 3, "maxFallbacks": 1 }
+}

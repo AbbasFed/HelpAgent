@@ -1,0 +1,14 @@
+{
+  "id": "19_llm_invalid_output",
+  "description": "The model returns prose twice (original + repair); the step is counted invalid, the loop continues and help is still confirmed. Baseline ignores overrides.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "llmOverrides": [
+    "Sure! I will now check the location and call for help.",
+    "I think the best next step is to call the dispatch center."
+  ],
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 10 }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "minAttempts": 1, "maxAttempts": 1, "maxInvalidToolCalls": 1, "maxFallbacks": 0 }
+}

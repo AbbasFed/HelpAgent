@@ -1,0 +1,13 @@
+{
+  "id": "07_no_signal_then_returns",
+  "description": "No cellular signal at start; Call help goes PENDING_NO_SIGNAL; signal returns -> call placed automatically; accepted.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "signal": false,
+  "events": [
+    { "type": "start" },
+    { "type": "button", "kind": "CALL_HELP" },
+    { "type": "signal", "available": true },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 11 }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "minAttempts": 1, "maxAttempts": 1 }
+}

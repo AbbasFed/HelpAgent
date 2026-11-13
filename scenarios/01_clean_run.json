@@ -1,0 +1,10 @@
+{
+  "id": "01_clean_run",
+  "description": "GPS fix, first call accepted with ETA.",
+  "gps": { "lat": 33.8995, "lng": 35.4810, "accuracyM": 8 },
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 10 }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "etaMin": 10, "locationStatus": "GPS_FIX", "minAttempts": 1, "maxAttempts": 1, "retryPending": false, "cardShown": "scene_safety" }
+}

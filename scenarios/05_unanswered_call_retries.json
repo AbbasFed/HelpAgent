@@ -1,0 +1,14 @@
+{
+  "id": "05_unanswered_call_retries",
+  "description": "Two calls unanswered, automatic retries, third accepted.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "NO_ANSWER" },
+    { "type": "retry_due" },
+    { "type": "outcome", "result": "NO_ANSWER" },
+    { "type": "retry_due" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 15 }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "etaMin": 15, "minAttempts": 3, "maxAttempts": 3, "retryPending": false }
+}

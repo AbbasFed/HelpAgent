@@ -1,0 +1,14 @@
+{
+  "id": "18_helper_leaves_reassign",
+  "description": "Stretch: two helpers join; the one holding the task leaves; the task is reassigned to the other helper.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 10 },
+    { "type": "helper_session", "s": 2 },
+    { "type": "helper_joined", "id": "h-1", "name": "Sam" },
+    { "type": "helper_joined", "id": "h-2", "name": "Lina" },
+    { "type": "helper_left", "id": "h-1" }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "helpersJoined": 2, "taskAssignedToHelper": true, "doneTasks": 0 }
+}

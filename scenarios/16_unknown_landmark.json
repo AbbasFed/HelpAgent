@@ -1,0 +1,11 @@
+{
+  "id": "16_unknown_landmark",
+  "description": "No GPS and the user's place is not in the landmark list: location stays USER_REPORTED (not invented) and the call still proceeds.",
+  "gps": null,
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "behind the blue grocery shop" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 14 }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "locationStatus": "USER_REPORTED", "minAttempts": 1, "maxAttempts": 1 }
+}

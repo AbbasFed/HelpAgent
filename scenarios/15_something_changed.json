@@ -1,0 +1,12 @@
+{
+  "id": "15_something_changed",
+  "description": "User presses Something changed and describes it; the change is recorded as an unconfirmed observation.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 10 },
+    { "type": "button", "kind": "SOMETHING_CHANGED" },
+    { "type": "speech", "text": "he is bleeding from the head now" }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "observationContains": "bleeding" }
+}

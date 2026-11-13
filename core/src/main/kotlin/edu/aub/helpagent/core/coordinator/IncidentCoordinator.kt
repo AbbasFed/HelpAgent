@@ -332,7 +332,7 @@ class IncidentCoordinator(
             val attempt = s.activeCall
             val outcome = parseOutcome(lower)
             if (attempt != null && outcome != null) {
-                val eta = Regex("(\\d{1,3})\\s*(min|minute)").find(lower)?.groupValues?.get(1)?.toIntOrNull()
+                val eta = parseEtaMinutes(lower)
                 applyOutcome(attempt.id, outcome, eta, now)
                 return Event.CallOutcome(attempt.id, outcome, eta)
             }
@@ -394,6 +394,17 @@ class IncidentCoordinator(
             }
         }
         return event
+    }
+
+    /** "10 minutes", "ten min", "about fifteen minutes" -> minutes; null when nothing was said. */
+    private fun parseEtaMinutes(lower: String): Int? {
+        val words = mapOf(
+            "one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6, "seven" to 7, "eight" to 8, "nine" to 9, "ten" to 10,
+            "eleven" to 11, "twelve" to 12, "thirteen" to 13, "fourteen" to 14, "fifteen" to 15, "twenty" to 20, "thirty" to 30, "forty" to 40, "fifty" to 50, "sixty" to 60,
+        )
+        val m = Regex("(\\d{1,3}|${words.keys.joinToString("|")})\\s*(min|minute)").find(lower) ?: return null
+        val token = m.groupValues[1]
+        return token.toIntOrNull() ?: words[token]
     }
 
     private fun parseOutcome(lower: String): AttemptResult? = when {

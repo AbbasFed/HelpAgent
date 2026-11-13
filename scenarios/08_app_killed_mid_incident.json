@@ -1,0 +1,13 @@
+{
+  "id": "08_app_killed_mid_incident",
+  "description": "Process death after an unanswered call; restore re-arms the retry; retry accepted.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "NO_ANSWER" },
+    { "type": "kill" },
+    { "type": "retry_due" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 7 }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "etaMin": 7, "minAttempts": 2, "maxAttempts": 2, "locationStatus": "GPS_FIX" }
+}

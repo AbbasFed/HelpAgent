@@ -30,6 +30,7 @@ class PolicyTest {
     @Test
     fun `no answer schedules a retry after 30s and max 3 attempts total`() = runTest {
         val h = Harness(llm = null)
+        h.location.fix = edu.aub.helpagent.core.ports.LocationFix(33.8995, 35.4810, 8.0, 2)
         h.start() // baseline calls immediately
         assertEquals(1, h.state.contactAttempts.size)
         h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.NO_ANSWER))
@@ -72,6 +73,7 @@ class PolicyTest {
     @Test
     fun `ACCEPTED confirms help and cancels retries`() = runTest {
         val h = Harness(llm = null)
+        h.location.fix = edu.aub.helpagent.core.ports.LocationFix(33.8995, 35.4810, 8.0, 2)
         h.start()
         h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.NO_ANSWER))
         assertNotNull(h.state.retry)
@@ -87,6 +89,7 @@ class PolicyTest {
     @Test
     fun `no signal sets PENDING_NO_SIGNAL and retries when signal returns`() = runTest {
         val h = Harness(llm = null)
+        h.location.fix = edu.aub.helpagent.core.ports.LocationFix(33.8995, 35.4810, 8.0, 2)
         h.start()
         h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.NO_ANSWER))
         h.send(Event.SignalChanged(false))

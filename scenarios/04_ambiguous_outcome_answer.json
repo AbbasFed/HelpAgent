@@ -1,0 +1,11 @@
+{
+  "id": "04_ambiguous_outcome_answer",
+  "description": "User gives an unmappable answer to the outcome question; app re-asks; then a clear outcome.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "they said hello and then it went quiet" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 6 }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "etaMin": 6, "minAttempts": 1, "maxAttempts": 1 }
+}

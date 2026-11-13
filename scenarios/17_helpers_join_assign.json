@@ -1,0 +1,13 @@
+{
+  "id": "17_helpers_join_assign",
+  "description": "Stretch: helper session, one helper joins and gets a task, confirms it done (helper confirmation counts).",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 10 },
+    { "type": "helper_session", "s": 2 },
+    { "type": "helper_joined", "id": "h-1", "name": "Sam" },
+    { "type": "helper_update", "id": "h-1", "status": "DONE" }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "helpersJoined": 1, "doneTasks": 1 }
+}

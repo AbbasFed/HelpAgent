@@ -1,0 +1,12 @@
+{
+  "id": "03_ambiguous_landmark",
+  "description": "No GPS: user says 'main gate' (two matches), clarifies, then call accepted.",
+  "gps": null,
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "we are at the main gate" },
+    { "type": "speech", "text": "the AUB one" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 12 }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "locationStatus": "RESOLVED", "minAttempts": 1, "maxAttempts": 1 }
+}

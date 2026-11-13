@@ -60,6 +60,7 @@ class RestoreTest {
         val p = JsonRoundTripPersistence()
         val clock = FakeClock()
         val h1 = Harness(persistence = p, llm = null, clock = clock)
+        h1.location.fix = edu.aub.helpagent.core.ports.LocationFix(33.8995, 35.4810, 8.0, 2)
         h1.start()
         h1.send(Event.CallOutcome(h1.state.activeCall!!.id, AttemptResult.NO_ANSWER))
         clock.advance(120_000)

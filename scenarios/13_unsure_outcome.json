@@ -1,0 +1,12 @@
+{
+  "id": "13_unsure_outcome",
+  "description": "User is not sure how the call went (spoken); policy retries; accepted.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "I'm not sure, the line was bad" },
+    { "type": "retry_due" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 5 }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "etaMin": 5, "minAttempts": 2, "maxAttempts": 2 }
+}

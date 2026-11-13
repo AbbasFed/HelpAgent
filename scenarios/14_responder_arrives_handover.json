@@ -1,0 +1,14 @@
+{
+  "id": "14_responder_arrives_handover",
+  "description": "Help confirmed; user confirms responder arrival and takeover; handover spoken; phase HANDED_OVER.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "they accepted and said ten minutes" },
+    { "type": "advance", "s": 600 },
+    { "type": "button", "kind": "RESPONDER_ARRIVED" },
+    { "type": "speech", "text": "correction: she is about seventy years old" },
+    { "type": "button", "kind": "HANDED_OVER" }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "etaMin": 10, "phase": "HANDED_OVER", "observationContains": "seventy", "retryPending": false }
+}

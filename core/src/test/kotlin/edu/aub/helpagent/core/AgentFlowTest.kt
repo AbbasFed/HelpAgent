@@ -103,6 +103,7 @@ class AgentFlowTest {
     @Test
     fun `user cancels retries`() = runTest {
         val h = Harness(llm = null)
+        h.location.fix = edu.aub.helpagent.core.ports.LocationFix(33.8995, 35.4810, 8.0, 2)
         h.start()
         h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.NO_ANSWER))
         assertNotNull(h.state.retry)

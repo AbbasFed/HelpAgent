@@ -117,7 +117,8 @@ class RuleBasedController(
             s = ctx.store.current
             if (s.location.status == LocationStatus.UNKNOWN) {
                 r(ToolNames.REQUEST_LOCATION, "prompt" to "Where are you? Say a nearby landmark or street.")
-                // Do not return: the call proceeds even without a location (policy: never block the call).
+                // Wait for the answer; the Call-help button is always available meanwhile (never blocked).
+                return
             }
         }
         s = ctx.store.current

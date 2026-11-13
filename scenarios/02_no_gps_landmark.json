@@ -1,0 +1,11 @@
+{
+  "id": "02_no_gps_landmark",
+  "description": "No GPS: agent asks, user names an unambiguous landmark, call accepted.",
+  "gps": null,
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "I'm next to Jafet library" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 8 }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "etaMin": 8, "locationStatus": "RESOLVED", "minAttempts": 1, "maxAttempts": 1 }
+}

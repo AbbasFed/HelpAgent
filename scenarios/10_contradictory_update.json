@@ -1,0 +1,13 @@
+{
+  "id": "10_contradictory_update",
+  "description": "User reports breathing, later reports breathing stopped; both are recorded with times (change tracked, nothing overwritten).",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 10 },
+    { "type": "speech", "text": "he is breathing normally" },
+    { "type": "advance", "s": 90 },
+    { "type": "speech", "text": "he stopped breathing" }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "observationContains": "stopped breathing" }
+}

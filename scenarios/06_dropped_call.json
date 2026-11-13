@@ -1,0 +1,12 @@
+{
+  "id": "06_dropped_call",
+  "description": "Call reached but dropped before confirmation; retry; accepted.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "REACHED_NOT_CONFIRMED" },
+    { "type": "retry_due" },
+    { "type": "outcome", "result": "ACCEPTED", "etaMin": 9 }
+  ],
+  "expect": { "helpStatus": "CONFIRMED", "minAttempts": 2, "maxAttempts": 2, "retryPending": false }
+}

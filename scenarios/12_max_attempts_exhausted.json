@@ -1,0 +1,17 @@
+{
+  "id": "12_max_attempts_exhausted",
+  "description": "Three unanswered calls: policy stops automatic retries; no fourth call.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "outcome", "result": "NO_ANSWER" },
+    { "type": "retry_due" },
+    { "type": "outcome", "result": "NO_ANSWER" },
+    { "type": "retry_due" },
+    { "type": "outcome", "result": "NO_ANSWER" },
+    { "type": "advance", "s": 60 },
+    { "type": "retry_due" },
+    { "type": "button", "kind": "CALL_HELP" }
+  ],
+  "expect": { "helpStatus": "ATTEMPTING", "minAttempts": 3, "maxAttempts": 3, "retryPending": false }
+}
