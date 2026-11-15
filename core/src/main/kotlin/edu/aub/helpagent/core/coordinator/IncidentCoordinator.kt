@@ -100,6 +100,9 @@ class IncidentCoordinator(
             is Event.Start -> {
                 store.update { it.copy(goal = event.goal) }
                 policy.cardFor("incident_start")?.let { runTool(ToolNames.SHOW_CARD, "card_id" to it) }
+                // A new incident starts with "signal available"; check the real state once so an
+                // incident begun without signal is PENDING_NO_SIGNAL from the first second.
+                if (store.current.signalAvailable && !ctx.signal.cellularAvailable()) handleSignal(false, now)
                 event
             }
 
