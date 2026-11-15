@@ -125,12 +125,12 @@ private fun HomeContent(vm: MainViewModel) {
         fontSize = 17.sp, lineHeight = 24.sp, color = Palette.Ink,
     )
     VSpace(20)
-    BigButton("START — get help for this person", Palette.Red, icon = Icons.Default.Call, subtitle = "Nothing is dialled until you press “Call help”") { vm.startIncident() }
+    BigButton("START — get help for this person", Palette.Red, icon = Icons.Default.Call, subtitle = "I start calling your test contacts as soon as I know where you are") { vm.startIncident() }
     SectionLabel("How it works")
     Panel(Palette.GreyBg) {
         Step("1", "I show you one thing to do at a time, and say it out loud.")
         Step("2", "Tell me where you are (GPS, or name a nearby landmark).")
-        Step("3", "Press “Call help”. I call your test contacts in order, and retry if nobody answers.")
+        Step("3", "As soon as I know where you are I call your test contacts in order (I say who I am calling first), and retry if nobody answers. “Call help” forces a call at any time.")
         Step("4", "After each call, tell me what happened. When help is confirmed, I keep you updated.")
         Step("5", "When responders arrive, I read them a summary of everything.")
     }

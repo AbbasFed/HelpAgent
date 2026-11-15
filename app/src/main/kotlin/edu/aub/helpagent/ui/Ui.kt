@@ -145,7 +145,7 @@ fun contactName(config: AppConfig, id: String?): String =
 fun helpStatusView(s: IncidentState, now: Long, config: AppConfig): StatusView = when (s.helpStatus) {
     HelpStatus.NOT_STARTED -> StatusView(
         "No one has been called yet",
-        "Press “Call help” when you are ready. Nothing is dialled until you do.",
+        "I will call a test contact as soon as I know roughly where you are. Press “Call help” to call right now.",
         Palette.Grey, Palette.GreyBg, Icons.Default.PhoneDisabled,
     )
     HelpStatus.ATTEMPTING -> when {

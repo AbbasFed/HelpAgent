@@ -71,6 +71,8 @@ class CallDemoContactTool : Tool {
                 retry = null,
             ).withJournal(now, "call", "calling ${contact.name} ($number)")
         }
+        // Say it out loud first: the phone is about to leave the app for the dialer.
+        ctx.speaker.speak("Calling ${contact.name.removeSuffix(" (demo)")} now.")
         return when (val r = ctx.dialer.dial(number)) {
             DialResult.Initiated -> buildJsonObject {
                 put("result", JsonPrimitive("INITIATED")); put("attempt_id", JsonPrimitive(attempt.id))
