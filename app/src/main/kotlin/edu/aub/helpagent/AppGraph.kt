@@ -69,7 +69,7 @@ class AppGraph private constructor(val context: Context) {
     val store = IncidentStore(persistence, clock, ids)
     val speaker = AndroidSpeaker(context)
     val location = AndroidLocationProvider(context)
-    val dialer = AndroidDialer(context, { settings.allowedNumbers }, { config.policy })
+    val dialer = AndroidDialer(context, { settings.allowedNumbers }, { config.policy }, speaker)
     val signal = AndroidSignalMonitor(context)
     val scheduler = AndroidScheduler(context)
     val helperHub = AndroidHelperHub(context) { coordinator }

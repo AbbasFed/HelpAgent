@@ -44,7 +44,12 @@ class AndroidLocationProvider(private val context: Context) : LocationProvider {
 }
 
 /** Dials via ACTION_CALL (needs CALL_PHONE) and re-checks the allow-list as a second barrier. */
-class AndroidDialer(private val context: Context, private val allowed: () -> Collection<String>, private val policy: () -> edu.aub.helpagent.core.data.Policy) : Dialer {
+class AndroidDialer(
+    private val context: Context,
+    private val allowed: () -> Collection<String>,
+    private val policy: () -> edu.aub.helpagent.core.data.Policy,
+    private val speaker: AndroidSpeaker? = null,
+) : Dialer {
     override fun dial(number: String): DialResult {
         when (val v = NumberSafety.check(number, allowed(), policy())) {
             is NumberSafety.Verdict.Rejected -> return DialResult.Failed(v.reason)
@@ -54,8 +59,12 @@ class AndroidDialer(private val context: Context, private val allowed: () -> Col
         val hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         val intent = Intent(if (hasPermission) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Let the phone finish its sentence ("Calling X now") before the dialer takes over,
+        // then keep quiet until the call is over so nothing is spoken into the call.
+        speaker?.awaitIdle(8_000)
         return try {
             context.startActivity(intent)
+            speaker?.holdUntilCallEnds()
             DialResult.Initiated
         } catch (e: Exception) {
             Log.w("HelpAgent", "dial failed", e)
@@ -65,6 +74,11 @@ class AndroidDialer(private val context: Context, private val allowed: () -> Col
 }
 
 class AndroidSpeaker(context: Context) : Speaker {
+    private val telephony = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    /** Sentences kept back while a phone call is going on. */
+    private val held = ArrayDeque<String>()
+    @Volatile private var holding = false
     @Volatile private var ready = false
     private val pending = ArrayDeque<String>()
     var networkRequired: Boolean? = null
@@ -77,7 +91,7 @@ class AndroidSpeaker(context: Context) : Speaker {
         if (status == TextToSpeech.SUCCESS) {
             ready = true
             tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) { queued.incrementAndGet(); _speaking.value = true }
+                override fun onStart(utteranceId: String?) = Unit
                 override fun onDone(utteranceId: String?) = finished()
                 @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) = finished()
                 override fun onStop(utteranceId: String?, interrupted: Boolean) = finished()
@@ -92,17 +106,45 @@ class AndroidSpeaker(context: Context) : Speaker {
     }
 
     override fun speak(text: String) {
+        if (holding) { synchronized(held) { held += text }; return }
         if (!ready) { synchronized(pending) { pending += text }; return }
         speakNow(text)
     }
 
+    /** Blocks (off the main thread) until the phone has stopped talking, or [maxMs] passed. */
+    fun awaitIdle(maxMs: Long) {
+        val end = System.currentTimeMillis() + maxMs
+        while (_speaking.value && System.currentTimeMillis() < end) Thread.sleep(100)
+    }
+
+    /** Called right after a call is placed: hold all speech until the call has ended. */
+    fun holdUntilCallEnds() {
+        holding = true
+        val startedAt = System.currentTimeMillis()
+        var sawCall = false
+        handler.postDelayed(object : Runnable {
+            override fun run() {
+                val inCall = runCatching { @Suppress("DEPRECATION") telephony.callState != TelephonyManager.CALL_STATE_IDLE }.getOrDefault(false)
+                if (inCall) sawCall = true
+                // Released when the call ended, or when no call ever started (e.g. the dialer was only opened).
+                val release = (sawCall && !inCall) || (!sawCall && System.currentTimeMillis() - startedAt > 6_000)
+                if (!release) { handler.postDelayed(this, 700); return }
+                holding = false
+                val texts = synchronized(held) { held.toList().also { held.clear() } }
+                texts.forEach { speak(it) }
+            }
+        }, 700)
+    }
+
     private fun speakNow(text: String) {
+        queued.incrementAndGet(); _speaking.value = true
         tts.speak(text, TextToSpeech.QUEUE_ADD, null, "ha-" + System.nanoTime())
     }
 
     /** Silences the current sentence and drops everything queued behind it. */
     override fun stop() {
         synchronized(pending) { pending.clear() }
+        synchronized(held) { held.clear() }
         tts.stop()
         queued.set(0); _speaking.value = false
     }
