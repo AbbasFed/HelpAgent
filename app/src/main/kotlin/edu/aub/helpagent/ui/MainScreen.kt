@@ -78,6 +78,7 @@ fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit, onOpenDebug: () ->
     val speech by vm.speechStatus.collectAsState()
     val restored by vm.restoredNotice.collectAsState()
     val now by vm.now.collectAsState()
+    val speaking by vm.speaking.collectAsState()
     val started = state.journal.isNotEmpty()
 
     Scaffold(
@@ -106,7 +107,7 @@ fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit, onOpenDebug: () ->
             SetupBanners(vm, settings.agentMode, settings.modelPath, vm.testNumbersConfigured())
             if (restored) Panel(Palette.BlueBg) { Text("Resumed the incident from before the app was closed. Everything you did is still here.", fontSize = 15.sp) }
 
-            if (!started) HomeContent(vm) else IncidentContent(vm, state, now, onOpenHelpers)
+            if (!started) HomeContent(vm) else IncidentContent(vm, state, now, speaking, onOpenHelpers)
             VSpace(24)
         }
     }
@@ -156,7 +157,7 @@ private fun Step(n: String, text: String) {
 /* ---------------- during the incident ---------------- */
 
 @Composable
-private fun IncidentContent(vm: MainViewModel, state: IncidentState, now: Long, onOpenHelpers: () -> Unit) {
+private fun IncidentContent(vm: MainViewModel, state: IncidentState, now: Long, speaking: Boolean, onOpenHelpers: () -> Unit) {
     val config = vm.graph.config
     val card = vm.graph.config.cards.card(state.activeCardId ?: "")
 
@@ -228,7 +229,8 @@ private fun IncidentContent(vm: MainViewModel, state: IncidentState, now: Long, 
                     Text("Assistant said", fontSize = 12.sp, color = Palette.Muted)
                     Text(spoken, fontSize = 16.sp, lineHeight = 22.sp)
                 }
-                TextButton(onClick = { vm.button(ButtonKind.REPEAT) }) { Text("Say again") }
+                if (speaking) TextButton(onClick = { vm.stopTalking() }) { Text("Stop talking", fontWeight = FontWeight.Bold) }
+                else TextButton(onClick = { vm.button(ButtonKind.REPEAT) }) { Text("Say again") }
             }
         }
     }
@@ -302,7 +304,7 @@ private fun QuestionCard(vm: MainViewModel, state: IncidentState, kind: Question
         when (kind) {
             QuestionKind.CALL_OUTCOME -> OutcomeButtons(vm)
             QuestionKind.PLACE_CLARIFY -> options.forEach { opt ->
-                BigOutlinedButton(opt, Palette.Blue, Modifier.padding(bottom = 6.dp)) { vm.submit(Event.UserSpeech(opt)) }
+                BigOutlinedButton(opt, Palette.Blue, Modifier.padding(bottom = 6.dp)) { vm.userSaid(opt) }
             }
             QuestionKind.LOCATION -> Hint("Use the microphone or the text box below. Example: “I'm at the main gate” or “next to Jafet library”.")
             QuestionKind.FREE_TEXT -> Hint(if (state.awaitingChangeDescription) "Describe the change below, e.g. “he stopped responding” or “she is awake now”." else "Answer below with the microphone or the text box.")
@@ -390,7 +392,7 @@ private fun TalkBar(vm: MainViewModel, speech: SpeechInput.Status, state: Incide
             VSpace(4)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilledIconButton(
-                    onClick = { if (listening) vm.speech.stop() else vm.speech.start() },
+                    onClick = { if (listening) vm.speech.stop() else vm.startListening() },
                     modifier = Modifier.size(60.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (listening) Palette.Red else Palette.Blue),
                 ) { Icon(if (listening) Icons.Default.Stop else Icons.Default.Mic, if (listening) "Stop" else "Speak", Modifier.size(30.dp)) }
@@ -401,7 +403,7 @@ private fun TalkBar(vm: MainViewModel, speech: SpeechInput.Status, state: Incide
                 )
                 Spacer(Modifier.width(4.dp))
                 FilledIconButton(
-                    onClick = { if (typed.isNotBlank()) { vm.submit(Event.UserSpeech(typed)); typed = "" } },
+                    onClick = { if (typed.isNotBlank()) { vm.userSaid(typed); typed = "" } },
                     enabled = typed.isNotBlank(),
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = Palette.Red),
                 ) { Icon(Icons.Default.Send, "Send") }

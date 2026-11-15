@@ -23,7 +23,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The feasibility screen temporarily redirects recognised speech to itself. */
     @Volatile var speechSink: ((String) -> Unit)? = null
-    val speech = SpeechInput(app) { text -> speechSink?.invoke(text) ?: submit(Event.UserSpeech(text)) }
+    val speech = SpeechInput(app) { text -> speechSink?.invoke(text) ?: userSaid(text) }
     val speechStatus = speech.status
 
     private val _restoredNotice = MutableStateFlow(false)
@@ -43,7 +43,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    val speaking = graph.speaker.speaking
+
     fun submit(e: Event) = graph.coordinator.submit(e)
+
+    /** Anything the user does interrupts whatever the phone is still saying. */
+    fun stopTalking() = graph.speaker.stop()
+    fun userSaid(text: String) { stopTalking(); submit(Event.UserSpeech(text)) }
+    fun startListening() { stopTalking(); speech.start() }
 
     fun startIncident() {
         IncidentService.ensureRunning(getApplication())
@@ -51,10 +58,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         graph.coordinator.startIncident()
     }
 
-    fun button(kind: ButtonKind) = submit(Event.Button(kind))
+    fun button(kind: ButtonKind) { stopTalking(); submit(Event.Button(kind)) }
 
     fun callOutcome(result: AttemptResult, etaMin: Int?) {
         val attempt = state.value.activeCall ?: return
+        stopTalking()
         submit(Event.CallOutcome(attempt.id, result, etaMin))
     }
 

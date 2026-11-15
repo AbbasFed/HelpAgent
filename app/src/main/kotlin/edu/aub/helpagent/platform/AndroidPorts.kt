@@ -69,9 +69,19 @@ class AndroidSpeaker(context: Context) : Speaker {
     private val pending = ArrayDeque<String>()
     var networkRequired: Boolean? = null
         private set
+    private val queued = java.util.concurrent.atomic.AtomicInteger(0)
+    private val _speaking = kotlinx.coroutines.flow.MutableStateFlow(false)
+    /** True while the phone is talking; the UI shows a "Stop talking" button. */
+    val speaking: kotlinx.coroutines.flow.StateFlow<Boolean> = _speaking
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
         if (status == TextToSpeech.SUCCESS) {
             ready = true
+            tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) { queued.incrementAndGet(); _speaking.value = true }
+                override fun onDone(utteranceId: String?) = finished()
+                @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) = finished()
+                override fun onStop(utteranceId: String?, interrupted: Boolean) = finished()
+            })
             runCatching { tts.language = Locale.US }
             // Prefer an installed (offline) voice. Voices that require network are rejected.
             val offline = runCatching { tts.voices?.filter { !it.isNetworkConnectionRequired && it.locale.language == "en" } }.getOrNull()
@@ -90,7 +100,14 @@ class AndroidSpeaker(context: Context) : Speaker {
         tts.speak(text, TextToSpeech.QUEUE_ADD, null, "ha-" + System.nanoTime())
     }
 
-    override fun stop() { tts.stop() }
+    /** Silences the current sentence and drops everything queued behind it. */
+    override fun stop() {
+        synchronized(pending) { pending.clear() }
+        tts.stop()
+        queued.set(0); _speaking.value = false
+    }
+
+    private fun finished() { if (queued.decrementAndGet() <= 0) { queued.set(0); _speaking.value = tts.isSpeaking } }
     fun shutdown() { tts.shutdown() }
 }
 
