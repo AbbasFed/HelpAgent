@@ -32,7 +32,7 @@ class HeuristicLlmClient(private val overrides: ArrayDeque<String> = ArrayDeque(
     private fun decide(user: String): String {
         val stateLine = user.lineSequence().firstOrNull { it.startsWith("STATE: ") }?.removePrefix("STATE: ") ?: "{}"
         val state = runCatching { json.parseToJsonElement(stateLine).jsonObject }.getOrNull()
-        val allowed = user.lineSequence().filter { it.startsWith("- ") }.map { it.removePrefix("- ").substringBefore("(").substringBefore(" ").trim() }.toSet()
+        val allowed = user.lineSequence().filter { it.startsWith("{\"tool\":\"") }.map { it.removePrefix("{\"tool\":\"").substringBefore("\"") }.toSet()
         val event = user.lineSequence().firstOrNull { it.startsWith("EVENT: ") }?.removePrefix("EVENT: ") ?: ""
         val steps = user.lineSequence().dropWhile { !it.startsWith("STEPS_THIS_TURN") }.drop(1).filter { it.startsWith("- ") }.toList()
         // Only successful steps count; rejected/errored calls are retried differently, not repeated.

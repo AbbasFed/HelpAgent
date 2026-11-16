@@ -1,6 +1,7 @@
 package edu.aub.helpagent.core.agent
 
 import edu.aub.helpagent.core.data.AppConfig
+import edu.aub.helpagent.core.tools.ArgSpec
 import edu.aub.helpagent.core.tools.ToolNames
 import edu.aub.helpagent.core.tools.ToolRegistry
 import kotlinx.serialization.json.JsonObject
@@ -19,8 +20,8 @@ class PromptBuilder(private val config: AppConfig, private val registry: ToolReg
      */
     val systemPrompt: String = buildString {
         appendLine("You coordinate help for an emergency on a phone. You are not a medic.")
-        appendLine("Reply with ONE JSON object only: {\"tool\":\"NAME\",\"args\":{...}} to act, or {\"say\":\"under 20 words\"} to speak.")
-        appendLine("Rules: use only ALLOWED_TOOLS with exactly their args. Never give medical instructions; use show_card instead. " +
+        appendLine("Reply by copying exactly ONE line from ALLOWED_TOOLS and replacing each <...> with a real value. Nothing else, no new tool names, no extra args.")
+        appendLine("Rules: Never give medical instructions; use show_card instead. " +
             "Never invent a location, an ETA or a call result. Do not re-ask facts marked [confirmed].")
         appendLine("What to do next: location UNKNOWN -> get_location, and if still unknown request_location. " +
             "User names a place -> resolve_place. Location known and no help yet -> find_assistance_contacts, then call_demo_contact, then request_call_outcome. " +
@@ -44,19 +45,29 @@ class PromptBuilder(private val config: AppConfig, private val registry: ToolReg
         appendLine("GOAL: $goal")
         appendLine("STATE: $compactState")
         appendLine("ALLOWED_TOOLS:")
+        // Each tool is shown as the exact JSON line to copy: a 1B model copies a template
+        // reliably, but invents tool names when it only sees signatures.
         for (name in allowed) {
             if (name in notAdvertised) continue
             val t = registry[name] ?: continue
-            append("- ").append(name)
-            append("(").append(t.args.joinToString(", ") { a -> a.name + (if (a.required) "" else "?") }).append(")")
-            append(" ").appendLine(t.description.substringBefore(". ").take(55))
+            append("{\"tool\":\"").append(name).append("\",\"args\":{")
+            append(t.args.filter { it.required }.joinToString(",") { a -> "\"${a.name}\":" + placeholder(a) })
+            append("}}  // ").appendLine(t.description.substringBefore(". ").take(55))
         }
+        appendLine("{\"say\":\"<short sentence for the user>\"}")
         appendLine("EVENT: $latestEvent")
         if (scratchpad.isNotEmpty()) {
             appendLine("STEPS_THIS_TURN:")
             scratchpad.takeLast(6).forEach { appendLine("- $it") }
         }
-        append("Reply with one JSON object: {\"tool\":...,\"args\":{...}} or {\"say\":...}.")
+        append("Copy one ALLOWED_TOOLS line, filled in:")
+    }
+
+    private fun placeholder(a: ArgSpec): String = when {
+        a.enum != null -> "\"${a.enum.first()}\""
+        a.type == "boolean" -> "false"
+        a.type == "integer" -> "1"
+        else -> "\"<${a.name}>\""
     }
 
     fun repairPrompt(raw: String, reason: String): String =

@@ -81,8 +81,8 @@ class AgentFlowTest {
         h.start()
         val p = h.fakeLlm.prompts.last().user
         assertTrue(p.contains("GPS_FIX"))
-        assertTrue(p.contains("- call_demo_contact("))
-        assertTrue(!p.contains("- request_call_outcome("))
+        assertTrue(p.contains("{\"tool\":\"call_demo_contact\""))
+        assertTrue(!p.contains("{\"tool\":\"request_call_outcome\""))
         assertTrue(h.prompts.systemPrompt.contains("Never give medical instructions"))
         assertTrue(h.prompts.systemPrompt.contains("Do not re-ask facts marked [confirmed]"))
     }
