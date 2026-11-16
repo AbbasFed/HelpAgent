@@ -34,7 +34,9 @@ object AgentOutputParser {
             return ParseResult.Invalid("malformed JSON: ${e.message?.take(80)}")
         }
         val thought = (obj["thought"] as? JsonPrimitive)?.contentOrNull ?: ""
-        val action = obj["action"]
+        // Flat shape {"tool":..,"args":..} is what the on-device prompt asks for; the nested
+        // ReAct shape {"thought":..,"action":{..}} is accepted too.
+        val action = obj["action"] ?: if (obj["tool"] is JsonPrimitive) obj else null
         val say = obj["say"]
         if (action != null && say != null) return ParseResult.Invalid("output has both 'action' and 'say'; use exactly one")
         if (action == null && say == null) return ParseResult.Invalid("output has neither 'action' nor 'say'")

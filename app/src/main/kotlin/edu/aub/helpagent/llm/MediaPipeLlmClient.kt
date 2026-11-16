@@ -5,6 +5,7 @@ import android.os.Debug
 import android.util.Log
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
 import com.google.mediapipe.tasks.genai.llminference.LlmInferenceSession
+import edu.aub.helpagent.core.agent.AgentOutputParser
 import edu.aub.helpagent.core.agent.LlmClient
 import edu.aub.helpagent.core.agent.LlmRequest
 import edu.aub.helpagent.core.agent.LlmResponse
@@ -75,14 +76,48 @@ class MediaPipeLlmClient(
                 val t0 = System.nanoTime()
                 val text = LlmInferenceSession.createFromOptions(eng, sessionOptions).use { session ->
                     session.addQueryChunk(prompt)
-                    session.generateResponse()
+                    generateUntilComplete(session)
                 }
                 LlmResponse(text, (System.nanoTime() - t0) / 1_000_000, prompt.length)
             }
         }
     }
 
-    companion object { const val REPLY_RESERVE = 160 }
+    /**
+     * Streams the reply and stops the model as soon as one JSON object is complete, or when the
+     * reply is clearly too long (a small model can loop on a sentence until the window is full,
+     * which costs minutes on a phone CPU). A truncated reply is handled by the parser + repair.
+     */
+    private fun generateUntilComplete(session: LlmInferenceSession): String {
+        val out = StringBuilder()
+        val finished = java.util.concurrent.CountDownLatch(1)
+        var stopped = false
+        val future = session.generateResponseAsync { partial, done ->
+            synchronized(out) {
+                if (!stopped) {
+                    out.append(partial ?: "")
+                    if (done || out.length > MAX_REPLY_CHARS || AgentOutputParser.extractJsonObject(out.toString()) != null) {
+                        stopped = true
+                        finished.countDown()
+                    }
+                }
+            }
+        }
+        val inTime = finished.await(MAX_REPLY_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+        synchronized(out) { stopped = true }
+        if (!future.isDone) {
+            runCatching { session.cancelGenerateResponseAsync() }
+            runCatching { future.get(5, java.util.concurrent.TimeUnit.SECONDS) }
+        }
+        if (!inTime) Log.w("HelpAgent", "LLM reply timed out after $MAX_REPLY_SECONDS s")
+        return synchronized(out) { out.toString() }
+    }
+
+    companion object {
+        const val REPLY_RESERVE = 160
+        const val MAX_REPLY_CHARS = 500
+        const val MAX_REPLY_SECONDS = 90L
+    }
 
     fun close() { runCatching { engine?.close() }; engine = null; loadStats = null }
 }

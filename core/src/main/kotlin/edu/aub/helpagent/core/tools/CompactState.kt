@@ -28,22 +28,23 @@ object CompactState {
                 })
             }
         })
-        put("active_card", JsonPrimitive(s.activeCardId))
-        put("active_call", JsonPrimitive(s.activeCall?.let { "${it.id} to ${it.contactId}" }))
-        put("attempts", buildJsonArray {
+        // Empty / default fields are left out: every token costs time on the phone.
+        s.activeCardId?.let { put("active_card", JsonPrimitive(it)) }
+        s.activeCall?.let { put("active_call", JsonPrimitive("${it.id} to ${it.contactId}")) }
+        if (s.contactAttempts.isNotEmpty()) put("attempts", buildJsonArray {
             s.contactAttempts.takeLast(4).forEach { a ->
                 add(JsonPrimitive("${a.id}:${a.contactId}:${a.result.name}"))
             }
         })
-        put("retry_scheduled", JsonPrimitive(s.retry != null))
-        put("signal", JsonPrimitive(s.signalAvailable))
-        put("timers", buildJsonArray {
+        if (s.retry != null) put("retry_scheduled", JsonPrimitive(true))
+        if (!s.signalAvailable) put("signal", JsonPrimitive(false))
+        if (s.timers.any { !it.finished }) put("timers", buildJsonArray {
             s.timers.filter { !it.finished }.forEach { add(JsonPrimitive(it.timerId)) }
         })
-        put("tasks", buildJsonArray {
-            s.tasks.takeLast(6).forEach { t -> add(JsonPrimitive("${t.id}:${t.title}:${t.status.name}")) }
+        if (s.tasks.isNotEmpty()) put("tasks", buildJsonArray {
+            s.tasks.takeLast(4).forEach { t -> add(JsonPrimitive("${t.id}:${t.title}:${t.status.name}")) }
         })
-        put("observations", buildJsonArray {
+        if (s.observations.isNotEmpty()) put("observations", buildJsonArray {
             s.observations.takeLast(6).forEach { o ->
                 add(JsonPrimitive((if (o.confirmed) "[confirmed] " else "[reported] ") + (o.field?.let { f -> "$f=${o.value ?: o.text}" } ?: o.text)))
             }
@@ -55,6 +56,5 @@ object CompactState {
             })
             put("helpers_wanted", JsonPrimitive(s.helperSession.wanted))
         }
-        put("open_tasks", JsonPrimitive(s.tasks.count { it.status != TaskStatus.DONE }))
     }
 }
