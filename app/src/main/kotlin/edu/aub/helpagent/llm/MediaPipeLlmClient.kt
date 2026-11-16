@@ -24,7 +24,8 @@ import java.io.File
 class MediaPipeLlmClient(
     private val context: Context,
     private val modelPath: String,
-    private val maxTokens: Int = 1024,
+    /** Context window: prompt tokens + reply tokens. The agent prompt alone is about 1,000. */
+    private val maxTokens: Int = 2048,
 ) : LlmClient {
     override val id = "mediapipe:" + File(modelPath).name
 
@@ -67,6 +68,10 @@ class MediaPipeLlmClient(
                     .setRandomSeed(0)
                     .build()
                 val prompt = request.system + "\n\n" + request.user
+                // MediaPipe aborts the whole process when the prompt does not fit, so check first
+                // and fail with an ordinary exception the agent loop turns into its fallback.
+                val promptTokens = eng.sizeInTokens(prompt)
+                check(promptTokens < maxTokens - REPLY_RESERVE) { "prompt too long: $promptTokens tokens (window $maxTokens)" }
                 val t0 = System.nanoTime()
                 val text = LlmInferenceSession.createFromOptions(eng, sessionOptions).use { session ->
                     session.addQueryChunk(prompt)
@@ -76,6 +81,8 @@ class MediaPipeLlmClient(
             }
         }
     }
+
+    companion object { const val REPLY_RESERVE = 160 }
 
     fun close() { runCatching { engine?.close() }; engine = null; loadStats = null }
 }

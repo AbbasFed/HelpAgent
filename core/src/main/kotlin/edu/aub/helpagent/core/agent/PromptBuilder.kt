@@ -43,7 +43,7 @@ class PromptBuilder(private val config: AppConfig, private val registry: ToolReg
             if (t.args.isNotEmpty()) {
                 append("(").append(t.args.joinToString(", ") { a -> a.name + (if (a.required) "" else "?") + ":" + a.type }).append(")")
             }
-            append(" - ").appendLine(t.description.take(110))
+            append(" - ").appendLine(t.description.take(70))
         }
         appendLine("EVENT: $latestEvent")
         if (scratchpad.isNotEmpty()) {
