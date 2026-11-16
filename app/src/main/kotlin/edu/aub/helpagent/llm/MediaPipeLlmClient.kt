@@ -14,70 +14,71 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * On-device LLM through MediaPipe LLM Inference (LiteRT). Fully offline: the model is a local
- * .task file (Gemma 3 1B-it int4 by default). No grammar constraints are available, so the
- * agent loop relies on strict parsing + one repair.
+ * .task file (Gemma 3 1B-it int4 by default). No grammar constraints are available, so replies
+ * are parsed strictly and anything unusable is handled by the caller.
  *
- * Gemma uses a chat template; the system prompt is folded into the single user turn.
+ * Measured on a Galaxy A34 (Dimensity 1080): GPU ~3 s per 110-token prompt, CPU ~10 s. The GPU
+ * is tried first; if it cannot be initialised the CPU is used.
  */
 class MediaPipeLlmClient(
     private val context: Context,
     private val modelPath: String,
-    /** Context window: prompt tokens + reply tokens. The agent prompt alone is about 1,000. */
-    private val maxTokens: Int = 2048,
+    /** Context window: prompt tokens + reply tokens. */
+    private val maxTokens: Int = 1024,
 ) : LlmClient {
     override val id = "mediapipe:" + File(modelPath).name
 
     private var engine: LlmInference? = null
     private val mutex = Mutex()
 
-    data class LoadStats(val loadMs: Long, val pssKbBefore: Int, val pssKbAfter: Int)
+    data class LoadStats(val loadMs: Long, val pssKbBefore: Int, val pssKbAfter: Int, val backend: String)
     var loadStats: LoadStats? = null
         private set
 
     val modelExists: Boolean get() = File(modelPath).exists()
 
-    /** Loads the model (seconds). Safe to call repeatedly. */
+    /** Loads the model (seconds on GPU the first time). Safe to call repeatedly. */
     suspend fun ensureLoaded(): LoadStats = mutex.withLock {
         loadStats?.let { return it }
         withContext(Dispatchers.IO) {
             val before = Debug.getPss().toInt()
             val t0 = System.nanoTime()
-            val options = LlmInference.LlmInferenceOptions.builder()
-                .setModelPath(modelPath)
-                .setMaxTokens(maxTokens)
-                .setPreferredBackend(LlmInference.Backend.CPU)
-                .build()
-            engine = LlmInference.createFromOptions(context, options)
-            val stats = LoadStats((System.nanoTime() - t0) / 1_000_000, before, Debug.getPss().toInt())
+            var backend = "GPU"
+            engine = try { create(LlmInference.Backend.GPU) } catch (e: Exception) {
+                Log.w("HelpAgent", "GPU backend unavailable (${e.message?.take(120)}); using CPU")
+                backend = "CPU"
+                create(LlmInference.Backend.CPU)
+            }
+            val stats = LoadStats((System.nanoTime() - t0) / 1_000_000, before, Debug.getPss().toInt(), backend)
             loadStats = stats
-            Log.i("HelpAgent", "LLM loaded in ${stats.loadMs} ms, PSS ${stats.pssKbBefore / 1024} -> ${stats.pssKbAfter / 1024} MB")
+            Log.i("HelpAgent", "LLM loaded on $backend in ${stats.loadMs} ms, PSS ${stats.pssKbBefore / 1024} -> ${stats.pssKbAfter / 1024} MB")
             stats
         }
     }
+
+    private fun create(backend: LlmInference.Backend): LlmInference = LlmInference.createFromOptions(
+        context,
+        LlmInference.LlmInferenceOptions.builder().setModelPath(modelPath).setMaxTokens(maxTokens).setPreferredBackend(backend).build(),
+    )
 
     override suspend fun complete(request: LlmRequest): LlmResponse {
         ensureLoaded()
         return mutex.withLock {
             withContext(Dispatchers.IO) {
                 val eng = engine ?: error("LLM not loaded")
-                val sessionOptions = LlmInferenceSession.LlmInferenceSessionOptions.builder()
-                    .setTemperature(0.0f)
-                    .setTopK(1)
-                    .setRandomSeed(0)
-                    .build()
-                val prompt = request.system + "\n\n" + request.user
+                val prompt = if (request.system.isBlank()) request.user else request.system + "\n\n" + request.user
                 // MediaPipe aborts the whole process when the prompt does not fit, so check first
-                // and fail with an ordinary exception the agent loop turns into its fallback.
+                // and fail with an ordinary exception the caller can handle.
                 val promptTokens = eng.sizeInTokens(prompt)
                 check(promptTokens < maxTokens - REPLY_RESERVE) { "prompt too long: $promptTokens tokens (window $maxTokens)" }
+                val options = LlmInferenceSession.LlmInferenceSessionOptions.builder().setTemperature(0.0f).setTopK(1).setRandomSeed(0).build()
                 val t0 = System.nanoTime()
-                val text = LlmInferenceSession.createFromOptions(eng, sessionOptions).use { session ->
-                    session.addQueryChunk(prompt)
-                    generateUntilComplete(session)
-                }
+                val text = generateUntilComplete(LlmInferenceSession.createFromOptions(eng, options), prompt)
                 LlmResponse(text, (System.nanoTime() - t0) / 1_000_000, prompt.length)
             }
         }
@@ -85,12 +86,14 @@ class MediaPipeLlmClient(
 
     /**
      * Streams the reply and stops the model as soon as one JSON object is complete, or when the
-     * reply is clearly too long (a small model can loop on a sentence until the window is full,
-     * which costs minutes on a phone CPU). A truncated reply is handled by the parser + repair.
+     * reply is clearly too long (a small model can repeat a sentence until the window is full,
+     * which costs minutes on a phone).
      */
-    private fun generateUntilComplete(session: LlmInferenceSession): String {
+    private fun generateUntilComplete(session: LlmInferenceSession, prompt: String): String {
+        session.addQueryChunk(prompt)
         val out = StringBuilder()
-        val finished = java.util.concurrent.CountDownLatch(1)
+        val enough = CountDownLatch(1)
+        val ended = CountDownLatch(1)
         var stopped = false
         val future = session.generateResponseAsync { partial, done ->
             synchronized(out) {
@@ -98,26 +101,28 @@ class MediaPipeLlmClient(
                     out.append(partial ?: "")
                     if (done || out.length > MAX_REPLY_CHARS || AgentOutputParser.extractJsonObject(out.toString()) != null) {
                         stopped = true
-                        finished.countDown()
+                        enough.countDown()
                     }
                 }
             }
+            if (done) ended.countDown()
         }
-        val inTime = finished.await(MAX_REPLY_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+        if (!enough.await(MAX_REPLY_SECONDS, TimeUnit.SECONDS)) Log.w("HelpAgent", "LLM reply timed out after $MAX_REPLY_SECONDS s")
         synchronized(out) { stopped = true }
-        if (!future.isDone) {
-            runCatching { session.cancelGenerateResponseAsync() }
-            runCatching { future.get(5, java.util.concurrent.TimeUnit.SECONDS) }
-        }
-        if (!inTime) Log.w("HelpAgent", "LLM reply timed out after $MAX_REPLY_SECONDS s")
+        // Closing a session while the native side is still generating crashes the process (it
+        // calls back into a released listener). Cancel, wait until generation has really ended,
+        // and only then close; if it never ends, leak the session rather than crash.
+        if (ended.count > 0L) runCatching { session.cancelGenerateResponseAsync() }
+        val reallyEnded = ended.await(30, TimeUnit.SECONDS) || runCatching { future.get(1, TimeUnit.SECONDS) }.isSuccess
+        if (reallyEnded) { Thread.sleep(50); runCatching { session.close() } } else Log.w("HelpAgent", "LLM session did not end; not closing it")
         return synchronized(out) { out.toString() }
     }
 
+    fun close() { runCatching { engine?.close() }; engine = null; loadStats = null }
+
     companion object {
         const val REPLY_RESERVE = 160
-        const val MAX_REPLY_CHARS = 500
-        const val MAX_REPLY_SECONDS = 90L
+        const val MAX_REPLY_CHARS = 400
+        const val MAX_REPLY_SECONDS = 60L
     }
-
-    fun close() { runCatching { engine?.close() }; engine = null; loadStats = null }
 }

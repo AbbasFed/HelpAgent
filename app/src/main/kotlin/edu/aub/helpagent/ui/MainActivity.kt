@@ -23,6 +23,11 @@ class MainActivity : ComponentActivity() {
     private val permissions = ActivityResultContracts.RequestMultiplePermissions()
     private val requestPermissions = registerForActivityResult(permissions) { }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (edu.aub.helpagent.BuildConfig.DEBUG) edu.aub.helpagent.platform.DebugCommands.handle(vm.graph, intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestPermissions.launch(
@@ -32,6 +37,11 @@ class MainActivity : ComponentActivity() {
                 if (Build.VERSION.SDK_INT >= 33) { add(Manifest.permission.POST_NOTIFICATIONS); add(Manifest.permission.NEARBY_WIFI_DEVICES) }
             }.toTypedArray()
         )
+        // Debug builds only: `--es bench <file>` runs the on-device prompt bench (see LlmBench).
+        if (edu.aub.helpagent.BuildConfig.DEBUG) {
+            intent?.getStringExtra("bench")?.let { edu.aub.helpagent.llm.LlmBench.run(applicationContext, it) }
+            edu.aub.helpagent.platform.DebugCommands.handle(vm.graph, intent)
+        }
         setContent {
             MaterialTheme(
                 colorScheme = lightColorScheme(

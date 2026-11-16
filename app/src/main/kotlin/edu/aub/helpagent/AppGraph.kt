@@ -1,7 +1,7 @@
 package edu.aub.helpagent
 
 import android.content.Context
-import edu.aub.helpagent.core.agent.AgentLoop
+import edu.aub.helpagent.core.agent.OnDeviceAgent
 import edu.aub.helpagent.core.agent.JsonlStepLogger
 import edu.aub.helpagent.core.agent.MemoryStepLogger
 import edu.aub.helpagent.core.agent.PromptBuilder
@@ -34,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import java.io.File
 
 /** Settings persisted in SharedPreferences; defaults come from core's settings.json. */
@@ -108,7 +109,9 @@ class AppGraph private constructor(val context: Context) {
         AgentMode.LLM -> {
             val client = llm?.takeIf { it.id.endsWith(File(settings.modelPath).name) }
                 ?: MediaPipeLlmClient(context, settings.modelPath).also { llm?.close(); llm = it }
-            AgentLoop(client, prompts, executor, ctx, stepLogger, config.policy.maxAgentStepsPerEvent)
+            // Load in the background now, so the first sentence the user says is not delayed by it.
+            if (client.modelExists) scope.launch { runCatching { client.ensureLoaded() } }
+            OnDeviceAgent(client, prompts, executor, ctx, stepLogger)
         }
     }
 

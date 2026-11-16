@@ -70,6 +70,24 @@ class PromptBuilder(private val config: AppConfig, private val registry: ToolReg
         else -> "\"<${a.name}>\""
     }
 
+    /**
+     * The whole prompt for the phone-sized model: a few examples and the user's sentence, about
+     * 110 tokens. Measured on a Galaxy A34: at this size a 1B model picks the right tool in ~3 s
+     * (GPU); at 250+ tokens it copies placeholders or invents tools.
+     */
+    fun interpretPrompt(userText: String, offerPlace: Boolean): String = buildString {
+        append("Turn what a bystander says in an emergency into ONE JSON line. ")
+        if (offerPlace) append("Use resolve_place when they say where they are, record_observation when they report a fact, say otherwise.\n")
+        else append("Use record_observation when they report a fact, say otherwise.\n")
+        // Benchmarked on the phone: more examples made the model slower and more likely to copy one.
+        if (offerPlace) appendLine("\"I'm next to the bank\" -> {\"tool\":\"resolve_place\",\"args\":{\"query\":\"the bank\"}}")
+        appendLine("\"she is not breathing\" -> {\"tool\":\"record_observation\",\"args\":{\"text\":\"she is not breathing\"}}")
+        appendLine("\"how long will it take\" -> {\"say\":\"$EXAMPLE_REPLY\"}")
+        append("\"").append(userText.replace("\"", "'").take(200)).append("\" ->")
+    }
+
+    companion object { const val EXAMPLE_REPLY = "I do not know yet." }
+
     fun repairPrompt(raw: String, reason: String): String =
         "Your previous reply was not valid ($reason). Previous reply: ${raw.take(300)}\n" +
             "Return ONLY one JSON object of the form {\"tool\":\"...\",\"args\":{}} or {\"say\":\"...\"}."

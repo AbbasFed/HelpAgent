@@ -46,7 +46,8 @@ fun FeasibilityScreen(vm: MainViewModel, onBack: () -> Unit) {
     var log by remember { mutableStateOf("Model path: ${settings.modelPath}\n") }
     var input by remember { mutableStateOf("A man collapsed next to me near Jafet library, he is breathing") }
     var busy by remember { mutableStateOf(false) }
-    val client = remember(settings.modelPath) { MediaPipeLlmClient(vm.graph.context, settings.modelPath) }
+    // Reuse the app's loaded model when there is one, instead of loading a second copy.
+    val client = remember(settings.modelPath) { vm.graph.llm ?: MediaPipeLlmClient(vm.graph.context, settings.modelPath) }
     val pendingSpeech = remember { mutableStateOf<String?>(null) }
 
     fun append(s: String) { log += s + "\n" }
@@ -63,24 +64,19 @@ fun FeasibilityScreen(vm: MainViewModel, onBack: () -> Unit) {
             try {
                 if (!client.modelExists) { append("Model file not found. Push it with adb (see README)."); return@launch }
                 val stats = client.ensureLoaded()
-                append("Loaded in ${stats.loadMs} ms, PSS ${stats.pssKbBefore / 1024} MB -> ${stats.pssKbAfter / 1024} MB")
+                append("Loaded on ${stats.backend} in ${stats.loadMs} ms, PSS ${stats.pssKbBefore / 1024} MB -> ${stats.pssKbAfter / 1024} MB")
                 val graph = vm.graph
-                if (graph.store.current.journal.isEmpty()) graph.store.update { it.copy(goal = "Help me get help for this person.") }
                 val state = graph.store.current
-                val allowed = graph.policy.allowedActions(state)
-                val user = graph.prompts.userPrompt(state.goal, CompactState.toJson(state, graph.ctx), allowed, "user said: \"$text\"", emptyList())
-                val resp = client.complete(LlmRequest(graph.prompts.systemPrompt, user))
+                val located = state.location.status in setOf(edu.aub.helpagent.core.model.LocationStatus.GPS_FIX, edu.aub.helpagent.core.model.LocationStatus.RESOLVED)
+                val prompt = graph.prompts.interpretPrompt(text, offerPlace = !located)
+                val resp = client.complete(LlmRequest("", prompt))
                 append("LLM ${resp.latencyMs} ms, prompt ${resp.promptChars} chars\nRAW: ${resp.text.take(400)}")
                 when (val p = AgentOutputParser.parse(resp.text)) {
-                    is ParseResult.Invalid -> { append("PARSE INVALID: ${p.reason}"); graph.speaker.speak("I did not understand the model output.") }
+                    is ParseResult.Invalid -> append("PARSE INVALID: ${p.reason}")
                     is ParseResult.Ok -> when (val o = p.output) {
                         is AgentOutput.Say -> { append("SAY: ${o.text}"); graph.speaker.speak(o.text) }
-                        is AgentOutput.Action -> {
-                            val r = graph.executor.run(o.call)
-                            append("TOOL ${o.call.tool} -> ${r.validation} ${r.output.toString().take(300)} (${r.durationMs} ms)")
-                            append("State saved: ${graph.store.current.observations.size} observations, ${graph.store.current.tasks.size} tasks, card=${graph.store.current.activeCardId}")
-                            graph.speaker.speak(if (r.ok) "Done: ${o.call.tool.replace('_', ' ')}." else "That action was rejected.")
-                        }
+                        // Checked by the validator only; this screen never changes the incident or dials.
+                        is AgentOutput.Action -> append("TOOL ${o.call.tool} ${o.call.args}")
                     }
                 }
                 append("Memory now: PSS ${android.os.Debug.getPss() / 1024} MB")
@@ -96,7 +92,7 @@ fun FeasibilityScreen(vm: MainViewModel, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
         Row { TextButton(onClick = onBack) { Text("← Back") }; Text("LLM feasibility test (M1)", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(top = 12.dp)) }
-        Text("Loads the on-device model, sends one sentence through the real agent prompt, and shows the raw output, the validated tool call, latency and memory.", fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
+        Text("Loads the on-device model, sends one sentence through the agent's prompt, and shows the raw output, the tool it chose, latency and memory. Nothing is saved or dialled from this screen.", fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
         OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Input (or use mic)") })
         Row {
             Button(onClick = { runOnce(input) }, enabled = !busy) { Text(if (busy) "Running…" else "Run once") }

@@ -29,15 +29,19 @@ object AgentOutputParser {
     const val MAX_SAY_WORDS = 24
 
     fun parse(raw: String): ParseResult {
-        val candidate = extractJsonObject(raw) ?: return ParseResult.Invalid("no JSON object found in output")
+        // A small model sometimes stops one brace early; close what it left open.
+        val candidate = extractJsonObject(raw) ?: extractJsonObject(raw.trimEnd() + "}") ?: extractJsonObject(raw.trimEnd() + "}}")
+            ?: return ParseResult.Invalid("no JSON object found in output")
         val obj = try { json.parseToJsonElement(candidate).jsonObject } catch (e: Exception) {
             return ParseResult.Invalid("malformed JSON: ${e.message?.take(80)}")
         }
         val thought = (obj["thought"] as? JsonPrimitive)?.contentOrNull ?: ""
         // Flat shape {"tool":..,"args":..} is what the on-device prompt asks for; the nested
         // ReAct shape {"thought":..,"action":{..}} is accepted too.
-        val action = obj["action"] ?: if (obj["tool"] is JsonPrimitive) obj else null
-        val say = obj["say"]
+        val flatTool = (obj["tool"] as? JsonPrimitive)?.contentOrNull
+        val action = obj["action"] ?: if (flatTool != null && flatTool != "say") obj else null
+        // {"tool":"say","args":{"text":".."}} is a common small-model variant of {"say":".."}.
+        val say = obj["say"] ?: if (flatTool == "say") (obj["args"] as? JsonObject)?.values?.firstOrNull() else null
         if (action != null && say != null) return ParseResult.Invalid("output has both 'action' and 'say'; use exactly one")
         if (action == null && say == null) return ParseResult.Invalid("output has neither 'action' nor 'say'")
         if (say != null) {

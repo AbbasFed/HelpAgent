@@ -64,3 +64,29 @@ what to check on a phone.
   `files/logs/agent-steps.jsonl`.
 - Helper page is plain HTML/JS; helper identity is per-WebSocket (reconnect = new helper id).
 - Cards are placeholders marked "PLACEHOLDER – to be reviewed"; no medical content was authored.
+
+## First real-phone session (Galaxy A34, Android 16) – what changed
+- **Model on the phone**: Gemma 3 1B int4 loads and runs offline. GPU backend: ~7 s load (28 s the
+  very first time), ~2–4 s per reply for a ~110-token prompt, ~1.5 GB PSS. CPU: ~10–15 s per reply.
+  The client tries GPU first and falls back to CPU.
+- **A 1B model cannot drive the full ReAct loop on the phone.** With the full prompt (rules + state
+  + 15 tools, ~1000 tokens) it looped, replied with a thought only, invented a tool
+  (`respond_to_emergency`), or echoed the user. Above ~250 prompt tokens it copied placeholders.
+  With a ~110-token few-shot prompt it picks the right tool reliably.
+- **Design consequence – `OnDeviceAgent`**: the LLM interprets free speech (one small prompt → one
+  tool call `resolve_place` / `record_observation`, or a short reply, through the same validator);
+  the policy sequences the fixed steps (location → contacts → call → outcome), where only one
+  action is legal anyway. Unusable model output never runs: the sentence is stored as an
+  unconfirmed observation. Observation text is always the user's own words (the model paraphrased).
+  The full ReAct `AgentLoop` (section 6) is kept for larger models: desktop evaluation with
+  `--llm llama`, and the scenario suite.
+- **MediaPipe pitfalls found**: a prompt longer than `maxTokens` aborts the process (now checked
+  with `sizeInTokens` first); closing a session while it is still generating aborts the process
+  (now: cancel, wait for the final callback, then close); generation is stopped at the first
+  complete JSON object.
+- **Behaviour fixes from testing**: speech is cut when a call is placed and held until the call
+  ends; any user action interrupts speech ("Stop talking" button); a new incident checks the real
+  signal state; the app announces "Calling X now" before dialling.
+- **Debug-only adb hooks** (`BuildConfig.DEBUG`): `--es bench <file>` (prompt bench, see
+  `LlmBench`), `--ez start true`, `--es say "..."`, `--ez nogps/nosignal true`, `--es mode LLM|BASELINE`;
+  journal mirrored to logcat tag `HelpAgentJournal`.

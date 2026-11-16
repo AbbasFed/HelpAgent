@@ -1,0 +1,44 @@
+package edu.aub.helpagent.platform
+
+import android.content.Intent
+import android.util.Log
+import edu.aub.helpagent.AppGraph
+import edu.aub.helpagent.core.events.Event
+import kotlinx.coroutines.launch
+
+/**
+ * Debug builds only: drive the app from adb so the on-device agent can be tested without tapping.
+ *   adb shell am start -n edu.aub.helpagent/.ui.MainActivity --ez nogps true --ez nosignal true --ez start true
+ *   adb shell am start -n edu.aub.helpagent/.ui.MainActivity --es say "I am at the main gate"
+ * Every journal entry is mirrored to logcat (tag HelpAgentJournal).
+ */
+object DebugCommands {
+    @Volatile private var mirroring = false
+
+    fun handle(graph: AppGraph, intent: Intent?) {
+        intent ?: return
+        mirrorJournal(graph)
+        if (intent.hasExtra("nogps")) DebugToggles.simulateNoGps = intent.getBooleanExtra("nogps", false)
+        if (intent.hasExtra("nosignal")) DebugToggles.simulateNoSignal = intent.getBooleanExtra("nosignal", false)
+        intent.getStringExtra("mode")?.let { m ->
+            graph.settingsRepo.update { it.copy(agentMode = edu.aub.helpagent.core.data.AgentMode.valueOf(m)) }
+            graph.rebuild()
+        }
+        if (intent.getBooleanExtra("start", false)) graph.coordinator.startIncident()
+        intent.getStringExtra("say")?.let { graph.coordinator.submit(Event.UserSpeech(it)) }
+    }
+
+    private fun mirrorJournal(graph: AppGraph) {
+        if (mirroring) return
+        mirroring = true
+        graph.scope.launch {
+            var seen = graph.store.current.journal.size
+            var incident = graph.store.current.incidentId
+            graph.store.state.collect { s ->
+                if (s.incidentId != incident) { incident = s.incidentId; seen = 0 }
+                s.journal.drop(seen).forEach { Log.i("HelpAgentJournal", "[${it.type}] ${it.text}") }
+                seen = s.journal.size
+            }
+        }
+    }
+}

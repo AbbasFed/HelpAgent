@@ -107,6 +107,17 @@ class RuleBasedController(
         return ControllerOutcome(spoken, steps = results.size, toolResults = results)
     }
 
+    /** Runs the fixed sequence once, outside an event (used by the on-device agent after it interpreted speech). */
+    suspend fun progress(): ControllerOutcome {
+        val results = mutableListOf<ToolResult>()
+        var spoken: String? = null
+        progressTowardsHelp(
+            { tool, args -> executor.run(ToolCall(tool, buildJsonObject { args.forEach { (k, v) -> put(k, JsonPrimitive(v)) } })).also { results += it } },
+            { text -> spoken = text; ctx.speaker.speak(text); ctx.store.update { it.copy(lastSpoken = text).withJournal(ctx.clock.now(), "say", text) } },
+        )
+        return ControllerOutcome(spoken, steps = results.size, toolResults = results)
+    }
+
     /** Fixed sequence: location -> contacts -> call. Never blocks on location. */
     private suspend fun progressTowardsHelp(run: suspend (String, Array<out Pair<String, String>>) -> ToolResult, say: (String) -> Unit) {
         suspend fun r(tool: String, vararg args: Pair<String, String>) = run(tool, args)
