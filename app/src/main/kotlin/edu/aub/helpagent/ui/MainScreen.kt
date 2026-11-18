@@ -371,6 +371,7 @@ private fun SetupBanners(vm: MainViewModel, mode: AgentMode, modelPath: String, 
 @Composable
 private fun TalkBar(vm: MainViewModel, speech: SpeechInput.Status, state: IncidentState) {
     var typed by remember { mutableStateOf("") }
+    val heard by vm.heard.collectAsState()
     val listening = speech is SpeechInput.Status.Listening
     val prompt = when {
         state.pendingQuestion?.kind == QuestionKind.LOCATION -> "Where are you? Name a nearby place"
@@ -382,9 +383,10 @@ private fun TalkBar(vm: MainViewModel, speech: SpeechInput.Status, state: Incide
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(
                 when (speech) {
-                    is SpeechInput.Status.Listening -> "Listening… speak now"
+                    is SpeechInput.Status.Listening -> if (heard.isBlank()) "Listening… speak now (English). It sends by itself when you stop talking."
+                        else "Heard: “$heard” — sends when you stop, or tap ■ to send now"
                     is SpeechInput.Status.Unavailable -> "Voice input is not available offline on this phone — type instead"
-                    is SpeechInput.Status.Error -> "I didn't catch that. Tap the microphone and speak straight away."
+                    is SpeechInput.Status.Error -> "I heard nothing. Tap the microphone, speak in English close to the phone, or type instead."
                     else -> prompt
                 },
                 fontSize = 13.sp, color = if (listening) Palette.Red else Palette.Muted,

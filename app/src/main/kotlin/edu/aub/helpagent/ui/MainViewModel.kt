@@ -25,6 +25,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile var speechSink: ((String) -> Unit)? = null
     val speech = SpeechInput(app) { text -> speechSink?.invoke(text) ?: userSaid(text) }
     val speechStatus = speech.status
+    val heard = speech.heard
 
     private val _restoredNotice = MutableStateFlow(false)
     val restoredNotice: StateFlow<Boolean> = _restoredNotice

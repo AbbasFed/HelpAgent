@@ -27,6 +27,10 @@ class SpeechInput(private val context: Context, private val onResult: (String) -
     private val _status = MutableStateFlow<Status>(Status.Idle)
     val status: StateFlow<Status> = _status
 
+    /** What has been heard so far while listening, so the user can see the microphone is working. */
+    private val _heard = MutableStateFlow("")
+    val heard: StateFlow<String> = _heard
+
     val available: Boolean = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
 
     private var recognizer: SpeechRecognizer? = null
@@ -41,8 +45,9 @@ class SpeechInput(private val context: Context, private val onResult: (String) -
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         }
+        _heard.value = ""
         _status.value = Status.Listening
         recognizer?.startListening(intent)
     }
@@ -57,6 +62,9 @@ class SpeechInput(private val context: Context, private val onResult: (String) -
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
         override fun onError(error: Int) {
+            // Stopped early or timed out, but words were already heard: use them instead of failing.
+            val soFar = _heard.value
+            if (soFar.isNotBlank()) { _heard.value = ""; _status.value = Status.Idle; onResult(soFar); return }
             _status.value = Status.Error(
                 when (error) {
                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Didn't catch that"
@@ -68,10 +76,14 @@ class SpeechInput(private val context: Context, private val onResult: (String) -
         }
         override fun onResults(results: Bundle?) {
             val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-            _status.value = Status.Idle
-            if (!text.isNullOrBlank()) onResult(text)
+            val final = text?.takeIf { it.isNotBlank() } ?: _heard.value
+            _heard.value = ""
+            _status.value = if (final.isBlank()) Status.Error("Didn't catch that") else Status.Idle
+            if (final.isNotBlank()) onResult(final)
         }
-        override fun onPartialResults(partialResults: Bundle?) {}
+        override fun onPartialResults(partialResults: Bundle?) {
+            partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { _heard.value = it }
+        }
         override fun onEvent(eventType: Int, params: Bundle?) {}
     }
 }
