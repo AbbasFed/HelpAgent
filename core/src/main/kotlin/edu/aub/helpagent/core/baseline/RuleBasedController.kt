@@ -44,7 +44,7 @@ class RuleBasedController(
 
         when (event) {
             is Event.Start, Event.Restored -> {
-                if (event is Event.Restored) say("Resuming the incident.")
+                if (event is Event.Restored) say("Resuming where we left off.")
                 progressTowardsHelp(::run, ::say)
             }
             is Event.UserSpeech -> {
@@ -54,9 +54,9 @@ class RuleBasedController(
                         run(ToolNames.RESOLVE_PLACE, "query" to event.text)
                         val after = ctx.store.current
                         when (after.location.status) {
-                            LocationStatus.RESOLVED -> { say("Got it, ${after.location.label}."); progressTowardsHelp(::run, ::say) }
+                            LocationStatus.RESOLVED -> { say("Got it, you're at ${after.location.label}."); progressTowardsHelp(::run, ::say) }
                             LocationStatus.AMBIGUOUS -> Unit // tool already asked the clarification
-                            else -> { say("I could not match that place. I will continue anyway."); progressTowardsHelp(::run, ::say) }
+                            else -> { say("I couldn't find that place in my list, but I've noted it. Let's keep going."); progressTowardsHelp(::run, ::say) }
                         }
                     }
                     QuestionKind.PLACE_CLARIFY -> {
@@ -66,7 +66,7 @@ class RuleBasedController(
                     }
                     else -> {
                         run(ToolNames.RECORD_OBSERVATION, "text" to event.text, "source" to "USER", "confirmed" to "false")
-                        say("Noted.")
+                        say(edu.aub.helpagent.core.agent.StatusAnswers.noted(ctx.store.current))
                         progressTowardsHelp(::run, ::say)
                     }
                 }
@@ -78,7 +78,7 @@ class RuleBasedController(
                     if (next != null && s.activeCardId != next && s.helpStatus == HelpStatus.CONFIRMED) run(ToolNames.SHOW_CARD, "card_id" to next)
                     else progressTowardsHelp(::run, ::say)
                 }
-                ButtonKind.NOT_DONE -> say("Okay. The card stays up. Press Done when finished.")
+                ButtonKind.NOT_DONE -> say("No problem. Tell me when it's done.")
                 else -> Unit
             }
             is Event.CallOutcome -> {
@@ -127,7 +127,7 @@ class RuleBasedController(
             r(ToolNames.GET_LOCATION)
             s = ctx.store.current
             if (s.location.status == LocationStatus.UNKNOWN) {
-                r(ToolNames.REQUEST_LOCATION, "prompt" to "Where are you? Say a nearby landmark or street.")
+                r(ToolNames.REQUEST_LOCATION, "prompt" to "Where are you right now? Tell me a landmark or a street nearby.")
                 // Wait for the answer; the Call-help button is always available meanwhile (never blocked).
                 return
             }
@@ -135,7 +135,7 @@ class RuleBasedController(
         s = ctx.store.current
         if (s.contactAttempts.isEmpty() && ctx.policy.canCall(s) && s.retry == null) {
             r(ToolNames.FIND_ASSISTANCE_CONTACTS, "need" to "ambulance")
-            val contact = ctx.policy.nextContact(ctx.store.current) ?: run { say("No contact available."); return }
+            val contact = ctx.policy.nextContact(ctx.store.current) ?: run { say("I don't have anyone left to call right now."); return }
             val call = r(ToolNames.CALL_DEMO_CONTACT, "contact_id" to contact.id)
             val attemptId = (call.output["attempt_id"] as? JsonPrimitive)?.content
             if (call.ok && attemptId != null) r(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to attemptId)

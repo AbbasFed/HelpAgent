@@ -83,7 +83,7 @@ class PolicyTest {
         assertEquals(HelpStatus.CONFIRMED, h.state.helpStatus)
         assertNull(h.state.retry)
         assertNull(h.scheduler.retry)
-        assertTrue(h.speaker.spoken.any { it.contains("Help confirmed") && it.contains("12") })
+        assertTrue(h.speaker.spoken.any { it.contains("help is confirmed") && it.contains("12") })
     }
 
     @Test

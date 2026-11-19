@@ -109,6 +109,7 @@ class IncidentCoordinator(
         return when (event) {
             is Event.Start -> {
                 store.update { it.copy(goal = event.goal) }
+                speak("Okay, I'm with you. Let's get help.")
                 policy.cardFor("incident_start")?.let { runTool(ToolNames.SHOW_CARD, "card_id" to it) }
                 // A new incident starts with "signal available"; check the real state once so an
                 // incident begun without signal is PENDING_NO_SIGNAL from the first second.
@@ -118,7 +119,7 @@ class IncidentCoordinator(
 
             is Event.Button -> handleButton(event.kind, now)
 
-            is Event.CancelRetries -> { cancelRetries(now, byUser = true); speak("Retries cancelled."); null }
+            is Event.CancelRetries -> { cancelRetries(now, byUser = true); speak("Okay, I've stopped the automatic calls. Tap Call help whenever you want me to try again."); null }
 
             is Event.CallOutcome -> {
                 applyOutcome(event.attemptId, event.result, event.etaMin, now)
@@ -134,7 +135,7 @@ class IncidentCoordinator(
             is Event.TimerFinished -> {
                 val label = store.current.timers.firstOrNull { it.timerId == event.timerId }?.label ?: event.timerId
                 store.update { s -> s.copy(timers = s.timers.map { t -> if (t.timerId == event.timerId) t.copy(finished = true) else t }).withJournal(now, "timer", "$label finished") }
-                speak("$label finished.")
+                speak("Time check. It's been a little while. How are they doing? Tell me if anything changed.")
                 event
             }
 
@@ -190,20 +191,20 @@ class IncidentCoordinator(
                 val task = s.activeTask
                 if (task != null) {
                     store.update { it.setTask(task.id, TaskStatus.DONE, null, now, "user") }
-                    speak("Marked ${task.title} as done.")
+                    speak("Great, thank you.")
                     Event.Button(kind)
                 } else {
-                    speak("There is no task to confirm right now."); null
+                    speak("There's nothing to confirm right now."); null
                 }
             }
             ButtonKind.NOT_DONE -> {
                 val task = s.activeTask
                 if (task != null) store.update { it.setTask(task.id, TaskStatus.PENDING, null, now, "user") }
-                speak(if (task != null) "Okay, ${task.title} is not done yet." else "Okay.")
+                speak(if (task != null) "No problem. Tell me when it's done." else "Okay.")
                 Event.Button(kind)
             }
             ButtonKind.SOMETHING_CHANGED -> {
-                val q = "What changed?"
+                val q = "Okay, what changed? Tell me in your own words."
                 store.update { it.copy(awaitingChangeDescription = true, pendingQuestion = PendingQuestion(QuestionKind.FREE_TEXT, q)).withJournal(now, "ask", q) }
                 ctx.speaker.speak(q)
                 null
@@ -224,10 +225,10 @@ class IncidentCoordinator(
                 cancelRetries(now, byUser = false)
                 ctx.scheduler.cancelAll()
                 store.update { it.copy(phase = IncidentPhase.HANDED_OVER, pendingQuestion = null, retry = null).withJournal(now, "phase", "handed over (user confirmed)") }
-                speak("Handover complete. Thank you.")
+                speak("That's everything handed over. Thank you, you did well.")
                 null
             }
-            ButtonKind.CANCEL -> { cancelRetries(now, byUser = true); speak("Retries cancelled."); null }
+            ButtonKind.CANCEL -> { cancelRetries(now, byUser = true); speak("Okay, I've stopped the automatic calls. Tap Call help whenever you want me to try again."); null }
         }
     }
 
@@ -237,17 +238,17 @@ class IncidentCoordinator(
         if (s.activeCall != null) { runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to s.activeCall!!.id); return }
         if (!s.signalAvailable) {
             store.update { it.copy(helpStatus = if (it.helpStatus == HelpStatus.CONFIRMED) it.helpStatus else HelpStatus.PENDING_NO_SIGNAL) }
-            speak("No signal. I will call as soon as the signal returns."); return
+            speak("There's no signal right now. I'll call the moment it's back."); return
         }
-        if (s.helpStatus == HelpStatus.CONFIRMED) { speak("Help is already confirmed." + (s.etaMin?.let { " ETA $it minutes." } ?: "")); return }
+        if (s.helpStatus == HelpStatus.CONFIRMED) { speak("Help is already on the way. " + edu.aub.helpagent.core.agent.StatusAnswers.eta(s, ctx.config, now)); return }
         val contact = policy.nextContact(s, s.retry?.contactId)
-        if (contact == null || !policy.canCall(s)) { speak("No more contacts can be called right now."); return }
+        if (contact == null || !policy.canCall(s)) { speak("I've run out of contacts to try for now. Tap Call help if you want me to try again."); return }
         val r = runTool(ToolNames.CALL_DEMO_CONTACT, "contact_id" to contact.id)
         val attemptId = (r?.output?.get("attempt_id") as? JsonPrimitive)?.content
         if (attemptId != null && r.ok) runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to attemptId)
     }
 
-    private fun applyOutcome(attemptId: String, result: AttemptResult, etaMin: Int?, now: Long) {
+    private fun applyOutcome(attemptId: String, result: AttemptResult, etaMin: Int?, now: Long, lead: String = "") {
         val effect = policy.applyOutcome(store.current, attemptId, result, etaMin, now)
         var s = effect.state.copy(pendingQuestion = if (effect.state.pendingQuestion?.kind == QuestionKind.CALL_OUTCOME) null else effect.state.pendingQuestion)
         if (effect.cancelRetries) { ctx.scheduler.cancelRetry(); s = s.copy(retry = null) }
@@ -264,11 +265,12 @@ class IncidentCoordinator(
         store.update { s }
         when (result) {
             AttemptResult.ACCEPTED -> {
-                speak("Help confirmed." + (etaMin?.let { " ETA $it minutes." } ?: " ETA unknown."))
+                speak("Good, help is confirmed. " + (etaMin?.let { "They said about $it minutes." } ?: "They didn't give a time."))
                 policy.cardFor("help_confirmed")?.let { kotlinx.coroutines.runBlocking { runTool(ToolNames.SHOW_CARD, "card_id" to it) } }
             }
-            AttemptResult.NO_ANSWER, AttemptResult.UNSURE -> speak(retryMessage(s))
-            AttemptResult.REACHED_NOT_CONFIRMED -> speak("Reached, but help not confirmed. " + retryMessage(s))
+            AttemptResult.NO_ANSWER -> speak(lead.ifEmpty { "Okay, no answer. " } + retryMessage(s))
+            AttemptResult.UNSURE -> speak("Okay, we're not sure about that one. " + retryMessage(s))
+            AttemptResult.REACHED_NOT_CONFIRMED -> speak("Okay, they answered but didn't confirm help. " + retryMessage(s))
             AttemptResult.INITIATED -> Unit
         }
     }
@@ -294,18 +296,17 @@ class IncidentCoordinator(
         ctx.speaker.stop()
         when {
             event.connectedS == 0 -> {
-                speak("Nobody answered $name. It rang for $total.")
-                applyOutcome(event.attemptId, AttemptResult.NO_ANSWER, null, now)
+                applyOutcome(event.attemptId, AttemptResult.NO_ANSWER, null, now, lead = "Nobody picked up at $name. It rang for $total. ")
             }
             event.connectedS != null -> {
-                val q = "$name answered. The call lasted ${edu.aub.helpagent.core.agent.StatusAnswers.duration(event.connectedS)}. Did they confirm that help is coming?"
+                val q = "$name picked up, and you were on the line for ${edu.aub.helpagent.core.agent.StatusAnswers.duration(event.connectedS)}. Did they confirm that help is coming?"
                 store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.CALL_OUTCOME, q, listOf("Accepted", "Reached, not confirmed", "Not sure"))).withJournal(now, "ask", q) }
                 ctx.speaker.speak(q)
                 interactions++
             }
             else -> {
                 val q = store.current.pendingQuestion?.takeIf { it.kind == QuestionKind.CALL_OUTCOME }?.text ?: "How did the call to $name go?"
-                ctx.speaker.speak("The call ended after $total. $q")
+                ctx.speaker.speak("That call lasted $total. $q")
             }
         }
     }
@@ -314,10 +315,10 @@ class IncidentCoordinator(
         val r = s.retry
         return if (r != null) {
             val name = ctx.config.directory.contacts.firstOrNull { it.id == r.contactId }?.name ?: "next contact"
-            "I will retry $name in ${((r.dueAt - ctx.clock.now()) / 1000).coerceAtLeast(0)} seconds."
+            "I'll try ${name.removeSuffix(" (demo)")} in about ${(((r.dueAt - ctx.clock.now()) / 1000 + 4) / 5 * 5).coerceAtLeast(5)} seconds."
         } else when (val d = policy.retryEligibility(s)) {
-            is PolicyEngine.RetryDecision.NotEligible -> "No automatic retry: ${d.reason}. Press Call help to try again."
-            PolicyEngine.RetryDecision.Eligible -> "Press Call help to try again."
+            is PolicyEngine.RetryDecision.NotEligible -> "I won't call again by myself, because ${d.reason}. Tap Call help if you want me to try."
+            PolicyEngine.RetryDecision.Eligible -> "Tap Call help if you want me to try again."
         }
     }
 
@@ -328,14 +329,14 @@ class IncidentCoordinator(
             is PolicyEngine.RetryDecision.NotEligible -> {
                 if (!s.signalAvailable) {
                     store.update { it.copy(helpStatus = if (it.helpStatus == HelpStatus.CONFIRMED) it.helpStatus else HelpStatus.PENDING_NO_SIGNAL, retry = RetryPlan(now, contactId)) }
-                    speak("No signal. I will retry when the signal returns.")
+                    speak("There's no signal right now. I'll try again the moment it's back.")
                 } else {
                     store.journal("retry", "retry skipped: ${d.reason}")
                 }
             }
             PolicyEngine.RetryDecision.Eligible -> {
                 val contact = policy.nextContact(store.current, contactId) ?: return
-                speak("Retrying ${contact.name}.")
+                store.journal("retry", "trying ${contact.name} again")
                 val r = runTool(ToolNames.CALL_DEMO_CONTACT, "contact_id" to contact.id)
                 val attemptId = (r?.output?.get("attempt_id") as? JsonPrimitive)?.content
                 if (attemptId != null && r.ok) runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to attemptId)
@@ -353,7 +354,7 @@ class IncidentCoordinator(
                     .withJournal(now, "signal", "signal lost")
             }
             policy.cardFor("no_signal")?.let { runTool(ToolNames.SHOW_CARD, "card_id" to it) }
-            speak("No signal. Calls will resume when it returns.")
+            store.journal("signal", "no signal: calls will resume when it returns")
         } else {
             store.journal("signal", "signal back")
             // The "No signal" step no longer applies; go back to the standing instruction.
@@ -364,7 +365,7 @@ class IncidentCoordinator(
             val wantsRetry = s.helpStatus == HelpStatus.PENDING_NO_SIGNAL || (before.retry != null && s.helpStatus != HelpStatus.CONFIRMED)
             if (wantsRetry && policy.retryEligibility(s) is PolicyEngine.RetryDecision.Eligible) {
                 store.update { it.copy(helpStatus = HelpStatus.ATTEMPTING) }
-                speak("Signal is back. Calling now.")
+                speak("The signal is back.")
                 handleRetryDue(s.retry?.contactId, now)
             }
         }
@@ -393,7 +394,7 @@ class IncidentCoordinator(
                 return Event.CallOutcome(attempt.id, outcome, eta)
             }
             // Could not map: re-ask once with the four options, stay deterministic.
-            ctx.speaker.speak("Please choose: no answer, accepted, reached but not confirmed, or not sure.")
+            ctx.speaker.speak("Sorry, I didn't get that. Did nobody answer, did they accept, or did they answer without confirming?")
             store.journal("ask", "re-asked call outcome")
             return null
         }
@@ -434,6 +435,7 @@ class IncidentCoordinator(
                     observations = it.observations + Observation(ctx.ids.next("obs"), "change: $text", "change", text, ObservationSource.USER, confirmed = false, timestamp = now),
                 ).withJournal(now, "observation", "change reported: $text")
             }
+            speak("Okay, I've noted that change. I'll include it for the responders.")
         }
         // Handover voice commands while a handover is loaded.
         if (handover.reader.report != null && s.phase != IncidentPhase.ACTIVE) {

@@ -5,50 +5,69 @@
       "id": "scene_safety",
       "title": "Check the scene",
       "text": "PLACEHOLDER – to be reviewed. Look around: is it safe for you to stay? Keep traffic and crowds away from the person. Tell me if you cannot stay.",
-      "taskTitle": "Check scene is safe"
+      "taskTitle": "Check scene is safe",
+      "say": "First, take a quick look around. Is it safe for you to stay there? Keep cars and people back, and tell me if you have to move."
     },
     {
       "id": "stay_with_person",
       "title": "Stay with the person",
       "text": "PLACEHOLDER – to be reviewed. Stay next to the person and keep talking to them. Tell me if anything changes.",
       "taskTitle": "Stay with the person",
-      "timerId": "check_in_2min"
+      "timerId": "check_in_2min",
+      "say": "Stay right next to them and keep talking to them. Tell me the moment anything changes."
     },
     {
       "id": "responsiveness",
       "title": "Is the person responding?",
       "text": "PLACEHOLDER – to be reviewed. Say their name loudly and tap their shoulder. Tell me: responding, or not responding.",
-      "taskTitle": "Report whether the person responds"
+      "taskTitle": "Report whether the person responds",
+      "say": "Say their name loudly and tap their shoulder. Then tell me, do they respond or not?"
     },
     {
       "id": "waiting_for_help",
       "title": "Help is on the way",
       "text": "PLACEHOLDER – to be reviewed. Help is confirmed. Keep the person as they are, keep the path clear for responders, and send someone to the street to wave them in.",
       "taskTitle": "Send someone to guide responders",
-      "timerId": "eta_check_5min"
+      "timerId": "eta_check_5min",
+      "say": "Keep them as they are, and keep the way clear. If someone is with you, send them to the street to wave the responders in."
     },
     {
       "id": "no_signal",
       "title": "No signal",
       "text": "PLACEHOLDER – to be reviewed. There is no phone signal. If someone else is here, ask them to find signal or a landline. I will retry automatically when signal returns.",
-      "taskTitle": "Ask a bystander to find signal"
+      "taskTitle": "Ask a bystander to find signal",
+      "say": "There's no phone signal here. If anyone is with you, ask them to look for signal or a landline. I'll call the second it comes back."
     },
     {
       "id": "responder_arrived",
       "title": "Responder arrived",
       "text": "PLACEHOLDER – to be reviewed. Tell the responder what you saw and what was done. I will read the handover now.",
-      "taskTitle": "Give the handover"
+      "taskTitle": "Give the handover",
+      "say": "Tell the responder what you saw and what was done. I'll read them the summary now."
     },
     {
       "id": "gather_helpers",
       "title": "Get helpers",
       "text": "PLACEHOLDER – to be reviewed. Ask nearby people to scan the code on the screen so I can give them tasks.",
-      "taskTitle": "Recruit helpers"
+      "taskTitle": "Recruit helpers",
+      "say": "Ask the people around you to scan the code on the screen, and I'll give each of them a job."
     }
   ],
   "timers": [
-    { "id": "check_in_2min", "label": "2-minute check-in", "durationS": 120 },
-    { "id": "eta_check_5min", "label": "5-minute ETA check", "durationS": 300 },
-    { "id": "retry_30s", "label": "30-second retry", "durationS": 30 }
+    {
+      "id": "check_in_2min",
+      "label": "2-minute check-in",
+      "durationS": 120
+    },
+    {
+      "id": "eta_check_5min",
+      "label": "5-minute ETA check",
+      "durationS": 300
+    },
+    {
+      "id": "retry_30s",
+      "label": "30-second retry",
+      "durationS": 30
+    }
   ]
 }

@@ -73,7 +73,7 @@ class CallDemoContactTool : Tool {
         }
         // The call matters more than whatever is still being read out: cut it, announce briefly, dial.
         ctx.speaker.stop()
-        ctx.speaker.speak("Calling ${contact.name.removeSuffix(" (demo)")} now.")
+        ctx.speaker.speak("I'm calling ${contact.name.removeSuffix(" (demo)")} now.")
         return when (val r = ctx.dialer.dial(number)) {
             DialResult.Initiated -> buildJsonObject {
                 put("result", JsonPrimitive("INITIATED")); put("attempt_id", JsonPrimitive(attempt.id))
@@ -111,12 +111,12 @@ class RequestCallOutcomeTool : Tool {
             put("result", JsonPrimitive(attempt.result.name)); attempt.etaMin?.let { put("eta_min", JsonPrimitive(it)) }
         }
         val contact = ctx.config.directory.contacts.firstOrNull { it.id == attempt.contactId }?.name ?: attempt.contactId
-        val q = "How did the call to $contact go?"
+        val q = "How did the call with ${contact.removeSuffix(" (demo)")} go?"
         ctx.store.update {
             it.copy(pendingQuestion = PendingQuestion(QuestionKind.CALL_OUTCOME, q, OUTCOME_OPTIONS))
                 .withJournal(ctx.clock.now(), "ask", q)
         }
-        ctx.speaker.speak("$q Say: no answer, they accepted, reached but not confirmed, or not sure.")
+        ctx.speaker.speak("$q You can just tell me, or tap an answer.")
         return ok("asked" to q, "waiting_for" to "user", "attempt_id" to attemptId)
     }
 

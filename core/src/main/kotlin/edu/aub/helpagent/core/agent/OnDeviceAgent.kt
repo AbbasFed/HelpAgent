@@ -83,7 +83,7 @@ class OnDeviceAgent(
                 log("n/a")
                 ctx.store.journal("agent", "model output not usable ($problem); stored the sentence as an observation")
                 val r = executor.run(ToolCall(ToolNames.RECORD_OBSERVATION, observationArgs(text)))
-                say("Noted.")
+                say(StatusAnswers.noted(ctx.store.current))
                 outcome += ControllerOutcome("Noted.", steps = 1, invalidOutputs = 1, toolResults = listOf(r))
             }
             output is AgentOutput.Say && !echoed -> {
@@ -108,12 +108,12 @@ class OnDeviceAgent(
                             outcome += ControllerOutcome(steps = 1, toolResults = listOf(lookup))
                             val loc = ctx.store.current.location
                             if (loc.status == LocationStatus.AMBIGUOUS) return outcome
-                            say(if (loc.status == LocationStatus.RESOLVED) "Noted. You are at ${loc.label}." else "Noted.")
-                        } else say("Noted.")
+                            say(if (loc.status == LocationStatus.RESOLVED) "Okay, I've noted that, and you're at ${loc.label}." else StatusAnswers.noted(ctx.store.current))
+                        } else say(StatusAnswers.noted(ctx.store.current))
                     }
                     after.location.status == LocationStatus.AMBIGUOUS -> return outcome // the tool asked which one
-                    after.location.status == LocationStatus.RESOLVED -> say("Got it, ${after.location.label}.")
-                    else -> say("I could not match that place. I will continue anyway.")
+                    after.location.status == LocationStatus.RESOLVED -> say("Got it, you're at ${after.location.label}.")
+                    else -> say("I couldn't find that place in my list, but I've noted it. Let's keep going.")
                 }
             }
         }

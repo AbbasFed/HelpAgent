@@ -32,17 +32,17 @@ object StatusAnswers {
             val agoMin = confirmedAt?.let { ((now - it) / 60_000).toInt() }
             val eta = s.etaMin
             when {
-                eta == null -> "Help is confirmed, but they did not give a time."
-                agoMin == null || agoMin < 1 -> "They said about $eta minutes."
-                agoMin >= eta -> "They said $eta minutes, $agoMin minutes ago. They should be here any moment."
-                else -> "They said $eta minutes, $agoMin minutes ago. About ${eta - agoMin} minutes left."
+                eta == null -> "Help is on the way, but they didn't tell us how long."
+                agoMin == null || agoMin < 1 -> "They said about $eta minutes, and that was just now."
+                agoMin >= eta -> "They said $eta minutes, and that was $agoMin minutes ago, so they should be here any moment."
+                else -> "They said $eta minutes, and that was $agoMin minutes ago. So about ${eta - agoMin} minutes left."
             }
         }
-        else -> "I cannot say yet: help is not confirmed. " + progress(s, config, now)
+        else -> "I can't tell you yet, because help is not confirmed. " + progress(s, config, now)
     }
 
     fun calls(s: IncidentState, config: AppConfig, now: Long): String {
-        if (s.contactAttempts.isEmpty()) return "I have not called anyone yet. " + progress(s, config, now)
+        if (s.contactAttempts.isEmpty()) return "I haven't called anyone yet. " + progress(s, config, now)
         val lines = s.contactAttempts.takeLast(3).map { describe(it, config) }
         return lines.joinToString(" ") + " " + progress(s, config, now)
     }
@@ -50,39 +50,41 @@ object StatusAnswers {
     fun describe(a: ContactAttempt, config: AppConfig): String {
         val name = config.directory.contacts.firstOrNull { it.id == a.contactId }?.name?.removeSuffix(" (demo)") ?: "a contact"
         val phone = when (a.answered) {
-            true -> "answered, ${duration(a.connectedS ?: 0)} on the line"
-            false -> "not answered" + (a.totalS?.let { ", rang ${duration(it)}" } ?: "")
-            null -> a.totalS?.let { "lasted ${duration(it)}" }
+            true -> ", and you were on the line for ${duration(a.connectedS ?: 0)}"
+            false -> a.totalS?.let { ", it rang ${duration(it)}" } ?: ""
+            null -> a.totalS?.let { ", the call lasted ${duration(it)}" } ?: ""
         }
-        val result = when (a.result) {
-            AttemptResult.INITIATED -> "in progress"
-            AttemptResult.NO_ANSWER -> "no answer"
-            AttemptResult.REACHED_NOT_CONFIRMED -> "reached, help not confirmed"
-            AttemptResult.ACCEPTED -> "help accepted" + (a.etaMin?.let { ", $it minutes" } ?: "")
-            AttemptResult.UNSURE -> "result not sure"
+        return when (a.result) {
+            AttemptResult.INITIATED -> "I'm on the call with $name now."
+            AttemptResult.NO_ANSWER -> "I called $name and got no answer$phone."
+            AttemptResult.REACHED_NOT_CONFIRMED -> "$name answered but didn't confirm help$phone."
+            AttemptResult.ACCEPTED -> "$name accepted" + (a.etaMin?.let { " and said about $it minutes" } ?: "") + "$phone."
+            AttemptResult.UNSURE -> "I called $name, but we're not sure how it went$phone."
         }
-        return "$name: $result" + (phone?.let { " ($it)" } ?: "") + "."
     }
 
     fun duration(seconds: Int): String = if (seconds < 60) "$seconds seconds" else "${seconds / 60} min ${seconds % 60} s"
 
     fun location(s: IncidentState): String = when (s.location.status) {
-        LocationStatus.UNKNOWN -> "I do not know where you are yet. Tell me a nearby landmark."
+        LocationStatus.UNKNOWN -> "I don't know where you are yet. Tell me a landmark nearby."
         LocationStatus.GPS_FIX -> "I have your GPS position" + (s.location.accuracyM?.let { ", accurate to about ${it.toInt()} metres." } ?: ".")
-        LocationStatus.USER_REPORTED -> "You told me you are near ${s.location.label}. I could not match it to a known landmark."
-        LocationStatus.RESOLVED -> "You are at ${s.location.label}."
-        LocationStatus.AMBIGUOUS -> "I am not sure which ${s.location.label} you mean."
+        LocationStatus.USER_REPORTED -> "You told me you're near ${s.location.label}, but I couldn't match it to a place I know."
+        LocationStatus.RESOLVED -> "You're at ${s.location.label}."
+        LocationStatus.AMBIGUOUS -> "I'm not sure which ${s.location.label} you mean."
     }
 
     fun nextStep(s: IncidentState, config: AppConfig, now: Long): String {
         val card = config.cards.card(s.activeCardId ?: "")
-        return (card?.let { "${it.title}. ${it.body} " } ?: "") + progress(s, config, now)
+        return card?.spoken ?: progress(s, config, now)
     }
 
     fun overall(s: IncidentState, config: AppConfig, now: Long): String = when (s.helpStatus) {
         HelpStatus.CONFIRMED -> eta(s, config, now)
         else -> progress(s, config, now)
     }
+
+    /** A short acknowledgement after recording what the user said; varied so it does not sound like a recording. */
+    fun noted(s: IncidentState): String = listOf("Okay, I've noted that.", "Got it, that's written down.", "Thanks, I've added that.")[s.observations.size % 3]
 
     /** One sentence about what is happening with the request for help right now. */
     fun progress(s: IncidentState, config: AppConfig, now: Long): String {
@@ -91,11 +93,11 @@ object StatusAnswers {
         val retry = s.retry
         return when {
             s.helpStatus == HelpStatus.CONFIRMED -> "Help is on the way."
-            active != null -> "I am calling ${name(active.contactId)} now."
-            s.helpStatus == HelpStatus.PENDING_NO_SIGNAL -> "There is no phone signal. I will call as soon as it returns."
-            retry != null -> "I will call ${name(retry.contactId)} in ${((retry.dueAt - now) / 1000).coerceAtLeast(0)} seconds."
-            s.contactAttempts.isEmpty() -> "Press Call help and I will call right away."
-            else -> "Nobody has confirmed yet. Press Call help to try again."
+            active != null -> "I'm calling ${name(active.contactId)} right now."
+            s.helpStatus == HelpStatus.PENDING_NO_SIGNAL -> "There's no phone signal, so I'll call the moment it's back."
+            retry != null -> "I'll call ${name(retry.contactId)} in ${((retry.dueAt - now) / 1000).coerceAtLeast(0)} seconds."
+            s.contactAttempts.isEmpty() -> "Tap Call help and I'll call right away."
+            else -> "Nobody has confirmed yet. Tap Call help and I'll try again."
         }
     }
 }

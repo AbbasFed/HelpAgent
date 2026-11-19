@@ -47,7 +47,10 @@ data class Card(
     val timerId: String? = null,
     /** Short title of the task the user can confirm as done after seeing this card. */
     val taskTitle: String? = null,
+    /** How the assistant says this step out loud: one natural sentence or two, not the card read as an article. */
+    val say: String? = null,
 ) {
+    val spoken: String get() = say ?: body
     /** The card text without the "PLACEHOLDER – to be reviewed." marker (which is shown as a tag, not read out). */
     val body: String get() = text.replace(Regex("^ *PLACEHOLDER *[–-] *to be reviewed[.]? *", RegexOption.IGNORE_CASE), "")
     val isPlaceholder: Boolean get() = body != text

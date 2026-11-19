@@ -144,7 +144,7 @@ private fun StepBubble(item: ChatItem.Step, time: String) {
                     Text("WHAT TO DO NOW", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Palette.Amber, letterSpacing = 1.sp)
                     Text(item.card.title, fontSize = 19.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp)
                     VSpace(4)
-                    Text(item.card.body, fontSize = 16.sp, lineHeight = 23.sp)
+                    Text(item.card.spoken, fontSize = 16.sp, lineHeight = 23.sp)
                     if (item.card.isPlaceholder) Text("Draft guidance — not medically reviewed", fontSize = 11.sp, color = Palette.Muted, modifier = Modifier.padding(top = 6.dp))
                 }
             }

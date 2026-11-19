@@ -27,7 +27,7 @@ class ShowCardTool : Tool {
             }
             next
         }
-        ctx.speaker.speak(card.title + ". " + card.body)
+        ctx.speaker.speak(card.spoken)
         return buildJsonObject {
             put("ok", JsonPrimitive(true)); put("card_id", JsonPrimitive(card.id)); put("title", JsonPrimitive(card.title))
             card.timerId?.let { put("timer_id", JsonPrimitive(it)) }
