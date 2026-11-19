@@ -75,7 +75,9 @@ class HandoverBuilder(private val config: AppConfig) {
         )
 
         // 5. Changes over time: fields reported more than once
-        val changes = s.observations.filter { it.field != null }.groupBy { it.field!! }.filter { it.value.size > 1 }
+        // (the "change" field holds what the user reported through "Something changed": each one is a change by itself)
+        val reported = s.observations.filter { it.field == "change" }.map { "${clock(it.timestamp)}: ${it.value ?: it.text} (reported by user)." }
+        val changes = reported + s.observations.filter { it.field != null && it.field != "change" }.groupBy { it.field!! }.filter { it.value.size > 1 }
             .map { (f, list) -> "$f changed: " + list.joinToString(" then ") { "${it.value ?: it.text} at ${clock(it.timestamp)}" } + "." }
         sections += HandoverSection("changes", "Changes", if (changes.isEmpty()) listOf("No changes recorded.") else changes)
 

@@ -44,7 +44,8 @@ class OnDeviceAgent(
         // "the AUB one": the coordinator already used this sentence to pick between two landmarks.
         val journal = ctx.store.current.journal
         val sinceEvent = journal.drop(journal.indexOfLast { it.type == "event" } + 1)
-        if (sinceEvent.any { it.type == "location" && it.text.startsWith("clarified") }) return sequencer.progress()
+        // Likewise a sentence the coordinator already stored (the answer to "What changed?").
+        if (sinceEvent.any { (it.type == "location" && it.text.startsWith("clarified")) || it.type == "observation" }) return sequencer.progress()
 
         val before = ctx.store.current
         val allowed = ctx.policy.allowedActions(before)
@@ -87,11 +88,8 @@ class OnDeviceAgent(
             }
             output is AgentOutput.Say && !echoed -> {
                 log("say")
-                // A small model tends to repeat the example reply; give a useful fixed answer instead.
-                val reply = if (output.text.trim().equals(PromptBuilder.EXAMPLE_REPLY, ignoreCase = true) && !text.contains("how long", ignoreCase = true)) {
-                    val card = ctx.config.cards.card(before.activeCardId ?: "")?.title
-                    "I can only coordinate." + (card?.let { " Follow the step on the screen: $it." } ?: "") + " Press Call help if you need it."
-                } else output.text
+                // The model only decides "this is a question"; the answer comes from the incident record.
+                val reply = StatusAnswers.answer(text, before, ctx.config, ctx.clock.now())
                 say(reply)
                 return outcome + ControllerOutcome(reply, steps = 1)
             }

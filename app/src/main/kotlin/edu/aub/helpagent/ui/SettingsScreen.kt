@@ -99,6 +99,18 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
                 ) { vm.setMode(AgentMode.BASELINE) }
             }
 
+            SectionLabel("Voice")
+            Panel(Palette.GreyBg) {
+                val voices by vm.voices.collectAsState()
+                Text("Offline voices on this phone (${vm.graph.speaker.engineName}). Tap one to hear it and use it.", fontSize = 14.sp, lineHeight = 20.sp)
+                if (voices.isEmpty()) Text("No offline English voice found. Install one in the phone's Text-to-speech settings.", fontSize = 13.sp, color = Palette.Amber)
+                val current = settings.voice
+                ModeRow(selected = current.isBlank(), title = "Automatic", detail = "The phone's standard American voice") { vm.setVoice(""); vm.previewVoice(vm.graph.speaker.currentVoice) }
+                voices.filter { "-x-" in it.name }.forEachIndexed { i, v ->
+                    ModeRow(selected = v.name == current, title = "Voice ${i + 1}", detail = v.label) { vm.setVoice(v.name); vm.previewVoice(v.name) }
+                }
+            }
+
             SectionLabel("AI model file")
             Panel(Palette.GreyBg) {
                 var mp by remember { mutableStateOf(settings.modelPath) }

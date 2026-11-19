@@ -68,7 +68,7 @@ class AppGraph private constructor(val context: Context) {
     val ids = UuidIdGenerator()
     val persistence = SqlitePersistence(context)
     val store = IncidentStore(persistence, clock, ids)
-    val speaker = AndroidSpeaker(context)
+    val speaker = AndroidSpeaker(context) { settings.voice }
     val location = AndroidLocationProvider(context)
     val dialer = AndroidDialer(context, { settings.allowedNumbers }, { config.policy }, speaker)
     val signal = AndroidSignalMonitor(context)
@@ -102,6 +102,7 @@ class AppGraph private constructor(val context: Context) {
         controller = buildController()
         coordinator = IncidentCoordinator(ctx, executor, handover) { controller }
         coordinator.start(scope)
+        edu.aub.helpagent.platform.CallWatcher(context, store, scope) { coordinator.submit(it) }.start()
     }
 
     private fun buildController(): Controller = when (settings.agentMode) {

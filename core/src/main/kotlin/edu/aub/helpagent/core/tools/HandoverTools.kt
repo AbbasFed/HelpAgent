@@ -49,7 +49,7 @@ class SpeakHandoverTool(private val session: HandoverSession) : Tool {
         }
         session.reader.load(report, section)
         val spoken = if (section != null) session.reader.speakNext() ?: "" else session.reader.speakAll()
-        ctx.store.update { it.copy(lastSpoken = spoken.take(200)).withJournal(ctx.clock.now(), "handover", "spoke handover" + (section?.let { " ($it)" } ?: "")) }
+        ctx.store.update { it.copy(lastSpoken = spoken.take(200)).withJournal(ctx.clock.now(), "handover", "spoke handover" + (section?.let { " ($it)" } ?: "")).withJournal(ctx.clock.now(), "say", spoken) }
         return buildJsonObject { put("ok", JsonPrimitive(true)); put("spoken_chars", JsonPrimitive(spoken.length)) }
     }
 }

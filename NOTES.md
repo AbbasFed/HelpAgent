@@ -90,3 +90,25 @@ what to check on a phone.
 - **Debug-only adb hooks** (`BuildConfig.DEBUG`): `--es bench <file>` (prompt bench, see
   `LlmBench`), `--ez start true`, `--es say "..."`, `--ez nogps/nosignal true`, `--es mode LLM|BASELINE`;
   journal mirrored to logcat tag `HelpAgentJournal`.
+
+## Second real-phone session – chat UI, voice, call awareness
+- **Main screen is a conversation** built from the incident journal (so it survives a restart):
+  user bubbles (spoken/typed, or outlined when a button was tapped), assistant bubbles, step
+  cards, and small notes for what the phone did (calls, location, timers). Live transcript bubble
+  while listening, "Thinking" while the agent works, "Speaking… / Stop" while it talks. Pinned
+  header: help status (tap for call details) and the current step with Done / Not yet.
+- **Voice**: the app now uses Google's speech engine when installed (it was using the Samsung
+  default) and Settings ▸ Voice lists the offline English voices with a preview. It is still a
+  synthetic offline voice; a neural cloud voice is not possible without internet.
+- **Call awareness** (`CallWatcher`, new permission `READ_CALL_LOG`): when a call the app placed
+  ends, the phone reports its duration and, from the call log, whether it was ever connected.
+  Connected 0 s → NO_ANSWER is applied without asking and the policy retry starts. Connected > 0 →
+  the user is asked only "did they confirm help is coming?". Without the permission the normal
+  four-option question is used. This deliberately extends the original invariant "outcome only via
+  request_call_outcome": a *phone-verified* no-answer is now also accepted; "accepted" still only
+  ever comes from the user. Verified on the A34 with one real unanswered call (9 s, not answered).
+  The answered path is covered by unit tests only.
+- **Questions are answered from the record** (`StatusAnswers`): "how long will it take", "did
+  anyone answer", "where am I", "what should I do". The model only classifies the sentence as a
+  question; it never writes the answer.
+- Guidance cards are read out without the "PLACEHOLDER" marker; "(demo)" is not read out.

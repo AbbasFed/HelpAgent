@@ -19,12 +19,16 @@ object DebugCommands {
         intent ?: return
         mirrorJournal(graph)
         if (intent.hasExtra("nogps")) DebugToggles.simulateNoGps = intent.getBooleanExtra("nogps", false)
-        if (intent.hasExtra("nosignal")) DebugToggles.simulateNoSignal = intent.getBooleanExtra("nosignal", false)
+        if (intent.hasExtra("nosignal")) {
+            DebugToggles.simulateNoSignal = intent.getBooleanExtra("nosignal", false)
+            graph.coordinator.submit(Event.SignalChanged(!DebugToggles.simulateNoSignal))
+        }
         intent.getStringExtra("mode")?.let { m ->
             graph.settingsRepo.update { it.copy(agentMode = edu.aub.helpagent.core.data.AgentMode.valueOf(m)) }
             graph.rebuild()
         }
         if (intent.getBooleanExtra("start", false)) graph.coordinator.startIncident()
+        intent.getStringExtra("button")?.let { graph.coordinator.submit(Event.Button(edu.aub.helpagent.core.events.ButtonKind.valueOf(it))) }
         intent.getStringExtra("say")?.let { graph.coordinator.submit(Event.UserSpeech(it)) }
     }
 

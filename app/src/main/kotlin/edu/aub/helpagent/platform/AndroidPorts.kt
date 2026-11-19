@@ -73,7 +73,14 @@ class AndroidDialer(
     }
 }
 
-class AndroidSpeaker(context: Context) : Speaker {
+/**
+ * Offline text-to-speech. Uses Google's speech engine when it is installed (its offline voices
+ * sound far more natural than most vendor engines), picks the best-quality offline English
+ * voice, and lets the user choose another one in Settings.
+ */
+class AndroidSpeaker(private val context: Context, private val preferredVoice: () -> String = { "" }) : Speaker {
+    data class VoiceInfo(val name: String, val label: String)
+
     private val telephony = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     /** Sentences kept back while a phone call is going on. */
@@ -85,27 +92,64 @@ class AndroidSpeaker(context: Context) : Speaker {
         private set
     private val queued = java.util.concurrent.atomic.AtomicInteger(0)
     private val _speaking = kotlinx.coroutines.flow.MutableStateFlow(false)
-    /** True while the phone is talking; the UI shows a "Stop talking" button. */
+    /** True while the phone is talking; the UI shows a speaking indicator and a stop button. */
     val speaking: kotlinx.coroutines.flow.StateFlow<Boolean> = _speaking
-    private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
-        if (status == TextToSpeech.SUCCESS) {
-            ready = true
-            tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) = Unit
-                override fun onDone(utteranceId: String?) = finished()
-                @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) = finished()
-                override fun onStop(utteranceId: String?, interrupted: Boolean) = finished()
-            })
-            runCatching { tts.language = Locale.US }
-            // Prefer an installed (offline) voice. Voices that require network are rejected.
-            val offline = runCatching { tts.voices?.filter { !it.isNetworkConnectionRequired && it.locale.language == "en" } }.getOrNull()
-            offline?.firstOrNull()?.let { tts.voice = it }
-            networkRequired = runCatching { tts.voice?.isNetworkConnectionRequired }.getOrNull()
-            synchronized(pending) { while (pending.isNotEmpty()) speakNow(pending.removeFirst()) }
-        }
+    private val _voices = kotlinx.coroutines.flow.MutableStateFlow<List<VoiceInfo>>(emptyList())
+    /** Offline English voices available on this phone, best first. */
+    val voices: kotlinx.coroutines.flow.StateFlow<List<VoiceInfo>> = _voices
+    var engineName: String = "system default"
+        private set
+
+    private val hasGoogleEngine = runCatching { context.packageManager.getPackageInfo(GOOGLE_TTS, 0) }.isSuccess
+    private val tts: TextToSpeech = TextToSpeech(context.applicationContext, { status -> if (status == TextToSpeech.SUCCESS) onReady() }, if (hasGoogleEngine) GOOGLE_TTS else null)
+
+    private fun onReady() {
+        engineName = if (hasGoogleEngine) "Google speech" else "system default"
+        tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) = Unit
+            override fun onDone(utteranceId: String?) = finished()
+            @Deprecated("Deprecated in Java") override fun onError(utteranceId: String?) = finished()
+            override fun onStop(utteranceId: String?, interrupted: Boolean) = finished()
+        })
+        runCatching { tts.language = Locale.US }
+        tts.setSpeechRate(0.97f)
+        // Offline voices only: a voice that needs the network would be silent in airplane mode.
+        val offline = runCatching { tts.voices?.filter { !it.isNetworkConnectionRequired && it.locale.language == "en" && !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) } }
+            .getOrNull().orEmpty()
+            .sortedWith(compareByDescending<android.speech.tts.Voice> { it.quality }.thenBy { if (it.locale.country == "US") 0 else if (it.locale.country == "GB") 1 else 2 }.thenBy { it.name })
+        _voices.value = offline.map { VoiceInfo(it.name, label(it)) }
+        Log.i("HelpAgent", "TTS engine=$engineName voices=" + offline.joinToString { "${it.name}(q${it.quality})" })
+        applyVoice()
+        ready = true
+        synchronized(pending) { while (pending.isNotEmpty()) speakNow(pending.removeFirst()) }
     }
 
-    override fun speak(text: String) {
+    private fun label(v: android.speech.tts.Voice): String {
+        val accent = when (v.locale.country) { "US" -> "American"; "GB" -> "British"; "AU" -> "Australian"; "IN" -> "Indian"; "NG" -> "Nigerian"; else -> v.locale.displayCountry }
+        return "$accent · " + v.name.substringAfter("-x-", v.name).substringBefore("-local").uppercase()
+    }
+
+    /** Applies the voice chosen in Settings, or the best available one. */
+    fun applyVoice() {
+        val all = runCatching { tts.voices }.getOrNull().orEmpty()
+        val wanted = preferredVoice()
+        val chosen = all.firstOrNull { it.name == wanted } ?: _voices.value.firstOrNull()?.let { best -> all.firstOrNull { it.name == best.name } }
+        chosen?.let { runCatching { tts.voice = it } }
+        networkRequired = runCatching { tts.voice?.isNetworkConnectionRequired }.getOrNull()
+    }
+
+    val currentVoice: String get() = runCatching { tts.voice?.name }.getOrNull() ?: ""
+
+    fun preview(voiceName: String) {
+        stop()
+        runCatching { tts.voices?.firstOrNull { it.name == voiceName }?.let { tts.voice = it } }
+        speakNow("Help is on the way. They said about ten minutes.")
+    }
+
+    override fun speak(raw: String) {
+        // "(demo)" marks the test directory on screen; it is not something to read out.
+        val text = raw.replace(" (demo)", "")
+        if (text.isBlank()) return
         if (holding) { synchronized(held) { held += text }; return }
         if (!ready) { synchronized(pending) { pending += text }; return }
         speakNow(text)
@@ -117,23 +161,31 @@ class AndroidSpeaker(context: Context) : Speaker {
         while (_speaking.value && System.currentTimeMillis() < end) Thread.sleep(100)
     }
 
-    /** Called right after a call is placed: hold all speech until the call has ended. */
+    private fun inCall() = runCatching { @Suppress("DEPRECATION") telephony.callState != TelephonyManager.CALL_STATE_IDLE }.getOrDefault(false)
+
+    /**
+     * Called right after a call is placed: hold all speech until the call has ended. The release
+     * waits a few seconds after the call, because the call watcher normally reports first with a
+     * more precise message ("nobody answered, it rang 25 seconds") and replaces what was held.
+     */
     fun holdUntilCallEnds() {
         holding = true
         val startedAt = System.currentTimeMillis()
         var sawCall = false
+        var endedAt = 0L
         handler.postDelayed(object : Runnable {
             override fun run() {
-                val inCall = runCatching { @Suppress("DEPRECATION") telephony.callState != TelephonyManager.CALL_STATE_IDLE }.getOrDefault(false)
-                if (inCall) sawCall = true
-                // Released when the call ended, or when no call ever started (e.g. the dialer was only opened).
-                val release = (sawCall && !inCall) || (!sawCall && System.currentTimeMillis() - startedAt > 6_000)
-                if (!release) { handler.postDelayed(this, 700); return }
+                if (!holding) return
+                val inCall = inCall()
+                val now = System.currentTimeMillis()
+                if (inCall) { sawCall = true; endedAt = 0L } else if (sawCall && endedAt == 0L) endedAt = now
+                val release = (endedAt != 0L && now - endedAt > RELEASE_AFTER_CALL_MS) || (!sawCall && now - startedAt > 8_000)
+                if (!release) { handler.postDelayed(this, 500); return }
                 holding = false
                 val texts = synchronized(held) { held.toList().also { held.clear() } }
                 texts.forEach { speak(it) }
             }
-        }, 700)
+        }, 500)
     }
 
     private fun speakNow(text: String) {
@@ -145,12 +197,18 @@ class AndroidSpeaker(context: Context) : Speaker {
     override fun stop() {
         synchronized(pending) { pending.clear() }
         synchronized(held) { held.clear() }
+        if (holding && !inCall()) holding = false
         tts.stop()
         queued.set(0); _speaking.value = false
     }
 
     private fun finished() { if (queued.decrementAndGet() <= 0) { queued.set(0); _speaking.value = tts.isSpeaking } }
     fun shutdown() { tts.shutdown() }
+
+    companion object {
+        const val GOOGLE_TTS = "com.google.android.tts"
+        const val RELEASE_AFTER_CALL_MS = 4_000L
+    }
 }
 
 class AndroidSignalMonitor(private val context: Context) : SignalMonitor {

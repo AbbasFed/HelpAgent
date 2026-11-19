@@ -26,6 +26,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val speech = SpeechInput(app) { text -> speechSink?.invoke(text) ?: userSaid(text) }
     val speechStatus = speech.status
     val heard = speech.heard
+    val busy = graph.coordinator.busy
+    val voices = graph.speaker.voices
+
+    fun setVoice(name: String) {
+        graph.settingsRepo.update { it.copy(voice = name) }
+        graph.speaker.applyVoice()
+    }
+    fun previewVoice(name: String) = graph.speaker.preview(name)
 
     private val _restoredNotice = MutableStateFlow(false)
     val restoredNotice: StateFlow<Boolean> = _restoredNotice

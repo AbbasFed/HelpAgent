@@ -142,7 +142,10 @@ fun contactName(config: AppConfig, id: String?): String =
     config.directory.contacts.firstOrNull { it.id == id }?.name?.removeSuffix(" (demo)") ?: "a contact"
 
 /** The big status banner: what is happening with the request for help, in one sentence plus one hint. */
-fun helpStatusView(s: IncidentState, now: Long, config: AppConfig): StatusView = when (s.helpStatus) {
+fun helpStatusView(s: IncidentState, now: Long, config: AppConfig): StatusView = if (s.phase == edu.aub.helpagent.core.model.IncidentPhase.HANDED_OVER) StatusView(
+    "Incident closed — handed over", "The responders have taken over. The record is kept on this phone.",
+    Palette.Grey, Palette.GreyBg, Icons.Default.CheckCircle,
+) else when (s.helpStatus) {
     HelpStatus.NOT_STARTED -> StatusView(
         "No one has been called yet",
         "I will call a test contact as soon as I know roughly where you are. Press “Call help” to call right now.",

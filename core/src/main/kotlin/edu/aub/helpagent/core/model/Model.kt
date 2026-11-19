@@ -58,7 +58,13 @@ data class ContactAttempt(
     val result: AttemptResult = AttemptResult.INITIATED,
     val etaMin: Int? = null,
     val endedAt: Long? = null,
+    /** Seconds from dialling to hang-up, measured by the phone (null = not measured). */
+    val totalS: Int? = null,
+    /** Seconds the call was actually connected, from the phone's call log (0 = never answered, null = unknown). */
+    val connectedS: Int? = null,
 ) {
+    /** Verified by the phone, not by the user. */
+    val answered: Boolean? get() = connectedS?.let { it > 0 }
     val isActive: Boolean get() = result == AttemptResult.INITIATED
 }
 

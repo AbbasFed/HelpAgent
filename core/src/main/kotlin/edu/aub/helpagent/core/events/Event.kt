@@ -26,6 +26,15 @@ sealed class Event {
         override fun describe() = "call outcome for $attemptId: ${result.name}" + (etaMin?.let { ", eta ${it} min" } ?: "")
     }
 
+    /** The phone saw the call end. [connectedS] comes from the call log: 0 = never answered, null = unknown. */
+    @Serializable data class CallEnded(val attemptId: String, val totalS: Int, val connectedS: Int? = null) : Event() {
+        override fun describe() = "call $attemptId ended after $totalS s" + when {
+            connectedS == null -> ""
+            connectedS == 0 -> ", not answered"
+            else -> ", answered, connected $connectedS s"
+        }
+    }
+
     @Serializable data class TimerFinished(val timerId: String) : Event() {
         override fun describe() = "timer finished: $timerId"
     }

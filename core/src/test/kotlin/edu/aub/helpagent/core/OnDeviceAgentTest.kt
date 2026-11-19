@@ -55,11 +55,12 @@ class OnDeviceAgentTest {
     }
 
     @Test
-    fun `say variant is spoken and nothing else happens`() = runTest {
+    fun `question is answered from the record and nothing else happens`() = runTest {
         val (h, agent, _) = setup("""{"tool":"say","args":{"text":"I do not know yet."}}""")
         h.start()
         val out = agent.handle(Event.UserSpeech("how long will it take"))
-        assertEquals("I do not know yet.", out.spoken)
+        // The model only flags a question; the answer is built from the incident record.
+        assertTrue("not confirmed" in out.spoken!!, out.spoken)
         assertEquals(0, h.dialer.dialed.size)
     }
 

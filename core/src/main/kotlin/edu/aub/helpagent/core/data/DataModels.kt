@@ -47,7 +47,11 @@ data class Card(
     val timerId: String? = null,
     /** Short title of the task the user can confirm as done after seeing this card. */
     val taskTitle: String? = null,
-)
+) {
+    /** The card text without the "PLACEHOLDER – to be reviewed." marker (which is shown as a tag, not read out). */
+    val body: String get() = text.replace(Regex("^ *PLACEHOLDER *[–-] *to be reviewed[.]? *", RegexOption.IGNORE_CASE), "")
+    val isPlaceholder: Boolean get() = body != text
+}
 
 @Serializable
 data class Cards(val notice: String = "", val cards: List<Card>, val timers: List<TimerSpec>) {
@@ -86,6 +90,8 @@ data class Settings(
     val testNumbers: Map<String, String> = emptyMap(),
     val agentMode: AgentMode = AgentMode.LLM,
     val modelPath: String = "/data/local/tmp/llm/gemma3-1b-it-int4.task",
+    /** Name of the speech voice chosen by the user; empty = best offline voice on the phone. */
+    val voice: String = "",
 ) {
     /** The allow-list: every configured test number. */
     val allowedNumbers: List<String> get() = testNumbers.values.filter { it.isNotBlank() }

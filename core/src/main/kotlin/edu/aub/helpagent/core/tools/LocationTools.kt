@@ -101,7 +101,11 @@ class ResolvePlaceTool : Tool {
                 ).withJournal(now, "location", "ambiguous '$query': " + matches.joinToString { it.name })
             }
         }
-        if (matches.size > 1) ctx.speaker.speak(ctx.store.current.pendingQuestion?.text ?: "Which one?")
+        if (matches.size > 1) {
+            val q = ctx.store.current.pendingQuestion?.text ?: "Which one?"
+            ctx.store.journal("ask", q)
+            ctx.speaker.speak(q)
+        }
         return buildJsonObject {
             put("status", JsonPrimitive(when (matches.size) { 0 -> "NO_MATCH"; 1 -> "RESOLVED"; else -> "AMBIGUOUS" }))
             put("matches", buildJsonArray {

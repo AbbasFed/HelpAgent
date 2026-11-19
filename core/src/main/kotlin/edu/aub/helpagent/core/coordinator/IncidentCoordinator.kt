@@ -50,12 +50,22 @@ class IncidentCoordinator(
 
     fun onProcessed(l: (Event, ControllerOutcome) -> Unit) { listeners += l }
 
+    private val _busy = kotlinx.coroutines.flow.MutableStateFlow(false)
+    /** True while an event is being worked on (the UI shows "thinking"). */
+    val busy: kotlinx.coroutines.flow.StateFlow<Boolean> = _busy
+
     /** Non-blocking submit from UI / scheduler / phone callbacks. */
     fun submit(event: Event) { queue.trySend(event) }
 
     /** Runs the queue forever on the given scope (app). Tests call [process] directly instead. */
     fun start(scope: CoroutineScope) {
-        scope.launch { for (e in queue) runCatching { process(e) }.onFailure { ctx.store.journal("error", "${it.javaClass.simpleName}: ${it.message}") } }
+        scope.launch {
+            for (e in queue) {
+                _busy.value = true
+                runCatching { process(e) }.onFailure { ctx.store.journal("error", "${it.javaClass.simpleName}: ${it.message}") }
+                _busy.value = !queue.isEmpty
+            }
+        }
     }
 
     fun startIncident(goal: String? = null) {
@@ -116,6 +126,8 @@ class IncidentCoordinator(
             }
 
             is Event.RetryDue -> { handleRetryDue(event.contactId, now); null }
+
+            is Event.CallEnded -> { handleCallEnded(event, now); null }
 
             is Event.SignalChanged -> { handleSignal(event.available, now); null }
 
@@ -261,6 +273,43 @@ class IncidentCoordinator(
         }
     }
 
+    /**
+     * The phone saw the call end. Its duration is recorded; a call the phone's log shows was never
+     * connected is NO_ANSWER without asking. An answered call still needs the user: only they
+     * know whether help was promised.
+     */
+    private fun handleCallEnded(event: Event.CallEnded, now: Long) {
+        val attempt = store.current.contactAttempts.firstOrNull { it.id == event.attemptId } ?: return
+        val name = ctx.config.directory.contacts.firstOrNull { it.id == attempt.contactId }?.name?.removeSuffix(" (demo)") ?: "the contact"
+        val total = edu.aub.helpagent.core.agent.StatusAnswers.duration(event.totalS)
+        store.update { s ->
+            s.copy(contactAttempts = s.contactAttempts.map { if (it.id == event.attemptId) it.copy(totalS = event.totalS, connectedS = event.connectedS) else it })
+                .withJournal(now, "call", "call to $name ended after $total" + when {
+                    event.connectedS == null -> ""
+                    event.connectedS == 0 -> "; not answered (phone log)"
+                    else -> "; answered, connected ${edu.aub.helpagent.core.agent.StatusAnswers.duration(event.connectedS)} (phone log)"
+                })
+        }
+        if (!attempt.isActive) return
+        ctx.speaker.stop()
+        when {
+            event.connectedS == 0 -> {
+                speak("Nobody answered $name. It rang for $total.")
+                applyOutcome(event.attemptId, AttemptResult.NO_ANSWER, null, now)
+            }
+            event.connectedS != null -> {
+                val q = "$name answered. The call lasted ${edu.aub.helpagent.core.agent.StatusAnswers.duration(event.connectedS)}. Did they confirm that help is coming?"
+                store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.CALL_OUTCOME, q, listOf("Accepted", "Reached, not confirmed", "Not sure"))).withJournal(now, "ask", q) }
+                ctx.speaker.speak(q)
+                interactions++
+            }
+            else -> {
+                val q = store.current.pendingQuestion?.takeIf { it.kind == QuestionKind.CALL_OUTCOME }?.text ?: "How did the call to $name go?"
+                ctx.speaker.speak("The call ended after $total. $q")
+            }
+        }
+    }
+
     private fun retryMessage(s: edu.aub.helpagent.core.model.IncidentState): String {
         val r = s.retry
         return if (r != null) {
@@ -307,6 +356,10 @@ class IncidentCoordinator(
             speak("No signal. Calls will resume when it returns.")
         } else {
             store.journal("signal", "signal back")
+            // The "No signal" step no longer applies; go back to the standing instruction.
+            if (store.current.activeCardId == policy.cardFor("no_signal")) {
+                (policy.cardFor("after_task_done") ?: policy.cardFor("incident_start"))?.let { runTool(ToolNames.SHOW_CARD, "card_id" to it) }
+            }
             val s = store.current
             val wantsRetry = s.helpStatus == HelpStatus.PENDING_NO_SIGNAL || (before.retry != null && s.helpStatus != HelpStatus.CONFIRMED)
             if (wantsRetry && policy.retryEligibility(s) is PolicyEngine.RetryDecision.Eligible) {
