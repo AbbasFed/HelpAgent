@@ -42,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -58,13 +60,14 @@ fun Conversation(vm: MainViewModel, state: IncidentState) {
     val speaking by vm.speaking.collectAsState()
     val busy by vm.busy.collectAsState()
     val heard by vm.heard.collectAsState()
+    val draft by vm.draft.collectAsState()
     val speech by vm.speechStatus.collectAsState()
     val listening = speech is SpeechInput.Status.Listening
     val items = remember(state.journal.size, state.incidentId) { Chat.build(state.journal, vm.graph.config) }
     val listState = rememberLazyListState()
     val extra = (if (listening) 1 else 0) + (if (busy && !listening) 1 else 0) + (if (speaking) 1 else 0)
     // Always keep the newest message in view, like a messaging app.
-    LaunchedEffect(items.size, extra, heard) { if (items.isNotEmpty()) listState.animateScrollToItem(items.size + extra) }
+    LaunchedEffect(items.size, extra, heard, draft.length / 20) { if (items.isNotEmpty()) listState.animateScrollToItem(items.size + extra) }
     val fmt = remember { SimpleDateFormat("HH:mm", Locale.US) }
 
     LazyColumn(
@@ -78,10 +81,13 @@ fun Conversation(vm: MainViewModel, state: IncidentState) {
                 is ChatItem.UserAction -> UserBubble(item.label, fmt.format(item.ts), tapped = true)
                 is ChatItem.Step -> StepBubble(item, fmt.format(item.ts))
                 is ChatItem.Note -> NoteRow(item, fmt.format(item.ts))
+                is ChatItem.Photo -> PhotoBubble(item.path, fmt.format(item.ts))
             }
         }
         if (speaking) item { SpeakingRow { vm.stopTalking() } }
-        if (busy && !listening) item { TypingBubble("Thinking") }
+        // While the model writes, its words appear as they come; before the first word, "Thinking".
+        if (draft.isNotBlank()) item { AssistantBubble(draft, "writing…") }
+        else if (busy && !listening) item { TypingBubble("Thinking") }
         if (listening) item { UserBubble(if (heard.isBlank()) "Listening…" else heard, "", live = true) }
         item { Spacer(Modifier.size(1.dp)) }
     }
@@ -131,6 +137,22 @@ private fun UserBubble(text: String, time: String, tapped: Boolean = false, live
             Text(text, fontSize = 16.sp, lineHeight = 22.sp, color = if (tapped) Palette.Blue else Color.White, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
         }
         if (time.isNotEmpty()) Text(if (tapped) "$time · tapped" else time, fontSize = 11.sp, color = Palette.Muted, modifier = Modifier.padding(end = 6.dp, top = 2.dp))
+    }
+}
+
+@Composable
+private fun PhotoBubble(path: String, time: String) {
+    val bitmap = remember(path) {
+        runCatching { android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 }) }.getOrNull()
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        if (bitmap != null) {
+            androidx.compose.foundation.Image(
+                bitmap.asImageBitmap(), "Photo you sent",
+                Modifier.widthIn(max = 220.dp).clip(RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)),
+            )
+        } else UserBubble("Photo", "")
+        Text("$time · photo", fontSize = 11.sp, color = Palette.Muted, modifier = Modifier.padding(end = 6.dp, top = 2.dp))
     }
 }
 

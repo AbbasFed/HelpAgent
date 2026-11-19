@@ -29,6 +29,7 @@ object DebugCommands {
         }
         if (intent.getBooleanExtra("start", false)) graph.coordinator.startIncident()
         intent.getStringExtra("button")?.let { graph.coordinator.submit(Event.Button(edu.aub.helpagent.core.events.ButtonKind.valueOf(it))) }
+        intent.getStringExtra("photo")?.let { graph.coordinator.submit(Event.UserPhoto(it)) }
         intent.getStringExtra("say")?.let { graph.coordinator.submit(Event.UserSpeech(it)) }
     }
 

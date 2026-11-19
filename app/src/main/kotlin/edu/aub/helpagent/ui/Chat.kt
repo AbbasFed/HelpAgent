@@ -23,6 +23,7 @@ sealed class ChatItem {
     /** Something the user did with a button rather than by talking. */
     data class UserAction(val label: String, override val ts: Long) : ChatItem()
     data class Step(val card: Card, override val ts: Long) : ChatItem()
+    data class Photo(val path: String, override val ts: Long) : ChatItem()
     /** What the phone or the policy did: calls, location, timers. */
     data class Note(val icon: ImageVector, val text: String, override val ts: Long) : ChatItem()
 }
@@ -51,6 +52,7 @@ object Chat {
                 }
                 else -> null
             }
+            "photo" -> ChatItem.Photo(e.text, e.timestamp)
             "say", "ask" -> if (t == "re-asked call outcome" || t.isBlank()) null else ChatItem.Assistant(t, e.timestamp)
             "card" -> config.cards.cards.firstOrNull { it.title == t.substringAfter("'").substringBeforeLast("'") }?.let { ChatItem.Step(it, e.timestamp) }
             "call" -> ChatItem.Note(Icons.Default.Call, pretty(t), e.timestamp)

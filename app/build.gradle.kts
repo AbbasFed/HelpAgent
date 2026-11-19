@@ -64,6 +64,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.mediapipe.tasks.genai)
+    // Image classes (MPImage) for sending a photo to a vision-capable model.
+    implementation(libs.mediapipe.tasks.core)
     implementation(libs.zxing.core)
     implementation(libs.nanohttpd)
     implementation(libs.nanohttpd.websocket)

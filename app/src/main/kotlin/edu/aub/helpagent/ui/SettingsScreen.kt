@@ -124,6 +124,19 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
                 )
             }
 
+            SectionLabel("Conversation model (text + photos)")
+            Panel(Palette.GreyBg) {
+                var cp by remember { mutableStateOf(settings.chatModelPath) }
+                OutlinedTextField(cp, { cp = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Path to the Gemma 3n .task file") })
+                LaunchedEffect(cp) { delay(700); if (cp.trim() != settings.chatModelPath) vm.setChatModelPath(cp) }
+                VSpace(6)
+                Text(
+                    if (File(settings.chatModelPath).exists()) "Found (${File(settings.chatModelPath).length() / (1024 * 1024)} MB). The assistant talks freely, suggests first-aid steps and can look at photos."
+                    else "Not found. Without it the assistant only understands short sentences and cannot look at photos.",
+                    fontSize = 13.sp, color = Palette.Muted, lineHeight = 18.sp,
+                )
+            }
+
             SectionLabel("For developers")
             BigOutlinedButton("LLM feasibility test (M1)", Palette.Blue, subtitle = "Load the model, run one input, see latency and memory") { onOpenFeasibility() }
             if (BuildConfig.DEBUG_DRAWER) { VSpace(8); BigOutlinedButton("Debug tools", Palette.Grey, subtitle = "Simulate no GPS / no signal, fire timers, see logs") { onOpenDebug() } }

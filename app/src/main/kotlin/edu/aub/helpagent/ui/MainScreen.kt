@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Timer
@@ -310,6 +311,11 @@ private fun TalkBar(vm: MainViewModel, state: IncidentState) {
     val speech by vm.speechStatus.collectAsState()
     var typed by remember { mutableStateOf("") }
     val listening = speech is SpeechInput.Status.Listening
+    var photoFile by remember { mutableStateOf<File?>(null) }
+    val camera = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.TakePicture()) { taken ->
+        if (taken) photoFile?.let(vm::sendPhoto)
+    }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val hint = when {
         listening -> "Listening — it sends when you stop talking"
         speech is SpeechInput.Status.Unavailable -> "Voice not available offline — type instead"
@@ -320,6 +326,14 @@ private fun TalkBar(vm: MainViewModel, state: IncidentState) {
         else -> "Message"
     }
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Photos need the larger model; the button is hidden when only the small one is installed.
+        if (vm.canSendPhotos) {
+            IconButton({
+                val f = vm.newPhotoFile(); photoFile = f
+                runCatching { camera.launch(androidx.core.content.FileProvider.getUriForFile(context, "edu.aub.helpagent.files", f)) }
+            }, Modifier.size(48.dp)) { Icon(Icons.Default.PhotoCamera, "Send a photo", Modifier.size(28.dp), tint = Palette.Blue) }
+            Spacer(Modifier.width(4.dp))
+        }
         OutlinedTextField(
             typed, { typed = it }, Modifier.weight(1f), singleLine = true,
             placeholder = { Text(hint, fontSize = 14.sp, maxLines = 1, color = if (listening) Palette.Red else Palette.Muted) }, shape = RoundedCornerShape(26.dp),

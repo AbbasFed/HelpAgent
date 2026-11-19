@@ -18,6 +18,11 @@ sealed class Event {
         override fun describe() = "user said: \"$text\""
     }
 
+    /** A photo of the scene taken by the user; [path] is a file private to the app. */
+    @Serializable data class UserPhoto(val path: String) : Event() {
+        override fun describe() = "user sent a photo"
+    }
+
     @Serializable data class Button(val kind: ButtonKind) : Event() {
         override fun describe() = "user pressed ${kind.name}"
     }

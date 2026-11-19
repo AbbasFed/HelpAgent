@@ -141,6 +141,8 @@ class IncidentCoordinator(
 
             is Event.UserSpeech -> interpretSpeech(event, now)
 
+            is Event.UserPhoto -> { store.journal("photo", event.path); event }
+
             is Event.HelperJoined -> {
                 store.update { s ->
                     val existing = s.helpers.firstOrNull { it.id == event.helperId }

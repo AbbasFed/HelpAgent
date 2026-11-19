@@ -1,6 +1,7 @@
 package edu.aub.helpagent
 
 import android.content.Context
+import edu.aub.helpagent.core.agent.ConversationalAgent
 import edu.aub.helpagent.core.agent.OnDeviceAgent
 import edu.aub.helpagent.core.agent.JsonlStepLogger
 import edu.aub.helpagent.core.agent.MemoryStepLogger
@@ -90,6 +91,13 @@ class AppGraph private constructor(val context: Context) {
     @Volatile var llm: MediaPipeLlmClient? = null
         private set
 
+    private val _draft = MutableStateFlow("")
+    /** The assistant's reply while it is still being written. */
+    val draft: StateFlow<String> = _draft
+    /** True when the free-conversation model (text + photos) is in use. */
+    @Volatile var conversational = false
+        private set
+
     @Volatile private var controller: Controller
     val coordinator: IncidentCoordinator
 
@@ -106,13 +114,18 @@ class AppGraph private constructor(val context: Context) {
     }
 
     private fun buildController(): Controller = when (settings.agentMode) {
-        AgentMode.BASELINE -> RuleBasedController(ctx, executor)
+        AgentMode.BASELINE -> { conversational = false; RuleBasedController(ctx, executor) }
         AgentMode.LLM -> {
-            val client = llm?.takeIf { it.id.endsWith(File(settings.modelPath).name) }
-                ?: MediaPipeLlmClient(context, settings.modelPath).also { llm?.close(); llm = it }
+            // The larger text + photo model gives a free conversation; without it the small model only interprets speech.
+            val chat = File(settings.chatModelPath).exists()
+            val path = if (chat) settings.chatModelPath else settings.modelPath
+            val client = llm?.takeIf { it.id.endsWith(File(path).name) }
+                ?: MediaPipeLlmClient(context, path, maxTokens = if (chat) 2048 else 1024, vision = chat).also { llm?.close(); llm = it }
             // Load in the background now, so the first sentence the user says is not delayed by it.
             if (client.modelExists) scope.launch { runCatching { client.ensureLoaded() } }
-            OnDeviceAgent(client, prompts, executor, ctx, stepLogger)
+            conversational = chat
+            if (chat) ConversationalAgent(client, executor, ctx, stepLogger, onDraft = { _draft.value = it })
+            else OnDeviceAgent(client, prompts, executor, ctx, stepLogger)
         }
     }
 

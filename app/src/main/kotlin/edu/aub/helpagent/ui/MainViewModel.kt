@@ -27,6 +27,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val speechStatus = speech.status
     val heard = speech.heard
     val busy = graph.coordinator.busy
+    val draft = graph.draft
+    /** True when the free-conversation model is in use (photos can be sent). */
+    val canSendPhotos: Boolean get() = graph.conversational
+
+    /** A new empty file for the camera to write into. */
+    fun newPhotoFile(): java.io.File = java.io.File(getApplication<Application>().filesDir, "photos").apply { mkdirs() }.let { java.io.File(it, "photo-${System.currentTimeMillis()}.jpg") }
+    fun sendPhoto(file: java.io.File) { if (file.length() > 0) { stopTalking(); submit(Event.UserPhoto(file.absolutePath)) } }
     val voices = graph.speaker.voices
 
     fun setVoice(name: String) {
@@ -90,6 +97,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val s = settings.value
         val d = graph.settingsRepo.defaults.testNumbers
         return s.allowedNumbers.any { n -> n !in d.values }
+    }
+
+    fun setChatModelPath(path: String) {
+        graph.settingsRepo.update { it.copy(chatModelPath = path.trim()) }
+        graph.rebuild()
     }
 
     fun setModelPath(path: String) {

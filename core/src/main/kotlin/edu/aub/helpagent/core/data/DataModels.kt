@@ -93,6 +93,8 @@ data class Settings(
     val testNumbers: Map<String, String> = emptyMap(),
     val agentMode: AgentMode = AgentMode.LLM,
     val modelPath: String = "/data/local/tmp/llm/gemma3-1b-it-int4.task",
+    /** Larger text + photo model for free conversation (Gemma 3n class). Used when the file exists. */
+    val chatModelPath: String = "/data/local/tmp/llm/gemma-3n-E2B-it-int4.task",
     /** Name of the speech voice chosen by the user; empty = best offline voice on the phone. */
     val voice: String = "",
 ) {

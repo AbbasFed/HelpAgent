@@ -102,6 +102,7 @@ class RuleBasedController(
                 else if (task != null && s.helperSession != null) run(ToolNames.REQUEST_MORE_HELPERS, "n" to "1")
             }
             is Event.HelperUpdate -> Unit
+            is Event.UserPhoto -> say("I can't look at photos in this mode. Tell me what you see instead.")
             is Event.RetryDue, is Event.SignalChanged, is Event.CallEnded, Event.CancelRetries -> Unit
         }
         return ControllerOutcome(spoken, steps = results.size, toolResults = results)

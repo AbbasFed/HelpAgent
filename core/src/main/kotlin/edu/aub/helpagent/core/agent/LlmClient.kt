@@ -10,7 +10,17 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class LlmRequest(val system: String, val user: String, val maxTokens: Int = 256)
+data class LlmRequest(
+    val system: String,
+    val user: String,
+    val maxTokens: Int = 256,
+    /** false = the reply is one JSON object (generation stops when it is complete); true = ordinary sentences. */
+    val freeText: Boolean = false,
+    /** A photo to look at (file path); only models with vision use it. */
+    val imagePath: String? = null,
+    /** Called with the reply so far while it is being generated. */
+    val onPartial: ((String) -> Unit)? = null,
+)
 
 data class LlmResponse(val text: String, val latencyMs: Long, val promptChars: Int)
 

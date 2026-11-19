@@ -3,6 +3,10 @@ package edu.aub.helpagent.llm
 import android.content.Context
 import android.os.Debug
 import android.util.Log
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.google.mediapipe.framework.image.BitmapImageBuilder
+import com.google.mediapipe.tasks.genai.llminference.GraphOptions
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
 import com.google.mediapipe.tasks.genai.llminference.LlmInferenceSession
 import edu.aub.helpagent.core.agent.AgentOutputParser
@@ -30,6 +34,8 @@ class MediaPipeLlmClient(
     private val modelPath: String,
     /** Context window: prompt tokens + reply tokens. */
     private val maxTokens: Int = 1024,
+    /** True for a model that can look at photos (Gemma 3n). */
+    private val vision: Boolean = false,
 ) : LlmClient {
     override val id = "mediapipe:" + File(modelPath).name
 
@@ -63,7 +69,8 @@ class MediaPipeLlmClient(
 
     private fun create(backend: LlmInference.Backend): LlmInference = LlmInference.createFromOptions(
         context,
-        LlmInference.LlmInferenceOptions.builder().setModelPath(modelPath).setMaxTokens(maxTokens).setPreferredBackend(backend).build(),
+        LlmInference.LlmInferenceOptions.builder().setModelPath(modelPath).setMaxTokens(maxTokens).setPreferredBackend(backend)
+            .apply { if (vision) setMaxNumImages(1) }.build(),
     )
 
     override suspend fun complete(request: LlmRequest): LlmResponse {
@@ -76,9 +83,17 @@ class MediaPipeLlmClient(
                 // and fail with an ordinary exception the caller can handle.
                 val promptTokens = eng.sizeInTokens(prompt)
                 check(promptTokens < maxTokens - REPLY_RESERVE) { "prompt too long: $promptTokens tokens (window $maxTokens)" }
-                val options = LlmInferenceSession.LlmInferenceSessionOptions.builder().setTemperature(0.0f).setTopK(1).setRandomSeed(0).build()
+                val image = request.imagePath?.takeIf { vision }?.let(::loadImage)
+                val options = LlmInferenceSession.LlmInferenceSessionOptions.builder()
+                    // Free conversation reads better with a little variety; tool calls stay deterministic.
+                    .setTemperature(if (request.freeText) 0.6f else 0.0f).setTopK(if (request.freeText) 40 else 1).setRandomSeed(0)
+                    .apply { if (vision) setGraphOptions(GraphOptions.builder().setEnableVisionModality(true).build()) }
+                    .build()
                 val t0 = System.nanoTime()
-                val text = generateUntilComplete(LlmInferenceSession.createFromOptions(eng, options), prompt)
+                val session = LlmInferenceSession.createFromOptions(eng, options)
+                session.addQueryChunk(prompt)
+                image?.let { session.addImage(BitmapImageBuilder(it).build()) }
+                val text = generateUntilComplete(session, request)
                 LlmResponse(text, (System.nanoTime() - t0) / 1_000_000, prompt.length)
             }
         }
@@ -89,8 +104,8 @@ class MediaPipeLlmClient(
      * reply is clearly too long (a small model can repeat a sentence until the window is full,
      * which costs minutes on a phone).
      */
-    private fun generateUntilComplete(session: LlmInferenceSession, prompt: String): String {
-        session.addQueryChunk(prompt)
+    private fun generateUntilComplete(session: LlmInferenceSession, request: LlmRequest): String {
+        val maxChars = if (request.freeText) MAX_CHAT_CHARS else MAX_REPLY_CHARS
         val out = StringBuilder()
         val enough = CountDownLatch(1)
         val ended = CountDownLatch(1)
@@ -99,7 +114,9 @@ class MediaPipeLlmClient(
             synchronized(out) {
                 if (!stopped) {
                     out.append(partial ?: "")
-                    if (done || out.length > MAX_REPLY_CHARS || AgentOutputParser.extractJsonObject(out.toString()) != null) {
+                    request.onPartial?.invoke(out.toString())
+                    val complete = if (request.freeText) "Bystander:" in out else AgentOutputParser.extractJsonObject(out.toString()) != null
+                    if (done || out.length > maxChars || complete) {
                         stopped = true
                         enough.countDown()
                     }
@@ -118,11 +135,21 @@ class MediaPipeLlmClient(
         return synchronized(out) { out.toString() }
     }
 
+    /** Photos are scaled down: the model looks at a small image anyway, and a full camera frame costs seconds. */
+    private fun loadImage(path: String): Bitmap? = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1024) sample *= 2
+        BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+    }.getOrNull()
+
     fun close() { runCatching { engine?.close() }; engine = null; loadStats = null }
 
     companion object {
         const val REPLY_RESERVE = 160
         const val MAX_REPLY_CHARS = 400
+        const val MAX_CHAT_CHARS = 600
         const val MAX_REPLY_SECONDS = 60L
     }
 }
