@@ -99,7 +99,7 @@ class ConversationalAgent(
             onDraft(said.joinToString(" "))
         }
         val response = try {
-            llm.complete(LlmRequest(SYSTEM, turn, maxTokens = 160, freeText = true, imagePath = imagePath, conversationId = state.incidentId, onPartial = { speakReady(it, false) }))
+            llm.complete(LlmRequest(SYSTEM, turn, maxTokens = 160, freeText = true, imagePath = imagePath, onPartial = { speakReady(it, false) }))
         } catch (e: Exception) {
             ctx.store.journal("agent", "LLM error: ${e.javaClass.simpleName} ${e.message?.take(120)}")
             null
@@ -130,21 +130,23 @@ class ConversationalAgent(
     private fun looksLikePlace(text: String) = text.split(Regex("[^A-Za-z0-9]+")).count { it.isNotBlank() } <= 8
 
     /**
-     * One turn: the current facts from the record, then what the user said. The conversation so
-     * far lives in the model's running session, so it is not repeated here.
+     * The turn sent to the model: one plain sentence of status from the record, the last few
+     * exchanges, and the new message. Benchmarked on the phone against a running session and a
+     * bracketed fact list: this short, complete prompt gave steady, sober answers; the others drifted.
      */
     fun turnText(s: IncidentState, userText: String, withPhoto: Boolean): String = buildString {
         val now = ctx.clock.now()
-        // One compact line of record, then the message, then the instruction again: without the
-        // reminder a small model starts analysing the record instead of answering the person.
-        append("(Phone record now. Location: " + StatusAnswers.location(s))
-        append(" Help: " + (if (s.helpStatus == HelpStatus.CONFIRMED) "CONFIRMED. " + StatusAnswers.eta(s, ctx.config, now)
-            else "NOT confirmed, nobody is coming yet. " + StatusAnswers.progress(s, ctx.config, now)))
-        if (s.contactAttempts.isNotEmpty()) append(" Calls: " + s.contactAttempts.takeLast(2).joinToString(" ") { StatusAnswers.describe(it, ctx.config) })
-        appendLine(")")
-        appendLine("The bystander says: \"" + userText.take(300) + "\"" + if (withPhoto) " and sends the photo." else "")
-        append(if (withPhoto) "Tell them in one to three short spoken sentences what you see that matters and what to do next."
-        else "Answer them directly in one to three short spoken sentences. Be serious and practical: say what to do now. Do not joke, do not guess when help arrives.")
+        append("What the phone knows: " + StatusAnswers.location(s) + " ")
+        appendLine(if (s.helpStatus == HelpStatus.CONFIRMED) "Help is CONFIRMED. " + StatusAnswers.eta(s, ctx.config, now)
+            else "Help is not confirmed yet, so nobody is coming yet. " + StatusAnswers.progress(s, ctx.config, now))
+        appendLine("CONVERSATION:")
+        val turns = s.journal.filter { it.type == "say" || (it.type == "event" && it.text.startsWith("user said: ")) }
+        // The newest "user said" entry is the message being answered; it is added below.
+        turns.dropLastWhile { it.type == "event" }.takeLast(4).forEach {
+            if (it.type == "say") appendLine("Assistant: " + it.text.take(140)) else appendLine("Bystander: " + it.text.removePrefix("user said: ").trim('"').take(140))
+        }
+        appendLine("Bystander: " + userText.take(300) + if (withPhoto) " Look at this photo and tell me what you see that matters and what to do." else "")
+        append("Assistant:")
     }
 
     /**
@@ -165,11 +167,10 @@ class ConversationalAgent(
         val SYSTEM = """
             You are a calm emergency assistant talking by voice with a bystander who is helping someone. The phone itself places the calls; you talk.
             Reply in 1 to 3 short spoken sentences. Plain words. No lists, no headings, no symbols.
-            Say the most useful next thing to do. You may suggest basic first aid, such as pressing firmly on bleeding, the recovery position for someone breathing but unresponsive, starting chest compressions if they are not breathing, keeping them warm, and not moving someone who may have hurt their neck or back.
-            Do not diagnose and do not suggest any medicine. If you are unsure, say so and suggest the safe option. Never tell them to move the person's head or neck after a fall.
-            Be serious and kind. No jokes, no small talk, no "don't worry".
-            Each message starts with a line from the phone's record in brackets. For where they are, who was called and when help arrives, use only that record. Do not repeat or summarise the record; just talk to the person.
-            Never say that help is coming, was called, or will arrive unless the record says help is CONFIRMED. If it is not confirmed, say so honestly when asked.
+            Say the most useful next thing to do. You may suggest basic first aid, such as pressing firmly on bleeding, the recovery position for someone breathing but unresponsive, keeping them warm, and not moving someone who may have hurt their neck or back.
+            Do not diagnose and do not suggest any medicine. Do not give food or drink to an injured person. If you are unsure, say so and suggest the safe option.
+            Never say that help is coming or when it arrives unless the phone says help is CONFIRMED.
+            Be serious and kind. No jokes, no small talk.
         """.trimIndent()
 
         const val MAX_SENTENCES = 4
@@ -180,7 +181,7 @@ class ConversationalAgent(
 
         /** Where the model's own reply ends if it starts writing the next turn itself (-1 = it has not). */
         fun endOfReply(text: String): Int = END_MARKERS.map { text.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: -1
-        val END_MARKERS = listOf("The bystander says", "Bystander:", "User:", "(Phone record", "Phone record now")
+        val END_MARKERS = listOf("Bystander:", "User:", "CONVERSATION:", "What the phone knows")
 
         /** Makes model text safe to speak: no markup, no role labels, at most a few sentences. */
         fun clean(raw: String): String {

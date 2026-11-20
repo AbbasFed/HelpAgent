@@ -62,7 +62,8 @@ object Chat {
             "signal" -> ChatItem.Note(Icons.Default.SignalCellularAlt, pretty(t), e.timestamp)
             "timer" -> ChatItem.Note(Icons.Default.Timer, pretty(t), e.timestamp)
             "phase" -> ChatItem.Note(Icons.Default.Flag, pretty(t), e.timestamp)
-            "observation" -> ChatItem.Note(Icons.Default.EditNote, "Recorded — $t", e.timestamp)
+            // The photo description is already shown as the assistant's reply right below it.
+            "observation" -> if (t.startsWith("photo, as described")) null else ChatItem.Note(Icons.Default.EditNote, "Recorded — $t", e.timestamp)
             "helpers" -> ChatItem.Note(Icons.Default.Groups, pretty(t), e.timestamp)
             else -> null
         }

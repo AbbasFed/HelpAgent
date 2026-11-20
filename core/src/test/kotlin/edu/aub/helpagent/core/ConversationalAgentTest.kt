@@ -32,9 +32,8 @@ class ConversationalAgentTest {
         assertTrue(h.state.observations.any { it.text.contains("bleeding from the arm") && !it.confirmed })
         assertEquals(1, h.dialer.dialed.size, "calling is the policy's job and must still happen")
         val request = llm.prompts.single()
-        assertTrue("Jafet Library" in request.user && "NOT confirmed" in request.user, "facts must come from the record")
+        assertTrue("Jafet Library" in request.user && "not confirmed yet" in request.user, "facts must come from the record")
         assertTrue("do not suggest any medicine" in request.system)
-        assertEquals(h.state.incidentId, request.conversationId)
     }
 
     @Test

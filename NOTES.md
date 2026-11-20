@@ -130,5 +130,11 @@ what to check on a phone.
   cards.json: not breathing, unresponsive, heavy bleeding) spoken at once without the model;
   sentence-level check that drops any claim that help is coming / an arrival time the record does
   not support; temperature 0.2; instruction reminder every turn.
-- Not finished: a prompt-format benchmark for the 3n model was interrupted when the phone dropped
-  off USB; photos were never tested on the device (unit tests only).
+- **Prompt format decided by benchmark on the phone** (12 cases): a short complete prompt sent
+  fresh each turn (system rules + one status sentence + last 4 exchanges, ~230 tokens) gave
+  steady, sober answers ("No, please do not give him water"; "Help is not confirmed yet, but I
+  will call when I have a signal"). A running MediaPipe session was faster to first word (2.8 s vs
+  ~5.7 s) but the model drifted into analysing the record. The agent uses the stateless format.
+- Photos verified on the device with a synthetic test picture (model described it; ~10 s to first
+  word). The camera capture path itself (button -> camera app -> file) was not exercised from adb.
+- Advice is plausible but generic and still unreviewed; it must stay labelled as suggestions.
