@@ -57,7 +57,12 @@ data class Card(
 }
 
 @Serializable
-data class Cards(val notice: String = "", val cards: List<Card>, val timers: List<TimerSpec>) {
+data class RedFlag(val id: String, val keywords: List<String>, val say: String)
+
+@Serializable
+data class Cards(val notice: String = "", val cards: List<Card>, val timers: List<TimerSpec>, val redFlags: List<RedFlag> = emptyList()) {
+    /** The fixed line for a life-threatening sign mentioned in [text], if any. First match wins; order = priority. */
+    fun redFlagFor(text: String): RedFlag? = text.lowercase().replace('’', '\'').let { t -> redFlags.firstOrNull { f -> f.keywords.any { it in t } } }
     fun card(id: String): Card? = cards.firstOrNull { it.id == id }
     fun timer(id: String): TimerSpec? = timers.firstOrNull { it.id == id }
 }

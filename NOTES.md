@@ -112,3 +112,23 @@ what to check on a phone.
   anyone answer", "where am I", "what should I do". The model only classifies the sentence as a
   question; it never writes the answer.
 - Guidance cards are read out without the "PLACEHOLDER" marker; "(demo)" is not read out.
+
+## Third real-phone session – free conversation with Gemma 3n E2B (text + photos)
+- User decisions: use a larger **offline** model for free conversation and photos, and allow
+  **basic first-aid suggestions** (this replaces the original "never give medical instructions").
+- `ConversationalAgent`: the model writes the reply; recording what was said, place lookup, calls,
+  retries and call detection stay deterministic. Facts (location, help status, calls) are handed
+  to the model from the record each turn.
+- Measured on the Galaxy A34 (8 GB): loads on GPU in 22–47 s, **~4.5 GB PSS**; first word after
+  ~8 s when the whole prompt is re-read each turn, ~2.8 s with one running session; ~5 tokens/s.
+  Loading a second copy of the model at the same time exhausted memory and Android killed the
+  app and several background processes.
+- **Quality is not reliable enough to trust for first aid.** Same question ("should I give him
+  water"): one run "No, he might choke", another "Yes, give him water right now". At temperature
+  0.6 it also joked ("a matter of minutes, folks") and once suggested tilting the neck of a person
+  who had fallen. Mitigations in the code: fixed lines for life-threatening signs (`redFlags` in
+  cards.json: not breathing, unresponsive, heavy bleeding) spoken at once without the model;
+  sentence-level check that drops any claim that help is coming / an arrival time the record does
+  not support; temperature 0.2; instruction reminder every turn.
+- Not finished: a prompt-format benchmark for the 3n model was interrupted when the phone dropped
+  off USB; photos were never tested on the device (unit tests only).

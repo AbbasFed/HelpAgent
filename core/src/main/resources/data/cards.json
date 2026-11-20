@@ -1,5 +1,5 @@
 {
-  "notice": "PLACEHOLDER – to be reviewed. These cards are demo coordination prompts, NOT medical advice. Replace with reviewed content before any real use.",
+  "notice": "PLACEHOLDER – to be reviewed. These cards are demo coordination prompts, NOT medical advice. Replace with reviewed content before any real use. Red-flag lines are standard basic first aid wording, also NOT medically reviewed.",
   "cards": [
     {
       "id": "scene_safety",
@@ -68,6 +68,56 @@
       "id": "retry_30s",
       "label": "30-second retry",
       "durationS": 30
+    }
+  ],
+  "redFlags": [
+    {
+      "id": "not_breathing",
+      "keywords": [
+        "not breathing",
+        "isn't breathing",
+        "isnt breathing",
+        "stopped breathing",
+        "no breathing",
+        "can't breathe",
+        "cant breathe",
+        "no pulse"
+      ],
+      "say": "If he's not breathing, start chest compressions now. Put both hands on the centre of the chest and push hard and fast, about two pushes every second. Don't stop until help takes over."
+    },
+    {
+      "id": "unresponsive",
+      "keywords": [
+        "not responding",
+        "stopped responding",
+        "unresponsive",
+        "not answering",
+        "unconscious",
+        "passed out",
+        "fainted",
+        "won't wake",
+        "wont wake",
+        "not waking",
+        "closed his eyes",
+        "closed her eyes",
+        "not moving"
+      ],
+      "say": "Tap both shoulders and shout their name. Check if they're breathing. If they are breathing, roll them onto their side and keep watching. If they're not breathing, tell me right away."
+    },
+    {
+      "id": "heavy_bleeding",
+      "keywords": [
+        "bleeding a lot",
+        "lot of blood",
+        "bleeding heavily",
+        "heavy bleeding",
+        "won't stop bleeding",
+        "wont stop bleeding",
+        "blood everywhere",
+        "losing blood",
+        "bleeding badly"
+      ],
+      "say": "Press hard on the wound with a clean cloth, and don't let go. If the blood soaks through, put more cloth on top and keep pressing."
     }
   ]
 }

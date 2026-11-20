@@ -73,28 +73,59 @@ class MediaPipeLlmClient(
             .apply { if (vision) setMaxNumImages(1) }.build(),
     )
 
+    /** The running conversation: the model keeps what was said, so each turn only adds the new message. */
+    private class Chat(val id: String, val session: LlmInferenceSession, var tokens: Int)
+    private var chat: Chat? = null
+
+    private fun sessionOptions(freeText: Boolean) = LlmInferenceSession.LlmInferenceSessionOptions.builder()
+        // Measured on the phone: at 0.6 the small model drifts into jokes and guesses; 0.2 keeps it steady.
+        .setTemperature(if (freeText) 0.2f else 0.0f).setTopK(if (freeText) 20 else 1).setRandomSeed(0)
+        .apply { if (vision) setGraphOptions(GraphOptions.builder().setEnableVisionModality(true).build()) }
+        .build()
+
     override suspend fun complete(request: LlmRequest): LlmResponse {
         ensureLoaded()
         return mutex.withLock {
             withContext(Dispatchers.IO) {
                 val eng = engine ?: error("LLM not loaded")
-                val prompt = if (request.system.isBlank()) request.user else request.system + "\n\n" + request.user
-                // MediaPipe aborts the whole process when the prompt does not fit, so check first
-                // and fail with an ordinary exception the caller can handle.
-                val promptTokens = eng.sizeInTokens(prompt)
-                check(promptTokens < maxTokens - REPLY_RESERVE) { "prompt too long: $promptTokens tokens (window $maxTokens)" }
                 val image = request.imagePath?.takeIf { vision }?.let(::loadImage)
-                val options = LlmInferenceSession.LlmInferenceSessionOptions.builder()
-                    // Free conversation reads better with a little variety; tool calls stay deterministic.
-                    .setTemperature(if (request.freeText) 0.6f else 0.0f).setTopK(if (request.freeText) 40 else 1).setRandomSeed(0)
-                    .apply { if (vision) setGraphOptions(GraphOptions.builder().setEnableVisionModality(true).build()) }
-                    .build()
                 val t0 = System.nanoTime()
-                val session = LlmInferenceSession.createFromOptions(eng, options)
-                session.addQueryChunk(prompt)
-                image?.let { session.addImage(BitmapImageBuilder(it).build()) }
-                val text = generateUntilComplete(session, request)
-                LlmResponse(text, (System.nanoTime() - t0) / 1_000_000, prompt.length)
+                val convId = request.conversationId
+                if (convId == null) {
+                    val prompt = if (request.system.isBlank()) request.user else request.system + "\n\n" + request.user
+                    // MediaPipe aborts the whole process when the prompt does not fit, so check first
+                    // and fail with an ordinary exception the caller can handle.
+                    val promptTokens = eng.sizeInTokens(prompt)
+                    check(promptTokens < maxTokens - REPLY_RESERVE) { "prompt too long: $promptTokens tokens (window $maxTokens)" }
+                    val session = LlmInferenceSession.createFromOptions(eng, sessionOptions(request.freeText))
+                    session.addQueryChunk(prompt)
+                    image?.let { session.addImage(BitmapImageBuilder(it).build()) }
+                    val (text, ended) = generateUntilComplete(session, request)
+                    if (ended) runCatching { session.close() }
+                    return@withContext LlmResponse(text, (System.nanoTime() - t0) / 1_000_000, prompt.length)
+                }
+                // Running conversation. Start a fresh one for a new incident or when the window is
+                // nearly full (overflowing it would abort the process).
+                val turnTokens = eng.sizeInTokens(request.user) + (if (image != null) IMAGE_TOKENS else 0) + TURN_OVERHEAD
+                var c = chat
+                if (c == null || c.id != convId || c.tokens + turnTokens > maxTokens - REPLY_RESERVE - 200) {
+                    c?.let { runCatching { it.session.close() } }
+                    c = Chat(convId, LlmInferenceSession.createFromOptions(eng, sessionOptions(true)), 0)
+                    chat = c
+                }
+                val text = if (c.tokens == 0) request.system + "\n\n" + request.user else request.user
+                if (c.tokens == 0) c.tokens += eng.sizeInTokens(request.system)
+                try {
+                    c.session.addQueryChunk(text)
+                    image?.let { c.session.addImage(BitmapImageBuilder(it).build()) }
+                    val (reply, ended) = generateUntilComplete(c.session, request)
+                    c.tokens += turnTokens + eng.sizeInTokens(reply)
+                    if (!ended) chat = null // unusable; leaked rather than closed (see generateUntilComplete)
+                    LlmResponse(reply, (System.nanoTime() - t0) / 1_000_000, text.length)
+                } catch (e: Exception) {
+                    chat = null
+                    throw e
+                }
             }
         }
     }
@@ -104,8 +135,10 @@ class MediaPipeLlmClient(
      * reply is clearly too long (a small model can repeat a sentence until the window is full,
      * which costs minutes on a phone).
      */
-    private fun generateUntilComplete(session: LlmInferenceSession, request: LlmRequest): String {
+    private fun generateUntilComplete(session: LlmInferenceSession, request: LlmRequest): Pair<String, Boolean> {
         val maxChars = if (request.freeText) MAX_CHAT_CHARS else MAX_REPLY_CHARS
+        val startedAt = System.nanoTime()
+        var firstTokenAt = 0L
         val out = StringBuilder()
         val enough = CountDownLatch(1)
         val ended = CountDownLatch(1)
@@ -113,9 +146,10 @@ class MediaPipeLlmClient(
         val future = session.generateResponseAsync { partial, done ->
             synchronized(out) {
                 if (!stopped) {
+                    if (out.isEmpty()) firstTokenAt = System.nanoTime()
                     out.append(partial ?: "")
                     request.onPartial?.invoke(out.toString())
-                    val complete = if (request.freeText) "Bystander:" in out else AgentOutputParser.extractJsonObject(out.toString()) != null
+                    val complete = if (request.freeText) edu.aub.helpagent.core.agent.ConversationalAgent.endOfReply(out.toString()) >= 0 else AgentOutputParser.extractJsonObject(out.toString()) != null
                     if (done || out.length > maxChars || complete) {
                         stopped = true
                         enough.countDown()
@@ -131,8 +165,9 @@ class MediaPipeLlmClient(
         // and only then close; if it never ends, leak the session rather than crash.
         if (ended.count > 0L) runCatching { session.cancelGenerateResponseAsync() }
         val reallyEnded = ended.await(30, TimeUnit.SECONDS) || runCatching { future.get(1, TimeUnit.SECONDS) }.isSuccess
-        if (reallyEnded) { Thread.sleep(50); runCatching { session.close() } } else Log.w("HelpAgent", "LLM session did not end; not closing it")
-        return synchronized(out) { out.toString() }
+        if (reallyEnded) Thread.sleep(50) else Log.w("HelpAgent", "LLM session did not end; not closing it")
+        Log.i("HelpAgent", "LLM reply: first word after ${(firstTokenAt - startedAt) / 1_000_000} ms, done after ${(System.nanoTime() - startedAt) / 1_000_000} ms, ${out.length} chars")
+        return synchronized(out) { out.toString() } to reallyEnded
     }
 
     /** Photos are scaled down: the model looks at a small image anyway, and a full camera frame costs seconds. */
@@ -144,12 +179,14 @@ class MediaPipeLlmClient(
         BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
     }.getOrNull()
 
-    fun close() { runCatching { engine?.close() }; engine = null; loadStats = null }
+    fun close() { chat = null; runCatching { engine?.close() }; engine = null; loadStats = null }
 
     companion object {
         const val REPLY_RESERVE = 160
         const val MAX_REPLY_CHARS = 400
         const val MAX_CHAT_CHARS = 600
+        const val IMAGE_TOKENS = 300
+        const val TURN_OVERHEAD = 16
         const val MAX_REPLY_SECONDS = 60L
     }
 }

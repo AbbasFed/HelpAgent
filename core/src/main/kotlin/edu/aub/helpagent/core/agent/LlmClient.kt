@@ -18,6 +18,11 @@ data class LlmRequest(
     val freeText: Boolean = false,
     /** A photo to look at (file path); only models with vision use it. */
     val imagePath: String? = null,
+    /**
+     * Non-null = one running conversation: a client that can keep context reads [system] once and
+     * then only each new [user] turn, instead of the whole prompt every time.
+     */
+    val conversationId: String? = null,
     /** Called with the reply so far while it is being generated. */
     val onPartial: ((String) -> Unit)? = null,
 )
