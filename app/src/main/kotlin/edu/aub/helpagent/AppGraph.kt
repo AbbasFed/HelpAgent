@@ -74,7 +74,13 @@ class AppGraph private constructor(val context: Context) {
     val dialer = AndroidDialer(context, { settings.allowedNumbers }, { config.policy }, speaker)
     val signal = AndroidSignalMonitor(context)
     val scheduler = AndroidScheduler(context)
-    val helperHub = AndroidHelperHub(context) { coordinator }
+    val helperHub = AndroidHelperHub(context, { coordinator }, { settings.ownNumber.ifBlank { lineNumber() } }, { config.policy })
+
+    /** The SIM's own number when the phone knows it (many SIMs do not store it). */
+    private fun lineNumber(): String = runCatching {
+        @Suppress("DEPRECATION", "MissingPermission")
+        (context.getSystemService(Context.TELEPHONY_SERVICE) as android.telephony.TelephonyManager).line1Number ?: ""
+    }.getOrDefault("")
 
     // Everything below depends on config; it is rebuilt when settings change via rebuild().
     @Volatile var policy = PolicyEngine(config); private set

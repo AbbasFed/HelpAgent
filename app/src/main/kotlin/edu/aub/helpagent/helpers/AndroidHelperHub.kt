@@ -32,9 +32,22 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * Needs no INTERNET permission: the listening socket is on a local interface only.
  */
-class AndroidHelperHub(private val context: Context, private val coordinator: () -> IncidentCoordinator) : HelperHub {
+class AndroidHelperHub(
+    private val context: Context,
+    private val coordinator: () -> IncidentCoordinator,
+    /** This phone's own number, for the "text JOIN to me" code. */
+    private val ownNumber: () -> String = { "" },
+    policy: () -> edu.aub.helpagent.core.data.Policy = { edu.aub.helpagent.core.data.Policy() },
+) : HelperHub {
 
-    data class SessionUi(val ssid: String, val passphrase: String, val url: String, val wifiQr: Bitmap, val urlQr: Bitmap, val wanted: Int)
+    /** Either channel may be missing: [smsQr] when texting is not possible, the Wi-Fi fields until the hotspot is started. */
+    data class SessionUi(
+        val wanted: Int, val smsQr: Bitmap? = null, val smsNumber: String = "", val smsProblem: String? = null,
+        val ssid: String = "", val passphrase: String = "", val url: String = "", val wifiQr: Bitmap? = null, val urlQr: Bitmap? = null,
+    )
+
+    /** Text messages: any distance, no app, no Wi-Fi; needs mobile signal. The preferred channel. */
+    val sms = SmsHelperChannel(context, policy) { coordinator().submit(it) }
 
     private val _session = MutableStateFlow<SessionUi?>(null)
     val session: StateFlow<SessionUi?> = _session
@@ -48,9 +61,34 @@ class AndroidHelperHub(private val context: Context, private val coordinator: ()
     private var wanted = 0
     private val heartbeatHandler = Handler(Looper.getMainLooper())
 
-    override fun isRunning() = server != null
+    override fun isRunning() = server != null || _session.value != null
 
+    /**
+     * Opens a helper session. Text messages are used when this phone can send and receive them
+     * and knows its own number; the Wi-Fi hotspot is the fallback (started here when texting is
+     * not possible, or later from the screen when there is no signal).
+     */
     override fun start(): HelperSessionStart? {
+        _session.value?.let { return HelperSessionStart(it.ssid.ifEmpty { "sms" }, it.passphrase, it.url.ifEmpty { "sms:" + it.smsNumber }) }
+        val number = ownNumber().trim()
+        val problem = when {
+            !sms.canSend() || !sms.canReceive() -> "Allow the app to send and read text messages to use this."
+            number.filter { it.isDigit() }.length < 7 -> "Enter this phone's number in Settings to use this."
+            else -> null
+        }
+        // Listen even when the code cannot be shown: someone can still be told to text JOIN to this phone.
+        sms.start()
+        if (problem == null) {
+            _session.value = SessionUi(wanted, smsQr = qr(edu.aub.helpagent.core.helpers.SmsHelperProtocol.joinQr(number)), smsNumber = number)
+            _status.value = "waiting for texts"
+            return HelperSessionStart("sms", "", "sms:$number")
+        }
+        _session.value = SessionUi(wanted, smsProblem = problem)
+        return startWifi() ?: HelperSessionStart("sms", "", "sms:")
+    }
+
+    /** The hotspot + web page channel: works with no signal, but only within Wi-Fi range. */
+    fun startWifi(): HelperSessionStart? {
         if (server != null) _session.value?.let { return HelperSessionStart(it.ssid, it.passphrase, it.url) }
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             _status.value = "location permission required for hotspot"; return null
@@ -102,17 +140,19 @@ class AndroidHelperHub(private val context: Context, private val coordinator: ()
 
     private fun publish(ssid: String, pass: String, url: String) {
         val wifiQr = qr(if (pass.isEmpty()) url else "WIFI:T:WPA;S:$ssid;P:$pass;;")
-        _session.value = SessionUi(ssid, pass, url, wifiQr, qr(url), wanted)
+        _session.value = (_session.value ?: SessionUi(wanted)).copy(ssid = ssid, passphrase = pass, url = url, wifiQr = wifiQr, urlQr = qr(url))
     }
 
     override fun stop() {
         heartbeatHandler.removeCallbacksAndMessages(null)
         runCatching { server?.stop() }; server = null
         runCatching { reservation?.close() }; reservation = null
+        sms.stop()
         _session.value = null; _status.value = "stopped"
     }
 
     override fun pushAssignment(helperId: String, taskId: String?, taskTitle: String?) {
+        if (edu.aub.helpagent.core.helpers.SmsHelperProtocol.isSmsHelper(helperId)) { sms.pushAssignment(helperId, taskId, taskTitle); return }
         assignments[helperId] = taskId to taskTitle
         server?.push(helperId, JSONObject().put("type", "assignment").put("taskId", taskId).put("title", taskTitle ?: "No task yet").toString())
     }

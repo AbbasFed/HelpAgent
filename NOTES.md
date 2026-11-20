@@ -138,3 +138,21 @@ what to check on a phone.
 - Photos verified on the device with a synthetic test picture (model described it; ~10 s to first
   word). The camera capture path itself (button -> camera app -> file) was not exercised from adb.
 - Advice is plausible but generic and still unreviewed; it must stay labelled as suggestions.
+
+## Helpers by text message (replaces the hotspot as the main channel)
+- Why: a helper's useful jobs take them out of Wi-Fi range of the phone. The project rule is "no
+  internet", not "no mobile network" (calls already need it), so SMS fits.
+- How (`SmsHelperProtocol` in core, `SmsHelperChannel` in app): one QR code (`SMSTO:<own number>:JOIN`)
+  opens a ready-written text; the phone answers with a welcome and one task; the helper replies
+  1 = accept, 2 = done, 3 = can't, 0 = leave. Same events and tasks as the web page.
+- Safety: incoming texts are read only while a helper session is open; only JOIN and replies from
+  numbers that joined are acted on; texts are sent only to numbers that joined, never to short
+  codes or emergency numbers. New permissions: SEND_SMS, RECEIVE_SMS, READ_PHONE_NUMBERS.
+- No presence over SMS: a helper who walks away is not detected (web-page helpers still time out
+  after 60 s). They leave by replying 0.
+- The SIM in the test phone does not report its own number, so it must be entered in Settings;
+  until then the screen says so and falls back to the hotspot.
+- Verified on the A34: three real texts sent to the test phone (welcome, task, thanks) and the
+  join/accept/done flow with replayed incoming texts; a reply from a number that had not joined
+  was ignored. NOT verified: receiving a real incoming text, and scanning the join code with
+  another phone. The hotspot fallback did start on this phone (SSID and both codes shown).

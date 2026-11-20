@@ -66,14 +66,14 @@ fun HelperScreen(vm: MainViewModel, onBack: () -> Unit) {
                     Text("How it works", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     VSpace(4)
                     Text(
-                        "This phone opens its own Wi-Fi (no internet needed) and shows two codes. People nearby scan them with their camera, " +
-                            "enter their name, and get one simple task each — for example “wait at the street to guide the ambulance”. " +
-                            "They never see the patient's details.",
+                        "People nearby scan one code with their camera. It opens a ready-written text message to this phone; they just press send. " +
+                            "I then text each of them one simple task, for example “wait at the street to guide the ambulance”, and they answer with one digit. " +
+                            "No app, no Wi-Fi, and it works at any distance. They never see the patient's details.",
                         fontSize = 15.sp, lineHeight = 22.sp,
                     )
                 }
                 VSpace(12)
-                BigButton("I need people — show the codes", Palette.Teal, subtitle = "Asks for ${vm.graph.config.policy.defaultHelpersWanted} helpers; you can ask for more later") {
+                BigButton("I need people — show the code", Palette.Teal, subtitle = "Asks for ${vm.graph.config.policy.defaultHelpersWanted} helpers; you can ask for more later") {
                     scope.launch {
                         vm.graph.executor.run(ToolCall(ToolNames.CREATE_HELPER_SESSION, buildJsonObject { put("n", JsonPrimitive(vm.graph.config.policy.defaultHelpersWanted)) }))
                     }
@@ -83,17 +83,30 @@ fun HelperScreen(vm: MainViewModel, onBack: () -> Unit) {
                 Text("I need ${s.wanted} people to scan this", fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
                 VSpace(10)
                 Panel(Palette.GreyBg) {
-                    Text("Step 1 — join the Wi-Fi", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("Network: ${s.ssid}" + (if (s.passphrase.isNotEmpty()) "   Password: ${s.passphrase}" else ""), fontSize = 14.sp, color = Palette.Muted)
-                    VSpace(6)
-                    Image(s.wifiQr.asImageBitmap(), "Wi-Fi QR code", Modifier.size(230.dp).align(Alignment.CenterHorizontally))
+                    Text("By text message", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    val smsQr = s.smsQr
+                    if (smsQr != null) {
+                        Text("Scan, then press send. Or text JOIN to ${s.smsNumber}.", fontSize = 14.sp, color = Palette.Muted)
+                        VSpace(6)
+                        Image(smsQr.asImageBitmap(), "Text message QR code", Modifier.size(240.dp).align(Alignment.CenterHorizontally))
+                    } else {
+                        Text(s.smsProblem ?: "Not available.", fontSize = 14.sp, color = Palette.Amber, lineHeight = 20.sp)
+                    }
                 }
                 VSpace(10)
                 Panel(Palette.GreyBg) {
-                    Text("Step 2 — open the page", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(s.url, fontSize = 14.sp, color = Palette.Muted)
-                    VSpace(6)
-                    Image(s.urlQr.asImageBitmap(), "Page QR code", Modifier.size(230.dp).align(Alignment.CenterHorizontally))
+                    Text("No phone signal? Use Wi-Fi instead", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    val wifiQr = s.wifiQr; val urlQr = s.urlQr
+                    if (wifiQr == null || urlQr == null) {
+                        Text("Works without signal, but helpers must stay within Wi-Fi range of this phone.", fontSize = 14.sp, color = Palette.Muted, lineHeight = 20.sp)
+                        VSpace(6)
+                        BigOutlinedButton("Open the Wi-Fi codes", Palette.Grey) { scope.launch(kotlinx.coroutines.Dispatchers.Default) { hub.startWifi() } }
+                    } else {
+                        Text("Step 1 — join the Wi-Fi  ${s.ssid}" + (if (s.passphrase.isNotEmpty()) "  ·  ${s.passphrase}" else ""), fontSize = 14.sp, color = Palette.Muted)
+                        Image(wifiQr.asImageBitmap(), "Wi-Fi QR code", Modifier.size(200.dp).align(Alignment.CenterHorizontally))
+                        Text("Step 2 — open the page  ${s.url}", fontSize = 14.sp, color = Palette.Muted)
+                        Image(urlQr.asImageBitmap(), "Page QR code", Modifier.size(200.dp).align(Alignment.CenterHorizontally))
+                    }
                 }
                 VSpace(10)
                 RowSpaced {

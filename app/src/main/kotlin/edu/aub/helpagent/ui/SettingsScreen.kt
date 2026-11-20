@@ -82,6 +82,18 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
                 Text("Directory contacts map to these phones: dispatch → 1, ambulance → 3 / 1, hospital → 2 / 3.", fontSize = 12.sp, color = Palette.Muted)
             }
 
+            SectionLabel("This phone's number")
+            Panel(Palette.GreyBg) {
+                var own by remember { mutableStateOf(settings.ownNumber) }
+                OutlinedTextField(
+                    own, { own = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Your number, with country code") },
+                    placeholder = { Text("+961 70 123 456") }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Phone),
+                )
+                LaunchedEffect(own) { delay(700); if (own.trim() != settings.ownNumber) vm.setOwnNumber(own) }
+                VSpace(6)
+                Text("Helpers scan a code that texts JOIN to this number, so they can help from any distance without an app or Wi-Fi.", fontSize = 13.sp, color = Palette.Muted, lineHeight = 18.sp)
+            }
+
             SectionLabel("Assistant mode")
             Panel(Palette.GreyBg) {
                 val modelFound = File(settings.modelPath).exists()

@@ -65,6 +65,7 @@ object Chat {
             // The photo description is already shown as the assistant's reply right below it.
             "observation" -> if (t.startsWith("photo, as described")) null else ChatItem.Note(Icons.Default.EditNote, "Recorded — $t", e.timestamp)
             "helpers" -> ChatItem.Note(Icons.Default.Groups, pretty(t), e.timestamp)
+            "task" -> ChatItem.Note(Icons.Default.CheckCircle, "Task — " + t.replace("IN_PROGRESS", "accepted").replace("DONE", "done").replace("BLOCKED", "could not do it").replace("PENDING", "waiting").replace("->", "is now"), e.timestamp)
             else -> null
         }
     }

@@ -99,6 +99,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return s.allowedNumbers.any { n -> n !in d.values }
     }
 
+    fun setOwnNumber(number: String) = graph.settingsRepo.update { it.copy(ownNumber = number.trim()) }
+
     fun setChatModelPath(path: String) {
         graph.settingsRepo.update { it.copy(chatModelPath = path.trim()) }
         graph.rebuild()
