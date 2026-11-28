@@ -112,9 +112,10 @@ class PolicyEngine(private val config: AppConfig) {
     data class OutcomeEffect(val state: IncidentState, val scheduleRetry: Boolean, val cancelRetries: Boolean)
 
     fun applyOutcome(state: IncidentState, attemptId: String, result: AttemptResult, etaMin: Int?, now: Long): OutcomeEffect {
-        val attempt = state.contactAttempts.firstOrNull { it.id == attemptId } ?: return OutcomeEffect(state, false, false)
+        // Only a call that is still open can receive a result.
+        val attempt = state.contactAttempts.firstOrNull { it.id == attemptId && it.isActive } ?: return OutcomeEffect(state, false, false)
         val updatedAttempts = state.contactAttempts.map {
-            if (it.id == attemptId) it.copy(result = result, etaMin = etaMin, endedAt = now) else it
+            if (it.id == attemptId && it.isActive) it.copy(result = result, etaMin = etaMin, endedAt = now) else it
         }
         var s = state.copy(contactAttempts = updatedAttempts)
         return when (result) {

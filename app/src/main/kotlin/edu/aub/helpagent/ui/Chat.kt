@@ -45,6 +45,8 @@ object Chat {
             "event" -> when {
                 t.startsWith("user said: ") -> ChatItem.User(t.removePrefix("user said: ").trim('"'), e.timestamp)
                 t.startsWith("user pressed ") -> ChatItem.UserAction(buttonLabels[t.removePrefix("user pressed ")] ?: t.removePrefix("user pressed "), e.timestamp)
+                t.startsWith("user chose topic ") -> ChatItem.UserAction("First aid: " + (config.cards.topic(t.removePrefix("user chose topic "))?.title ?: "topic"), e.timestamp)
+                t == "user sent a photo" -> null
                 t.startsWith("call outcome for ") -> {
                     val result = t.substringAfter(": ").substringBefore(",")
                     val eta = t.substringAfter(", eta ", "").takeIf { it.isNotBlank() }
@@ -63,7 +65,7 @@ object Chat {
             "timer" -> ChatItem.Note(Icons.Default.Timer, pretty(t), e.timestamp)
             "phase" -> ChatItem.Note(Icons.Default.Flag, pretty(t), e.timestamp)
             // The photo description is already shown as the assistant's reply right below it.
-            "observation" -> if (t.startsWith("photo, as described")) null else ChatItem.Note(Icons.Default.EditNote, "Recorded — $t", e.timestamp)
+            "observation" -> if (t.startsWith("photo, ") || t.startsWith("what happened:")) null else ChatItem.Note(Icons.Default.EditNote, "Recorded — $t", e.timestamp)
             "helpers" -> ChatItem.Note(Icons.Default.Groups, pretty(t), e.timestamp)
             "task" -> ChatItem.Note(Icons.Default.CheckCircle, "Task — " + t.replace("IN_PROGRESS", "accepted").replace("DONE", "done").replace("BLOCKED", "could not do it").replace("PENDING", "waiting").replace("->", "is now"), e.timestamp)
             else -> null

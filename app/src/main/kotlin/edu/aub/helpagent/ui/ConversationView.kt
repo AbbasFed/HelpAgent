@@ -79,7 +79,12 @@ fun Conversation(vm: MainViewModel, state: IncidentState) {
                 is ChatItem.Assistant -> AssistantBubble(item.text, fmt.format(item.ts))
                 is ChatItem.User -> UserBubble(item.text, fmt.format(item.ts))
                 is ChatItem.UserAction -> UserBubble(item.label, fmt.format(item.ts), tapped = true)
-                is ChatItem.Step -> StepBubble(item, fmt.format(item.ts))
+                is ChatItem.Step -> {
+                    // Only the step that is current can be confirmed, and only by the user.
+                    val task = state.activeTask
+                    val open = item === items.lastOrNull { it is ChatItem.Step } && item.card.id == state.activeCardId && task != null && task.status != edu.aub.helpagent.core.model.TaskStatus.DONE
+                    StepBubble(item, fmt.format(item.ts), if (open) ({ vm.button(edu.aub.helpagent.core.events.ButtonKind.DONE) }) else null)
+                }
                 is ChatItem.Note -> NoteRow(item, fmt.format(item.ts))
                 is ChatItem.Photo -> PhotoBubble(item.path, fmt.format(item.ts))
             }
@@ -157,17 +162,17 @@ private fun PhotoBubble(path: String, time: String) {
 }
 
 @Composable
-private fun StepBubble(item: ChatItem.Step, time: String) {
+private fun StepBubble(item: ChatItem.Step, time: String, onDone: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Avatar(); Spacer(Modifier.width(8.dp))
         Column {
             Surface(color = Palette.AmberBg, shape = RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp), modifier = Modifier.widthIn(max = 310.dp)) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                    Text("WHAT TO DO NOW", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Palette.Amber, letterSpacing = 1.sp)
+                    Text("NEXT STEP", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Palette.Amber, letterSpacing = 1.sp)
                     Text(item.card.title, fontSize = 19.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp)
                     VSpace(4)
                     Text(item.card.spoken, fontSize = 16.sp, lineHeight = 23.sp)
-                    if (item.card.isPlaceholder) Text("Draft guidance — not medically reviewed", fontSize = 11.sp, color = Palette.Muted, modifier = Modifier.padding(top = 6.dp))
+                    if (onDone != null) { VSpace(8); SmallButton("I've done this", Palette.Green, filled = true) { onDone() } }
                 }
             }
             Text(time, fontSize = 11.sp, color = Palette.Muted, modifier = Modifier.padding(start = 6.dp, top = 2.dp))

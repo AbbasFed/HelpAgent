@@ -109,8 +109,18 @@ class IncidentCoordinator(
         return when (event) {
             is Event.Start -> {
                 store.update { it.copy(goal = event.goal) }
-                speak("Okay, I'm with you. Let's get help.")
-                policy.cardFor("incident_start")?.let { runTool(ToolNames.SHOW_CARD, "card_id" to it) }
+                if (ctx.config.settings.explainFirst) {
+                    // Ask first; look for a GPS fix quietly meanwhile. Nobody is called until the user
+                    // has said what happened, or presses Call help (which always calls at once).
+                    val q = "I'm here with you. Tell me what happened."
+                    store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.DESCRIBE, q)).withJournal(now, "ask", q) }
+                    ctx.speaker.speak(q); interactions++
+                    runTool(ToolNames.GET_LOCATION)
+                } else {
+                    store.update { it.copy(described = true) }
+                    speak("Okay, I'm with you. Let's get help.")
+                    policy.cardFor("incident_start")?.let { runTool(ToolNames.SHOW_CARD, "card_id" to it) }
+                }
                 // A new incident starts with "signal available"; check the real state once so an
                 // incident begun without signal is PENDING_NO_SIGNAL from the first second.
                 if (store.current.signalAvailable && !ctx.signal.cellularAvailable()) handleSignal(false, now)
@@ -143,6 +153,8 @@ class IncidentCoordinator(
 
             is Event.UserPhoto -> { store.journal("photo", event.path); event }
 
+            is Event.TopicChosen -> event
+
             is Event.HelperJoined -> {
                 store.update { s ->
                     val existing = s.helpers.firstOrNull { it.id == event.helperId }
@@ -156,7 +168,7 @@ class IncidentCoordinator(
             is Event.HelperUpdate -> {
                 store.update { s ->
                     var n = s.copy(helpers = s.helpers.map { if (it.id == event.helperId) it.copy(lastHeartbeat = now, status = HelperStatus.ACTIVE) else it })
-                    if (event.taskId != null && n.tasks.any { it.id == event.taskId }) {
+                    if (event.taskId != null && n.tasks.any { it.id == event.taskId && it.assignee == event.helperId }) {
                         // Helper confirmation is a legitimate completion source (invariant: user/helper only).
                         n = n.setTask(event.taskId, event.status, null, now, "helper:${event.helperId}")
                     }
@@ -211,7 +223,11 @@ class IncidentCoordinator(
                 ctx.speaker.speak(q)
                 null
             }
-            ButtonKind.CALL_HELP -> { callHelpNow(now); null }
+            ButtonKind.CALL_HELP -> {
+                // Pressing Call help is a decision to call: it never waits for a description.
+                store.update { it.copy(described = true, pendingQuestion = it.pendingQuestion?.takeIf { q -> q.kind != QuestionKind.DESCRIBE }) }
+                callHelpNow(now); null
+            }
             ButtonKind.PREPARE_HANDOVER -> {
                 runTool(ToolNames.BUILD_HANDOVER)
                 runTool(ToolNames.SPEAK_HANDOVER)
@@ -250,7 +266,12 @@ class IncidentCoordinator(
         if (attemptId != null && r.ok) runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to attemptId)
     }
 
-    private fun applyOutcome(attemptId: String, result: AttemptResult, etaMin: Int?, now: Long, lead: String = "") {
+    private fun applyOutcome(attemptId: String, result: AttemptResult, etaRaw: Int?, now: Long, lead: String = "") {
+        // A result can only be given once, to a call that is still open. Late, repeated or unknown
+        // events must never change what is already recorded (e.g. undo a confirmation).
+        val open = store.current.contactAttempts.any { it.id == attemptId && it.isActive }
+        if (!open) { store.journal("outcome", "ignored a result for a call that is not open ($attemptId)"); return }
+        val etaMin = etaRaw?.takeIf { result == AttemptResult.ACCEPTED && it in 1..600 }
         val effect = policy.applyOutcome(store.current, attemptId, result, etaMin, now)
         var s = effect.state.copy(pendingQuestion = if (effect.state.pendingQuestion?.kind == QuestionKind.CALL_OUTCOME) null else effect.state.pendingQuestion)
         if (effect.cancelRetries) { ctx.scheduler.cancelRetry(); s = s.copy(retry = null) }
@@ -384,17 +405,40 @@ class IncidentCoordinator(
      */
     private suspend fun interpretSpeech(event: Event.UserSpeech, now: Long): Event? {
         val s = store.current
-        val text = event.text.trim()
+        val text = event.text.trim().take(MAX_SPEECH_CHARS)
+        // Nothing was said (an empty recognition result, stray punctuation): not an event at all.
+        if (text.none { it.isLetterOrDigit() }) return null
+        // What is handed on is the cleaned sentence, so nothing downstream stores an oversized one.
+        val said = Event.UserSpeech(text)
         val lower = text.lowercase()
         val q = s.pendingQuestion
+        // The first thing the user says about the incident is kept as the initial report.
+        if (!s.described && (q == null || q.kind == QuestionKind.DESCRIBE)) {
+            store.update {
+                it.copy(
+                    described = true,
+                    pendingQuestion = it.pendingQuestion?.takeIf { p -> p.kind != QuestionKind.DESCRIBE },
+                    observations = it.observations + Observation(ctx.ids.next("obs"), text, "report", text, ObservationSource.USER, confirmed = false, timestamp = now),
+                ).withJournal(now, "observation", "what happened: $text")
+            }
+            return said
+        }
         if (q?.kind == QuestionKind.CALL_OUTCOME) {
             val attempt = s.activeCall
-            val outcome = parseOutcome(lower)
+            // After a call the phone knows was answered, the question is yes/no: "did they confirm?".
+            val yesNo = if (attempt?.answered == true) lower.trim(' ', '.', '!').let { w ->
+                when (w) { "yes", "yeah", "yep", "they did", "yes they did" -> AttemptResult.ACCEPTED; "no", "nope", "they didn't", "no they didn't" -> AttemptResult.REACHED_NOT_CONFIRMED; else -> null }
+            } else null
+            val outcome = yesNo ?: SpeechParsers.outcome(lower)
             if (attempt != null && outcome != null) {
-                val eta = parseEtaMinutes(lower)
+                val eta = if (outcome == AttemptResult.ACCEPTED) SpeechParsers.etaMinutes(lower) else null
                 applyOutcome(attempt.id, outcome, eta, now)
                 return Event.CallOutcome(attempt.id, outcome, eta)
             }
+            // Not a call result, but it may be something that matters more: a first-aid sign or a
+            // question. Hand it on instead of answering "I didn't get that"; the question stays open.
+            if (edu.aub.helpagent.core.guidance.GuidanceMatcher.match(text, ctx.config.cards.guidance).isNotEmpty() ||
+                edu.aub.helpagent.core.agent.StatusAnswers.isQuestion(text)) return said
             // Could not map: re-ask once with the four options, stay deterministic.
             ctx.speaker.speak("Sorry, I didn't get that. Did nobody answer, did they accept, or did they answer without confirming?")
             store.journal("ask", "re-asked call outcome")
@@ -453,28 +497,10 @@ class IncidentCoordinator(
                 return null
             }
         }
-        return event
+        return said
     }
 
     /** "10 minutes", "ten min", "about fifteen minutes" -> minutes; null when nothing was said. */
-    private fun parseEtaMinutes(lower: String): Int? {
-        val words = mapOf(
-            "one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6, "seven" to 7, "eight" to 8, "nine" to 9, "ten" to 10,
-            "eleven" to 11, "twelve" to 12, "thirteen" to 13, "fourteen" to 14, "fifteen" to 15, "twenty" to 20, "thirty" to 30, "forty" to 40, "fifty" to 50, "sixty" to 60,
-        )
-        val m = Regex("(\\d{1,3}|${words.keys.joinToString("|")})\\s*(min|minute)").find(lower) ?: return null
-        val token = m.groupValues[1]
-        return token.toIntOrNull() ?: words[token]
-    }
-
-    private fun parseOutcome(lower: String): AttemptResult? = when {
-        Regex("no answer|no one answered|nobody answered|didn'?t answer|did not answer|voicemail|busy|no response").containsMatchIn(lower) -> AttemptResult.NO_ANSWER
-        Regex("accept|they are coming|they're coming|on the way|on their way|confirmed|sending|dispatched|yes they").containsMatchIn(lower) -> AttemptResult.ACCEPTED
-        Regex("not confirmed|reached but|not sure if they|couldn'?t confirm|could not confirm|no commitment|said they would check|call back").containsMatchIn(lower) -> AttemptResult.REACHED_NOT_CONFIRMED
-        Regex("not sure|unsure|don'?t know|do not know|unclear|maybe").containsMatchIn(lower) -> AttemptResult.UNSURE
-        else -> null
-    }
-
     private fun speak(text: String) {
         ctx.speaker.speak(text)
         store.update { it.copy(lastSpoken = text).withJournal(ctx.clock.now(), "say", text) }
@@ -485,3 +511,6 @@ class IncidentCoordinator(
         ToolCall(name, buildJsonObject { args.forEach { (k, v) -> put(k, JsonPrimitive(v)) } })
     )
 }
+
+/** Longer than anyone says in one breath; protects the record and the model prompt. */
+private const val MAX_SPEECH_CHARS = 500

@@ -1,12 +1,10 @@
 package edu.aub.helpagent
 
 import android.content.Context
-import edu.aub.helpagent.core.agent.ConversationalAgent
-import edu.aub.helpagent.core.agent.OnDeviceAgent
+import edu.aub.helpagent.core.agent.GuidedAgent
 import edu.aub.helpagent.core.agent.JsonlStepLogger
 import edu.aub.helpagent.core.agent.MemoryStepLogger
 import edu.aub.helpagent.core.agent.PromptBuilder
-import edu.aub.helpagent.core.baseline.RuleBasedController
 import edu.aub.helpagent.core.coordinator.Controller
 import edu.aub.helpagent.core.coordinator.IncidentCoordinator
 import edu.aub.helpagent.core.data.AgentMode
@@ -119,19 +117,22 @@ class AppGraph private constructor(val context: Context) {
         edu.aub.helpagent.platform.CallWatcher(context, store, scope) { coordinator.submit(it) }.start()
     }
 
+    /**
+     * Both modes run the guided agent (fixed guidance, explain first). In AI mode a model is
+     * attached so it can suggest a topic for sentences the word matcher does not know and
+     * describe photos; nothing it produces is acted on without the user confirming.
+     */
     private fun buildController(): Controller = when (settings.agentMode) {
-        AgentMode.BASELINE -> { conversational = false; RuleBasedController(ctx, executor) }
+        AgentMode.BASELINE -> { conversational = false; GuidedAgent(null, executor, ctx, stepLogger) }
         AgentMode.LLM -> {
-            // The larger text + photo model gives a free conversation; without it the small model only interprets speech.
-            val chat = File(settings.chatModelPath).exists()
-            val path = if (chat) settings.chatModelPath else settings.modelPath
+            val vision = File(settings.chatModelPath).exists()
+            val path = if (vision) settings.chatModelPath else settings.modelPath
             val client = llm?.takeIf { it.id.endsWith(File(path).name) }
-                ?: MediaPipeLlmClient(context, path, maxTokens = if (chat) 2048 else 1024, vision = chat).also { llm?.close(); llm = it }
-            // Load in the background now, so the first sentence the user says is not delayed by it.
+                ?: MediaPipeLlmClient(context, path, maxTokens = 1024, vision = vision).also { llm?.close(); llm = it }
+            // Load in the background now, so the first use is not delayed by it.
             if (client.modelExists) scope.launch { runCatching { client.ensureLoaded() } }
-            conversational = chat
-            if (chat) ConversationalAgent(client, executor, ctx, stepLogger, onDraft = { _draft.value = it })
-            else OnDeviceAgent(client, prompts, executor, ctx, stepLogger)
+            conversational = vision && client.modelExists
+            GuidedAgent(client.takeIf { it.modelExists }, executor, ctx, stepLogger, vision = vision)
         }
     }
 

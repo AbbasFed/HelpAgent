@@ -14,6 +14,16 @@ import edu.aub.helpagent.core.model.LocationStatus
  */
 object StatusAnswers {
 
+    private val QUESTION_PHRASES = listOf(
+        "how long", "how much time", "when will", "when is", "when are", "eta", "arrive", "arriving", "is help coming", "are they coming", "is anyone coming",
+        "who did you call", "who have you called", "did anyone answer", "did they answer", "did someone answer", "anyone answer", "did you call", "have you called",
+        "where am i", "where are we", "what is my location", "do you know where",
+        "what should i do", "what do i do", "what now", "what next", "what can i do", "what's happening", "what is happening",
+    )
+
+    /** True when the sentence asks about the incident itself (help, calls, place, next step). */
+    fun isQuestion(text: String): Boolean = text.lowercase().replace('’', '\'').let { t -> QUESTION_PHRASES.any { it in t } }
+
     fun answer(question: String, s: IncidentState, config: AppConfig, now: Long): String {
         val q = question.lowercase()
         fun has(vararg words: String) = words.any { it in q }

@@ -57,12 +57,14 @@ data class Card(
 }
 
 @Serializable
-data class RedFlag(val id: String, val keywords: List<String>, val say: String)
-
-@Serializable
-data class Cards(val notice: String = "", val cards: List<Card>, val timers: List<TimerSpec>, val redFlags: List<RedFlag> = emptyList()) {
-    /** The fixed line for a life-threatening sign mentioned in [text], if any. First match wins; order = priority. */
-    fun redFlagFor(text: String): RedFlag? = text.lowercase().replace('’', '\'').let { t -> redFlags.firstOrNull { f -> f.keywords.any { it in t } } }
+data class Cards(
+    val notice: String = "",
+    val cards: List<Card>,
+    val timers: List<TimerSpec>,
+    /** Fixed first-aid guidance, in priority order. The only first-aid wording the app says. */
+    val guidance: List<edu.aub.helpagent.core.guidance.GuidanceTopic> = emptyList(),
+) {
+    fun topic(id: String) = guidance.firstOrNull { it.id == id }
     fun card(id: String): Card? = cards.firstOrNull { it.id == id }
     fun timer(id: String): TimerSpec? = timers.firstOrNull { it.id == id }
 }
@@ -102,6 +104,8 @@ data class Settings(
     val ownNumber: String = "",
     /** Larger text + photo model for free conversation (Gemma 3n class). Used when the file exists. */
     val chatModelPath: String = "/data/local/tmp/llm/gemma-3n-E2B-it-int4.task",
+    /** Ask what happened before calling anyone. The Call help button always calls at once. */
+    val explainFirst: Boolean = true,
     /** Name of the speech voice chosen by the user; empty = best offline voice on the phone. */
     val voice: String = "",
 ) {

@@ -23,6 +23,11 @@ sealed class Event {
         override fun describe() = "user sent a photo"
     }
 
+    /** The user picked a first-aid topic from the list. */
+    @Serializable data class TopicChosen(val topicId: String) : Event() {
+        override fun describe() = "user chose topic $topicId"
+    }
+
     @Serializable data class Button(val kind: ButtonKind) : Event() {
         override fun describe() = "user pressed ${kind.name}"
     }

@@ -149,7 +149,7 @@ class MediaPipeLlmClient(
                     if (out.isEmpty()) firstTokenAt = System.nanoTime()
                     out.append(partial ?: "")
                     request.onPartial?.invoke(out.toString())
-                    val complete = if (request.freeText) edu.aub.helpagent.core.agent.ConversationalAgent.endOfReply(out.toString()) >= 0 else AgentOutputParser.extractJsonObject(out.toString()) != null
+                    val complete = if (request.freeText) false else AgentOutputParser.extractJsonObject(out.toString()) != null
                     if (done || out.length > maxChars || complete) {
                         stopped = true
                         enough.countDown()

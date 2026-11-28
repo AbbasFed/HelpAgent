@@ -1,5 +1,5 @@
 {
-  "notice": "PLACEHOLDER – to be reviewed. These cards are demo coordination prompts, NOT medical advice. Replace with reviewed content before any real use. Red-flag lines are standard basic first aid wording, also NOT medically reviewed.",
+  "notice": "PLACEHOLDER – to be reviewed. These cards and guidance topics are demo content written from standard basic first-aid wording. They have NOT been reviewed by a medical professional. Replace with reviewed content before any real use.",
   "cards": [
     {
       "id": "scene_safety",
@@ -70,54 +70,330 @@
       "durationS": 30
     }
   ],
-  "redFlags": [
+  "guidance": [
     {
       "id": "not_breathing",
+      "title": "Not breathing",
+      "urgent": true,
       "keywords": [
         "not breathing",
         "isn't breathing",
         "isnt breathing",
         "stopped breathing",
         "no breathing",
+        "no breath",
         "can't breathe",
         "cant breathe",
-        "no pulse"
+        "cannot breathe",
+        "doesn't breathe",
+        "doesnt breathe",
+        "not breathe",
+        "no pulse",
+        "no heartbeat"
       ],
-      "say": "If he's not breathing, start chest compressions now. Put both hands on the centre of the chest and push hard and fast, about two pushes every second. Don't stop until help takes over."
+      "say": "If they are not breathing, start chest compressions now. Put both hands on the centre of the chest and push hard and fast, about two pushes every second. Don't stop until help takes over or they start breathing."
+    },
+    {
+      "id": "choking",
+      "title": "Choking",
+      "urgent": true,
+      "keywords": [
+        "choking",
+        "choked",
+        "chokes",
+        "choke",
+        "stuck in his throat",
+        "stuck in her throat",
+        "stuck in their throat",
+        "stuck in the throat",
+        "can't swallow",
+        "cant swallow"
+      ],
+      "say": "If they can cough, tell them to keep coughing. If they can't cough or speak, give up to five firm blows between the shoulder blades, then up to five quick thrusts just above the belly button. Keep alternating until it comes out. This is for adults and children over one year."
     },
     {
       "id": "unresponsive",
+      "title": "Not responding",
+      "urgent": true,
       "keywords": [
         "not responding",
         "stopped responding",
+        "isn't responding",
+        "isnt responding",
+        "doesn't respond",
+        "doesnt respond",
         "unresponsive",
         "not answering",
+        "isn't answering",
+        "doesn't answer",
+        "doesnt answer",
         "unconscious",
         "passed out",
+        "blacked out",
         "fainted",
+        "collapsed",
         "won't wake",
         "wont wake",
         "not waking",
+        "doesn't wake",
+        "not awake",
         "closed his eyes",
         "closed her eyes",
-        "not moving"
+        "closed their eyes",
+        "not moving",
+        "isn't moving",
+        "isnt moving",
+        "lost consciousness",
+        "knocked out"
       ],
-      "say": "Tap both shoulders and shout their name. Check if they're breathing. If they are breathing, roll them onto their side and keep watching. If they're not breathing, tell me right away."
+      "say": "Tap both shoulders and shout their name. Check if they're breathing. If they are breathing, roll them onto their side and keep watching their breathing. If they're not breathing, tell me right away.",
+      "unless": [
+        "awake",
+        "conscious",
+        "talking",
+        "speaking",
+        "responding",
+        "answering",
+        "woke up",
+        "opened his eyes",
+        "opened her eyes",
+        "alert"
+      ]
     },
     {
       "id": "heavy_bleeding",
+      "title": "Bleeding",
+      "urgent": true,
       "keywords": [
-        "bleeding a lot",
-        "lot of blood",
-        "bleeding heavily",
-        "heavy bleeding",
-        "won't stop bleeding",
-        "wont stop bleeding",
-        "blood everywhere",
-        "losing blood",
-        "bleeding badly"
+        "bleeding",
+        "bleeds",
+        "bleed",
+        "blood",
+        "bloody",
+        "deep cut",
+        "cut himself",
+        "cut herself",
+        "cut his",
+        "cut her",
+        "stabbed",
+        "wound",
+        "wounded",
+        "gash"
       ],
-      "say": "Press hard on the wound with a clean cloth, and don't let go. If the blood soaks through, put more cloth on top and keep pressing."
+      "say": "Press hard on the wound with a clean cloth, and don't let go. If the blood soaks through, put more cloth on top and keep pressing. Don't remove anything stuck in the wound."
+    },
+    {
+      "id": "seizure",
+      "title": "Seizure",
+      "urgent": true,
+      "keywords": [
+        "seizure",
+        "seizures",
+        "seizing",
+        "convulsing",
+        "convulsion",
+        "convulsions",
+        "fitting",
+        "shaking all over",
+        "epilepsy",
+        "epileptic",
+        "having a fit"
+      ],
+      "say": "Don't hold them down, and don't put anything in their mouth. Move hard things away and cushion their head. When the shaking stops, roll them onto their side and check their breathing."
+    },
+    {
+      "id": "chest_pain",
+      "title": "Chest pain",
+      "urgent": true,
+      "keywords": [
+        "chest pain",
+        "chest pains",
+        "pain in his chest",
+        "pain in her chest",
+        "pain in the chest",
+        "pain in my chest",
+        "chest hurts",
+        "heart attack",
+        "chest is tight",
+        "tight chest",
+        "chest tightness",
+        "pressure in his chest",
+        "pressure in her chest"
+      ],
+      "say": "Help them sit down and rest, leaning back with their knees bent. Loosen tight clothing and keep them calm and still. Tell me at once if they stop responding."
+    },
+    {
+      "id": "burn",
+      "title": "Burn",
+      "urgent": false,
+      "keywords": [
+        "burn",
+        "burns",
+        "burned",
+        "burnt",
+        "burning",
+        "scald",
+        "scalded",
+        "boiling water",
+        "hot oil"
+      ],
+      "say": "Cool the burn under cool running water for at least ten minutes. Take off rings or tight things near it, unless they are stuck. Then cover it loosely with a clean cloth. Don't use ice, creams or butter."
+    },
+    {
+      "id": "head_neck",
+      "title": "Fall or head injury",
+      "urgent": false,
+      "keywords": [
+        "hit his head",
+        "hit her head",
+        "hit their head",
+        "hit the head",
+        "banged his head",
+        "banged her head",
+        "head injury",
+        "hurt his neck",
+        "hurt her neck",
+        "neck",
+        "hurt his back",
+        "hurt her back",
+        "spine",
+        "fell",
+        "fall",
+        "fallen",
+        "falling",
+        "car accident",
+        "hit by a car",
+        "crash",
+        "crashed"
+      ],
+      "say": "Don't move them unless they are in danger where they are. Ask them to keep still, and keep their head and neck in the position you found them."
+    },
+    {
+      "id": "fracture",
+      "title": "Broken bone",
+      "urgent": false,
+      "keywords": [
+        "broken",
+        "fracture",
+        "fractured",
+        "bone",
+        "bent in a strange way",
+        "bent the wrong way",
+        "looks bent",
+        "bent",
+        "twisted",
+        "dislocated",
+        "can't move his arm",
+        "can't move her arm",
+        "can't move his leg",
+        "can't move her leg"
+      ],
+      "say": "Don't try to straighten it. Keep the injured part still and supported in the position you found it."
+    },
+    {
+      "id": "vomiting",
+      "title": "Vomiting",
+      "urgent": false,
+      "keywords": [
+        "vomit",
+        "vomiting",
+        "vomited",
+        "vomits",
+        "throwing up",
+        "threw up",
+        "being sick"
+      ],
+      "say": "If they are lying down, roll them onto their side so their airway stays clear. Stay with them."
+    },
+    {
+      "id": "dizzy",
+      "title": "Dizzy or faint",
+      "urgent": false,
+      "keywords": [
+        "dizzy",
+        "dizziness",
+        "lightheaded",
+        "light headed",
+        "feels faint",
+        "feeling faint",
+        "about to faint",
+        "going to faint"
+      ],
+      "say": "Help them sit or lie down so they can't fall. If they have no injury, raising their legs a little can help. Tell me if they stop responding."
+    },
+    {
+      "id": "cold",
+      "title": "Cold or shivering",
+      "urgent": false,
+      "keywords": [
+        "shivering",
+        "shiver",
+        "shivers",
+        "freezing",
+        "very cold",
+        "is cold",
+        "feels cold",
+        "so cold"
+      ],
+      "say": "Keep them warm. Cover them with a coat or blanket, and put something under them if they are on cold ground."
+    },
+    {
+      "id": "food_drink",
+      "title": "Food or water",
+      "urgent": false,
+      "keywords": [
+        "give him water",
+        "give her water",
+        "give them water",
+        "give him some water",
+        "give her some water",
+        "some water",
+        "a glass of water",
+        "drink",
+        "drinking",
+        "eat",
+        "eating",
+        "thirsty",
+        "hungry",
+        "juice",
+        "feed him",
+        "feed her",
+        "give him food",
+        "give her food",
+        "something to eat",
+        "something to drink"
+      ],
+      "say": "Don't give them anything to eat or drink for now. The responders will decide that.",
+      "unless": [
+        "choking",
+        "choked",
+        "boiling water"
+      ]
+    },
+    {
+      "id": "moving",
+      "title": "Moving the person",
+      "urgent": false,
+      "keywords": [
+        "move him",
+        "move her",
+        "move them",
+        "carry him",
+        "carry her",
+        "carry them",
+        "lift him",
+        "lift her",
+        "lift them",
+        "sit him up",
+        "sit her up",
+        "stand him up",
+        "stand her up",
+        "take him to",
+        "take her to",
+        "drag him",
+        "drag her"
+      ],
+      "say": "Don't move them unless they are in danger where they are. Keep them still and comfortable until help arrives."
     }
   ]
 }

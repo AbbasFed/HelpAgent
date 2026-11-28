@@ -156,3 +156,23 @@ what to check on a phone.
   join/accept/done flow with replayed incoming texts; a reply from a number that had not joined
   was ignored. NOT verified: receiving a real incoming text, and scanning the join code with
   another phone. The hotspot fallback did start on this phone (SSID and both codes shown).
+
+## Fourth session – explain first, fixed guidance only, measured accuracy
+- **Start no longer calls.** The app asks "Tell me what happened" and looks for GPS quietly; it
+  starts calling after the first description, or at once when Call help is pressed.
+- **No model-written first aid.** `GuidedAgent` replaces the free-conversation agent: guidance is
+  fixed text (`guidance` in cards.json, 14 topics) chosen by strict whole-word matching with
+  negation ("not bleeding", "the bleeding stopped") and contradiction ("collapsed but awake")
+  handling. Questions about the incident are answered from the record. A model, when installed,
+  may only *suggest* a topic for an unmatched sentence, and the user must confirm; a photo is only
+  described and labelled as unverified. The app works with no model at all.
+- **Bugs found by the new tests and fixed**: "not confirmed" / "did not accept" were read as
+  ACCEPTED; "twenty five minutes" was read as 5; a late or duplicate call event could undo a
+  confirmation; an arrival time could be negative or attached to a non-acceptance; a helper could
+  complete another person's task; blank speech counted as a description and was stored; urgent
+  sentences were swallowed while a call-result question was open; "Bliss gate" was ambiguous.
+- **Accuracy** (`FeatureAccuracyTest` -> `eval-out/feature-accuracy.md`, 240 labelled sentences
+  written by the developers): 0 wrong results in every feature; 4 unusual phrasings not
+  recognised by the guidance matcher (the app then says nothing rather than guess).
+- Limits: the test sentences are ours, not real users'; guidance text is unreviewed; the new
+  screen and the explain-first flow were not run on a phone in this session (phone not connected).

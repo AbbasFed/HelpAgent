@@ -6,5 +6,6 @@
     "test3": "+96170000003"
   },
   "agentMode": "LLM",
-  "modelPath": "/data/local/tmp/llm/gemma3-1b-it-int4.task"
+  "modelPath": "/data/local/tmp/llm/gemma3-1b-it-int4.task",
+  "explainFirst": true
 }

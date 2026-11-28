@@ -101,7 +101,7 @@ data class TimerState(
 
 /** What the app is currently waiting for from the user. */
 @Serializable
-enum class QuestionKind { NONE, LOCATION, PLACE_CLARIFY, CALL_OUTCOME, FREE_TEXT, HANDOVER_CORRECTION }
+enum class QuestionKind { NONE, LOCATION, PLACE_CLARIFY, CALL_OUTCOME, FREE_TEXT, HANDOVER_CORRECTION, DESCRIBE, TOPIC_CONFIRM }
 
 @Serializable
 data class PendingQuestion(val kind: QuestionKind, val text: String, val options: List<String> = emptyList())
@@ -144,6 +144,10 @@ data class IncidentState(
     val journal: List<JournalEntry> = emptyList(),
     /** Set by the UI "Something changed" button until the user explains the change. */
     val awaitingChangeDescription: Boolean = false,
+    /** The user has said what happened (or pressed Call help); only then does the app start calling. */
+    val described: Boolean = false,
+    /** A guidance topic the model suggested and the user has not confirmed yet. */
+    val suggestedTopicId: String? = null,
 ) {
     val activeCall: ContactAttempt? get() = contactAttempts.firstOrNull { it.isActive }
     val activeTask: Task? get() = tasks.lastOrNull { it.cardId == activeCardId && it.status != TaskStatus.DONE }

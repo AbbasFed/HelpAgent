@@ -1,0 +1,213 @@
+package edu.aub.helpagent.core
+
+import edu.aub.helpagent.core.agent.FakeLlmClient
+import edu.aub.helpagent.core.agent.GuidedAgent
+import edu.aub.helpagent.core.agent.LlmClient
+import edu.aub.helpagent.core.agent.LlmRequest
+import edu.aub.helpagent.core.agent.LlmResponse
+import edu.aub.helpagent.core.data.ConfigLoader
+import edu.aub.helpagent.core.eval.TEST_SETTINGS
+import edu.aub.helpagent.core.events.ButtonKind
+import edu.aub.helpagent.core.events.Event
+import edu.aub.helpagent.core.guidance.GuidanceMatcher
+import edu.aub.helpagent.core.model.AttemptResult
+import edu.aub.helpagent.core.model.HelpStatus
+import edu.aub.helpagent.core.model.LocationStatus
+import edu.aub.helpagent.core.model.QuestionKind
+import edu.aub.helpagent.core.ports.LocationFix
+import edu.aub.helpagent.core.testing.Harness
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The app as the user meets it: explain first, fixed guidance only, the model may only suggest. */
+class GuidedAgentTest {
+    private fun app(llm: LlmClient? = null, gps: Boolean = true, vision: Boolean = false): Harness =
+        Harness(config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = true)), llm = null, controllerFactory = { h -> GuidedAgent(llm, h.executor, h.ctx, vision = vision) })
+            .also { it.location.fix = if (gps) LocationFix(33.8995, 35.4810, 8.0, 2) else null }
+
+    private val Harness.said get() = speaker.spoken.joinToString(" | ")
+
+    // ---- explain first ----
+
+    @Test
+    fun `starting an incident calls nobody and asks what happened`() = runTest {
+        val h = app(); h.start()
+        assertEquals(0, h.dialer.dialed.size, "must not call before the user has explained")
+        assertEquals(QuestionKind.DESCRIBE, h.state.pendingQuestion?.kind)
+        assertTrue("Tell me what happened" in h.said)
+        assertEquals(LocationStatus.GPS_FIX, h.state.location.status, "the position is looked up quietly meanwhile")
+    }
+
+    @Test
+    fun `after the user explains, the report is kept and the call is placed`() = runTest {
+        val h = app(); h.start()
+        h.send(Event.UserSpeech("my friend fell down and is bleeding from his arm"))
+        assertTrue(h.state.described)
+        assertTrue(h.state.observations.any { it.field == "report" && "bleeding from his arm" in it.text })
+        assertEquals(1, h.state.observations.count { "bleeding from his arm" in it.text }, "stored once, not twice")
+        assertEquals(1, h.dialer.dialed.size)
+        assertTrue("Press hard on the wound" in h.said)
+    }
+
+    @Test
+    fun `Call help calls at once without any explanation`() = runTest {
+        val h = app(); h.start()
+        h.send(Event.Button(ButtonKind.CALL_HELP))
+        assertEquals(1, h.dialer.dialed.size)
+        assertTrue(h.state.described)
+        assertTrue(h.state.pendingQuestion?.kind != QuestionKind.DESCRIBE)
+    }
+
+    @Test
+    fun `without GPS it explains, then asks where, then calls`() = runTest {
+        val h = app(gps = false); h.start()
+        h.send(Event.UserSpeech("she fainted"))
+        assertEquals(0, h.dialer.dialed.size)
+        assertEquals(QuestionKind.LOCATION, h.state.pendingQuestion?.kind)
+        h.send(Event.UserSpeech("we are at Jafet library"))
+        assertEquals(LocationStatus.RESOLVED, h.state.location.status)
+        assertEquals(1, h.dialer.dialed.size)
+    }
+
+    @Test
+    fun `description that also names the place does both in one go`() = runTest {
+        val h = app(gps = false); h.start()
+        h.send(Event.UserSpeech("a man collapsed near Jafet library"))
+        assertEquals(LocationStatus.RESOLVED, h.state.location.status)
+        assertEquals(1, h.dialer.dialed.size)
+        assertTrue("Jafet Library" in h.said && "Tap both shoulders" in h.said, h.said)
+    }
+
+    @Test
+    fun `restart keeps the explain-first state`() = runTest {
+        val h = app(); h.start()
+        assertTrue(!h.state.described)
+        h.send(Event.Restored)
+        assertEquals(0, h.dialer.dialed.size, "a restart must not start calling by itself")
+    }
+
+    // ---- fixed guidance ----
+
+    @Test
+    fun `guidance is the fixed text, word for word`() = runTest {
+        val h = app(); h.start(); h.send(Event.UserSpeech("we need help"))
+        h.send(Event.UserSpeech("should I give him water"))
+        assertEquals(h.config.cards.topic("food_drink")!!.say, h.state.lastSpoken)
+    }
+
+    @Test
+    fun `urgent sign is said first and unrelated words do not trigger guidance`() = runTest {
+        val h = app(); h.start(); h.send(Event.UserSpeech("we need help"))
+        h.send(Event.UserSpeech("he fell and now he is not breathing"))
+        assertTrue(h.state.lastSpoken!!.startsWith("If they are not breathing"), h.state.lastSpoken)
+        val before = h.speaker.spoken.size
+        h.send(Event.UserSpeech("he is breathing again and awake"))
+        assertTrue(h.speaker.spoken.drop(before).none { "chest compressions" in it || "Tap both shoulders" in it })
+    }
+
+    @Test
+    fun `negated and ended signs give no guidance`() {
+        val topics = Harness(llm = null).config.cards.guidance
+        for (s in listOf("he is not bleeding", "no blood at all", "the bleeding stopped", "she didn't faint", "he never passed out", "there was no seizure", "he is not choking")) {
+            assertEquals(emptyList(), GuidanceMatcher.match(s, topics).map { it.id }, s)
+        }
+        for (s in listOf("breathing", "waterfall", "necklace", "repeat", "defeat", "seating")) {
+            assertEquals(emptyList(), GuidanceMatcher.match("there is $s here", topics).map { it.id }, s)
+        }
+        assertEquals(emptyList(), GuidanceMatcher.match("", topics))
+        assertEquals(emptyList(), GuidanceMatcher.match("   ?!  ", topics))
+    }
+
+    @Test
+    fun `topic picked from the list is said exactly, unknown topic does nothing`() = runTest {
+        val h = app(); h.start()
+        h.send(Event.TopicChosen("burn"))
+        assertEquals(h.config.cards.topic("burn")!!.say, h.state.lastSpoken)
+        val n = h.speaker.spoken.size
+        h.send(Event.TopicChosen("no_such_topic"))
+        assertEquals(n, h.speaker.spoken.size)
+        assertEquals(0, h.dialer.dialed.size, "reading guidance must not start a call")
+    }
+
+    @Test
+    fun `question is answered from the record and help is never claimed before it is confirmed`() = runTest {
+        val h = app(); h.start(); h.send(Event.UserSpeech("he fell"))
+        h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.NO_ANSWER))
+        h.send(Event.UserSpeech("how long will it take"))
+        assertTrue("not confirmed" in h.state.lastSpoken!!, h.state.lastSpoken)
+        assertTrue(h.speaker.spoken.none { "on the way" in it.lowercase() && h.state.helpStatus != HelpStatus.CONFIRMED })
+    }
+
+    // ---- the model may only suggest ----
+
+    @Test
+    fun `model suggestion is asked, not acted on, and yes gives the fixed text`() = runTest {
+        val llm = FakeLlmClient(listOf("burn"))
+        val h = app(llm); h.start(); h.send(Event.UserSpeech("we need help"))
+        h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))
+        h.send(Event.UserSpeech("she touched the stove"))
+        assertEquals(QuestionKind.TOPIC_CONFIRM, h.state.pendingQuestion?.kind)
+        assertTrue(h.speaker.spoken.none { it == h.config.cards.topic("burn")!!.say }, "nothing is said on the model's word alone")
+        h.send(Event.UserSpeech("yes"))
+        assertEquals(h.config.cards.topic("burn")!!.say, h.state.lastSpoken)
+        assertNull(h.state.pendingQuestion)
+    }
+
+    @Test
+    fun `no to a suggestion, a made-up topic, and a model failure all say no guidance`() = runTest {
+        for (reply in listOf("burn", "amputation", "Sure! I think the best topic is: surgery.", "")) {
+            val h = app(FakeLlmClient(listOf(reply))); h.start(); h.send(Event.UserSpeech("we need help"))
+            h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))
+            h.send(Event.UserSpeech("something odd is going on with her hand"))
+            if (h.state.pendingQuestion?.kind == QuestionKind.TOPIC_CONFIRM) h.send(Event.UserSpeech("no"))
+            assertTrue(h.speaker.spoken.none { s -> h.config.cards.guidance.any { it.say == s } }, "reply '$reply' led to guidance")
+        }
+        val broken = object : LlmClient { override val id = "broken"; override suspend fun complete(request: LlmRequest): LlmResponse = error("out of memory") }
+        val h = app(broken); h.start(); h.send(Event.UserSpeech("we need help"))
+        h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))
+        h.send(Event.UserSpeech("something odd is going on with her hand"))
+        assertNull(h.state.pendingQuestion)
+        assertTrue(h.state.observations.any { "her hand" in it.text })
+    }
+
+    @Test
+    fun `photo is only described, labelled as unverified, and gives no instructions`() = runTest {
+        val h = app(FakeLlmClient(listOf("A person lying on the pavement. There is a red stain near the arm.")), vision = true); h.start()
+        h.send(Event.UserPhoto("/data/photos/1.jpg"))
+        val spoken = h.state.lastSpoken!!
+        assertTrue("please check it yourself" in spoken && "red stain" in spoken)
+        assertTrue(h.state.observations.any { "not verified" in it.text && !it.confirmed })
+        assertTrue(h.speaker.spoken.none { s -> h.config.cards.guidance.any { it.say == s } })
+        val noVision = app(FakeLlmClient(listOf("x"))); noVision.start()
+        noVision.send(Event.UserPhoto("/data/photos/1.jpg"))
+        assertTrue("can't look at photos" in noVision.state.lastSpoken!!)
+    }
+
+    // ---- call results by voice ----
+
+    @Test
+    fun `not confirmed is never read as accepted, and yes only counts after an answered call`() = runTest {
+        val h = app(); h.start(); h.send(Event.UserSpeech("he fell"))
+        h.send(Event.UserSpeech("they answered but it is not confirmed"))
+        assertEquals(AttemptResult.REACHED_NOT_CONFIRMED, h.state.contactAttempts[0].result)
+        assertTrue(h.state.helpStatus != HelpStatus.CONFIRMED)
+
+        val g = app(); g.start(); g.send(Event.UserSpeech("he fell"))
+        g.send(Event.UserSpeech("yes"))
+        assertEquals(AttemptResult.INITIATED, g.state.contactAttempts[0].result, "a bare yes before the phone knows the call was answered is not an acceptance")
+        g.send(Event.CallEnded(g.state.activeCall!!.id, totalS = 60, connectedS = 40))
+        g.send(Event.UserSpeech("yes"))
+        assertEquals(HelpStatus.CONFIRMED, g.state.helpStatus)
+    }
+
+    @Test
+    fun `arrival time is only attached to an acceptance`() = runTest {
+        val h = app(); h.start(); h.send(Event.UserSpeech("he fell"))
+        h.send(Event.UserSpeech("they are not coming, maybe in twenty minutes someone else"))
+        assertNull(h.state.etaMin)
+        assertTrue(h.state.helpStatus != HelpStatus.CONFIRMED)
+    }
+}

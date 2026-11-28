@@ -132,8 +132,11 @@ object PlaceResolver {
         val exact = landmarks.filter { l -> (listOf(l.name) + l.aliases).any { norm(it) == q } }
         if (exact.isNotEmpty()) return exact
         // 2. the query contains a full name/alias (e.g. "I'm near the main gate")
-        val contained = landmarks.filter { l -> (listOf(l.name) + l.aliases).any { a -> norm(a).let { it.isNotBlank() && " $q ".contains(" $it ") } } }
-        if (contained.isNotEmpty()) return contained
+        //    When several names are contained, the longest one wins: "Bliss gate" is the gate, not Bliss Street.
+        val contained = landmarks.mapNotNull { l ->
+            (listOf(l.name) + l.aliases).map(::norm).filter { it.isNotBlank() && " $q ".contains(" $it ") }.maxOfOrNull { it.length }?.let { l to it }
+        }
+        if (contained.isNotEmpty()) return contained.maxOf { it.second }.let { longest -> contained.filter { it.second == longest }.map { it.first } }
         // 3. token overlap: all significant query tokens appear in a name/alias
         val qTokens = q.split(" ").filter { it !in STOP && it.length > 1 }
         if (qTokens.isEmpty()) return emptyList()

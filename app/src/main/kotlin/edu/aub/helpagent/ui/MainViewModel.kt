@@ -74,6 +74,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         graph.coordinator.startIncident()
     }
 
+    fun chooseTopic(id: String) { stopTalking(); submit(Event.TopicChosen(id)) }
+
     fun button(kind: ButtonKind) { stopTalking(); submit(Event.Button(kind)) }
 
     fun callOutcome(result: AttemptResult, etaMin: Int?) {

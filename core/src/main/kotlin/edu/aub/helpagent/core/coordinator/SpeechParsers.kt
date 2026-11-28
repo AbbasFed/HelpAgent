@@ -1,0 +1,71 @@
+package edu.aub.helpagent.core.coordinator
+
+import edu.aub.helpagent.core.model.AttemptResult
+
+/**
+ * Turns what the user says after a call into a call result and an arrival time. Both are
+ * deliberately conservative: "accepted" is the one answer that stops the retries, so anything
+ * negated, hedged or unclear is never read as accepted, and an arrival time is only taken from
+ * an explicit number of minutes or hours.
+ */
+object SpeechParsers {
+    private val UNSURE = Regex("\\b(not sure|unsure|no idea|don'?t think|doubt|don'?t know|do not know|unclear|maybe|i think so|not certain|hard to say|couldn'?t hear|could not hear)\\b")
+    private val NO_ANSWER = Regex(
+        "\\b(no answer|no one answered|nobody answered|no one picked|nobody picked|didn'?t answer|did not answer|didn'?t pick|did not pick|" +
+            "not answering|voicemail|voice mail|busy|no response|kept ringing|just rang|rang out|hung up|line (was |is )?dead|didn'?t connect|did not connect|couldn'?t reach|could not reach|out of service|switched off)\\b",
+    )
+    /** Somebody answered, but help was not promised. Checked before ACCEPTED because it contains the same words. */
+    private val NOT_CONFIRMED = Regex(
+        "\\b(not confirm\\w*|didn'?t confirm|did not confirm|couldn'?t confirm|could not confirm|wouldn'?t confirm|haven'?t confirm\\w*|" +
+            "not accept\\w*|didn'?t accept|did not accept|refus\\w+|declin\\w+|won'?t come|will not come|can'?t come|cannot come|not coming|aren'?t coming|" +
+            "nobody is coming|no one is coming|nobody'?s coming|no commitment|call(ing)? (me |us )?back|would check|will check|check and|reached but|answered but|picked up but|" +
+            "can'?t send|cannot send|couldn'?t send|could not send|no ambulance|nothing available|not available|wrong number|not their area|another number)\\b",
+    )
+    private val ACCEPTED = Regex(
+        "\\b(accept\\w*|they are coming|they'?re coming|are coming|is coming|on the way|on their way|on its way|confirmed|they confirm\\w*|sending|will send|dispatch\\w*|" +
+            "yes they|they said yes|help is coming|coming now|be here in|arrive in|arriving in)\\b",
+    )
+
+    fun outcome(text: String): AttemptResult? {
+        val t = text.lowercase().replace('’', '\'')
+        return when {
+            NOT_CONFIRMED.containsMatchIn(t) -> AttemptResult.REACHED_NOT_CONFIRMED
+            UNSURE.containsMatchIn(t) -> AttemptResult.UNSURE
+            NO_ANSWER.containsMatchIn(t) -> AttemptResult.NO_ANSWER
+            ACCEPTED.containsMatchIn(t) -> AttemptResult.ACCEPTED
+            else -> null
+        }
+    }
+
+    private val UNITS = mapOf(
+        "one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6, "seven" to 7, "eight" to 8, "nine" to 9, "ten" to 10,
+        "eleven" to 11, "twelve" to 12, "thirteen" to 13, "fourteen" to 14, "fifteen" to 15, "sixteen" to 16, "seventeen" to 17, "eighteen" to 18, "nineteen" to 19,
+    )
+    private val TENS = mapOf("twenty" to 20, "thirty" to 30, "forty" to 40, "fifty" to 50, "sixty" to 60, "seventy" to 70, "eighty" to 80, "ninety" to 90)
+    private val NUMBER = "(\\d{1,3}|(?:${TENS.keys.joinToString("|")})(?:[ -](?:${UNITS.keys.take(9).joinToString("|")}))?|${UNITS.keys.joinToString("|")})"
+    private val MINUTES = Regex("\\b$NUMBER\\s*(?:mins?|minutes?)\\b")
+    private val HOURS = Regex("\\b(half an|an|a|$NUMBER)\\s*(?:hours?|hrs?)\\b")
+    private val AND_A_HALF = Regex("\\b(?:hours?|hrs?) and a half\\b")
+
+    private fun number(token: String): Int? = token.toIntOrNull() ?: UNITS[token] ?: token.split(' ', '-').let { parts ->
+        TENS[parts[0]]?.let { tens -> tens + (parts.getOrNull(1)?.let { UNITS[it] } ?: 0) }
+    }
+
+    /**
+     * Minutes until arrival, from an explicit amount only. A range gives its upper end
+     * ("ten to fifteen minutes" -> 15): promising less time than was said would be the worse error.
+     */
+    fun etaMinutes(text: String): Int? {
+        val t = text.lowercase()
+        val hours = HOURS.find(t)?.let { m ->
+            val base = when (val h = m.groupValues[1]) { "half an" -> 30; "an", "a" -> 60; else -> number(h)?.times(60) }
+            base?.plus(if (AND_A_HALF.containsMatchIn(t)) 30 else 0)
+        }
+        val minutes = MINUTES.findAll(t).mapNotNull { number(it.groupValues[1]) }.maxOrNull()
+        val total = when {
+            hours != null && minutes != null -> hours + minutes
+            else -> hours ?: minutes
+        }
+        return total?.takeIf { it in 1..600 }
+    }
+}

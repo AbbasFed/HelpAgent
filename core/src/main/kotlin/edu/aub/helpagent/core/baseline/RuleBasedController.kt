@@ -103,6 +103,7 @@ class RuleBasedController(
             }
             is Event.HelperUpdate -> Unit
             is Event.UserPhoto -> say("I can't look at photos in this mode. Tell me what you see instead.")
+            is Event.TopicChosen -> ctx.config.cards.topic(event.topicId)?.let { say(it.say) }
             is Event.RetryDue, is Event.SignalChanged, is Event.CallEnded, Event.CancelRetries -> Unit
         }
         return ControllerOutcome(spoken, steps = results.size, toolResults = results)
@@ -124,6 +125,8 @@ class RuleBasedController(
         suspend fun r(tool: String, vararg args: Pair<String, String>) = run(tool, args)
         var s = ctx.store.current
         if (s.helpStatus == HelpStatus.CONFIRMED || s.activeCall != null || s.phase != edu.aub.helpagent.core.model.IncidentPhase.ACTIVE) return
+        // Explain first: nobody is called until the user has said what happened or pressed Call help.
+        if (ctx.config.settings.explainFirst && !s.described) return
         if (s.location.status == LocationStatus.UNKNOWN) {
             r(ToolNames.GET_LOCATION)
             s = ctx.store.current

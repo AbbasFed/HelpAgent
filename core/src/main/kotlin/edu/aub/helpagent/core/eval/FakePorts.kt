@@ -89,7 +89,7 @@ class FakeHelperHub(var available: Boolean = true) : HelperHub {
     override fun announceWanted(n: Int) { wanted = n }
 }
 
-val TEST_SETTINGS = Settings(testNumbers = mapOf("test1" to "+96170000001", "test2" to "+96170000002", "test3" to "+96170000003"))
+val TEST_SETTINGS = Settings(testNumbers = mapOf("test1" to "+96170000001", "test2" to "+96170000002", "test3" to "+96170000003"), explainFirst = false)
 
 /** Everything wired together on fakes. `llm == null` -> baseline B. */
 class Harness(
@@ -98,6 +98,8 @@ class Harness(
     val llm: LlmClient? = edu.aub.helpagent.core.agent.FakeLlmClient(),
     val clock: FakeClock = FakeClock(),
     extraLogger: StepLogger? = null,
+    /** Lets a test run the coordinator with a specific controller (e.g. the guided agent the app uses). */
+    controllerFactory: ((Harness) -> Controller)? = null,
 ) {
     val ids = CounterIdGenerator()
     val speaker = FakeSpeaker()
@@ -116,7 +118,7 @@ class Harness(
     val executor = ToolExecutor(registry, validator, ctx)
     val stepLogger = MemoryStepLogger()
     val prompts = PromptBuilder(config, registry)
-    val controller: Controller = llm?.let {
+    val controller: Controller = controllerFactory?.invoke(this) ?: llm?.let {
         val logger: StepLogger = if (extraLogger != null) object : StepLogger {
             override fun log(record: edu.aub.helpagent.core.agent.StepRecord) { stepLogger.log(record); extraLogger.log(record) }
         } else stepLogger
