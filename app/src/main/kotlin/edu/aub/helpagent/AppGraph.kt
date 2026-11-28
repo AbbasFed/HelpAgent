@@ -125,14 +125,21 @@ class AppGraph private constructor(val context: Context) {
     private fun buildController(): Controller = when (settings.agentMode) {
         AgentMode.BASELINE -> { conversational = false; GuidedAgent(null, executor, ctx, stepLogger) }
         AgentMode.LLM -> {
-            val vision = File(settings.chatModelPath).exists()
-            val path = if (vision) settings.chatModelPath else settings.modelPath
-            val client = llm?.takeIf { it.id.endsWith(File(path).name) }
-                ?: MediaPipeLlmClient(context, path, maxTokens = 1024, vision = vision).also { llm?.close(); llm = it }
-            // Load in the background now, so the first use is not delayed by it.
-            if (client.modelExists) scope.launch { runCatching { client.ensureLoaded() } }
-            conversational = vision && client.modelExists
-            GuidedAgent(client.takeIf { it.modelExists }, executor, ctx, stepLogger, vision = vision)
+            // Only the larger model is used. Measured on the phone on 30 sentences the word matcher
+            // does not know: Gemma 3n suggested the right topic 27 times and never for a neutral
+            // sentence; Gemma 1B was right 11 times and suggested topics for "his name is Sami".
+            val path = settings.chatModelPath
+            if (!File(path).exists()) {
+                conversational = false
+                GuidedAgent(null, executor, ctx, stepLogger)
+            } else {
+                val client = llm?.takeIf { it.id.endsWith(File(path).name) }
+                    ?: MediaPipeLlmClient(context, path, maxTokens = 1024, vision = true).also { llm?.close(); llm = it }
+                // Load in the background now, so the first use is not delayed by it.
+                scope.launch { runCatching { client.ensureLoaded() } }
+                conversational = true
+                GuidedAgent(client, executor, ctx, stepLogger, vision = true)
+            }
         }
     }
 

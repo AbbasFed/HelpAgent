@@ -96,6 +96,11 @@ class EdgeCaseTest {
         closed.send(Event.Button(ButtonKind.RESPONDER_ARRIVED)); closed.send(Event.Button(ButtonKind.HANDED_OVER))
         closed.clock.advance(60_000); closed.send(Event.RetryDue(null)); closed.send(Event.Button(ButtonKind.CALL_HELP)); closed.send(Event.SignalChanged(true))
         assertEquals(1, closed.dialer.dialed.size, "nothing may be dialled once the incident is handed over")
+        // Found on the phone: signal returning on a closed incident announced "the signal is back" and logged a retry.
+        val spokenBefore = closed.speaker.spoken.size; val journalBefore = closed.state.journal.count { it.type == "retry" }
+        closed.send(Event.SignalChanged(false)); closed.send(Event.SignalChanged(true))
+        assertEquals(spokenBefore, closed.speaker.spoken.size, "a closed incident must stay silent")
+        assertEquals(journalBefore, closed.state.journal.count { it.type == "retry" })
     }
 
     @Test

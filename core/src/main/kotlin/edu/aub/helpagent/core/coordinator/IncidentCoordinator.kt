@@ -370,6 +370,8 @@ class IncidentCoordinator(
     private suspend fun handleSignal(available: Boolean, now: Long) {
         val before = store.current
         store.update { it.copy(signalAvailable = available) }
+        // A closed incident only remembers the signal state; it does not speak, show steps or retry.
+        if (before.phase == IncidentPhase.HANDED_OVER) return
         if (!available) {
             ctx.scheduler.cancelRetry()
             store.update { s ->

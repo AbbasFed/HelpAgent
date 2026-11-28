@@ -29,6 +29,8 @@ class PolicyEngine(private val config: AppConfig) {
     }
 
     fun retryEligibility(state: IncidentState): RetryDecision = when {
+        // Once responders are here or the incident is closed, nothing is called again.
+        state.phase != IncidentPhase.ACTIVE -> RetryDecision.NotEligible("the incident is no longer active")
         state.activeCall != null -> RetryDecision.NotEligible("a call is active")
         state.helpStatus == HelpStatus.CONFIRMED -> RetryDecision.NotEligible("help already confirmed")
         state.retryCancelledByUser -> RetryDecision.NotEligible("user cancelled retries")
