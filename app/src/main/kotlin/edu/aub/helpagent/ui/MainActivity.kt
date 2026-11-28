@@ -11,6 +11,7 @@ import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +53,11 @@ class MainActivity : ComponentActivity() {
             ) {
                 Surface {
                     var screen by remember { mutableStateOf(Screen.MAIN) }
+                    var guideTopic by remember { mutableStateOf("") }
+                    val openGuide: (String) -> Unit = { id -> vm.openGuide(id); guideTopic = id; screen = Screen.GUIDE }
+                    // Debug builds: `--es guide <topic>` opens a guide directly (for testing from adb).
+                    val debugGuide by edu.aub.helpagent.platform.DebugCommands.guide.collectAsState()
+                    androidx.compose.runtime.LaunchedEffect(debugGuide) { debugGuide?.let { openGuide(it); edu.aub.helpagent.platform.DebugCommands.guide.value = null } }
                     BackHandler(enabled = screen != Screen.MAIN) { screen = Screen.MAIN }
                     when (screen) {
                         Screen.MAIN -> MainScreen(
@@ -59,7 +65,9 @@ class MainActivity : ComponentActivity() {
                             onOpenSettings = { screen = Screen.SETTINGS },
                             onOpenDebug = { screen = Screen.DEBUG },
                             onOpenHelpers = { screen = Screen.HELPERS },
+                            onOpenGuide = openGuide,
                         )
+                        Screen.GUIDE -> GuideScreen(vm, guideTopic, onClose = { screen = Screen.MAIN })
                         Screen.SETTINGS -> SettingsScreen(
                             vm, onBack = { screen = Screen.MAIN },
                             onOpenFeasibility = { screen = Screen.FEASIBILITY }, onOpenDebug = { screen = Screen.DEBUG },
@@ -74,4 +82,4 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Screen { MAIN, SETTINGS, DEBUG, FEASIBILITY, HELPERS }
+enum class Screen { MAIN, SETTINGS, DEBUG, FEASIBILITY, HELPERS, GUIDE }

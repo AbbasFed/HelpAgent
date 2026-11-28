@@ -91,7 +91,37 @@
         "no pulse",
         "no heartbeat"
       ],
-      "say": "If they are not breathing, start chest compressions now. Put both hands on the centre of the chest and push hard and fast, about two pushes every second. Don't stop until help takes over or they start breathing."
+      "say": "If they are not breathing, start chest compressions now. Put both hands on the centre of the chest and push hard and fast, about two pushes every second. Don't stop until help takes over or they start breathing.",
+      "steps": [
+        {
+          "title": "Check them",
+          "text": "Tap both shoulders and shout their name. Look at the chest: is it moving?",
+          "visual": "tap_shout"
+        },
+        {
+          "title": "Lay them flat",
+          "text": "Put them on their back on a firm, flat surface. Kneel beside their chest.",
+          "visual": "kneel_beside"
+        },
+        {
+          "title": "Place your hands",
+          "text": "Put the heel of one hand on the centre of the chest. Put your other hand on top and lock your fingers. Keep your arms straight.",
+          "visual": "hands_on_chest"
+        },
+        {
+          "title": "Push hard and fast",
+          "text": "Push straight down, about five centimetres, then let the chest come back up. Follow the beat: two pushes every second.",
+          "visual": "compressions",
+          "bpm": 110
+        },
+        {
+          "title": "Don't stop",
+          "text": "Keep going until help takes over or they start breathing. If someone is with you, swap every two minutes.",
+          "visual": "compressions",
+          "bpm": 110,
+          "swapS": 120
+        }
+      ]
     },
     {
       "id": "choking",
@@ -109,7 +139,32 @@
         "can't swallow",
         "cant swallow"
       ],
-      "say": "If they can cough, tell them to keep coughing. If they can't cough or speak, give up to five firm blows between the shoulder blades, then up to five quick thrusts just above the belly button. Keep alternating until it comes out. This is for adults and children over one year."
+      "say": "If they can cough, tell them to keep coughing. If they can't cough or speak, give up to five firm blows between the shoulder blades, then up to five quick thrusts just above the belly button. Keep alternating until it comes out. This is for adults and children over one year.",
+      "steps": [
+        {
+          "title": "Tell them to cough",
+          "text": "If they can cough or speak, encourage them to keep coughing.",
+          "visual": "cough"
+        },
+        {
+          "title": "Five back blows",
+          "text": "If they can't cough or speak: lean them forward and give five firm blows between the shoulder blades with the heel of your hand.",
+          "visual": "back_blows",
+          "count": 5
+        },
+        {
+          "title": "Five thrusts",
+          "text": "Stand behind them. Make a fist just above the belly button, hold it with your other hand, and pull sharply in and up, five times.",
+          "visual": "abdominal_thrusts",
+          "count": 5
+        },
+        {
+          "title": "Keep alternating",
+          "text": "Repeat five back blows and five thrusts until it comes out. If they stop responding, open Not breathing. This is for adults and children over one year.",
+          "visual": "back_blows",
+          "count": 5
+        }
+      ]
     },
     {
       "id": "unresponsive",
@@ -158,6 +213,44 @@
         "opened his eyes",
         "opened her eyes",
         "alert"
+      ],
+      "steps": [
+        {
+          "title": "Check for a response",
+          "text": "Tap both shoulders and shout their name.",
+          "visual": "tap_shout"
+        },
+        {
+          "title": "Check breathing",
+          "text": "Look at the chest and listen for up to ten seconds. If they are not breathing, go back and open Not breathing.",
+          "visual": "breathing",
+          "timerS": 10
+        },
+        {
+          "title": "Arm out",
+          "text": "If they are breathing: kneel beside them. Move the arm nearest to you out to the side, palm up.",
+          "visual": "recovery_arm"
+        },
+        {
+          "title": "Hand to cheek",
+          "text": "Bring their other arm across the chest and hold the back of that hand against the cheek nearest you.",
+          "visual": "recovery_cheek"
+        },
+        {
+          "title": "Bend the far knee",
+          "text": "With your other hand, pull their far knee up until the foot is flat on the ground.",
+          "visual": "recovery_knee"
+        },
+        {
+          "title": "Roll them towards you",
+          "text": "Keep their hand against the cheek and pull on the bent knee to roll them onto their side.",
+          "visual": "recovery_roll"
+        },
+        {
+          "title": "Keep the airway open",
+          "text": "Tilt the head back a little. Stay with them and keep watching their breathing.",
+          "visual": "recovery_final"
+        }
       ]
     },
     {
@@ -180,7 +273,29 @@
         "wounded",
         "gash"
       ],
-      "say": "Press hard on the wound with a clean cloth, and don't let go. If the blood soaks through, put more cloth on top and keep pressing. Don't remove anything stuck in the wound."
+      "say": "Press hard on the wound with a clean cloth, and don't let go. If the blood soaks through, put more cloth on top and keep pressing. Don't remove anything stuck in the wound.",
+      "steps": [
+        {
+          "title": "Press on the wound",
+          "text": "Press hard on the wound with a clean cloth or your hand.",
+          "visual": "pressure"
+        },
+        {
+          "title": "Keep pressing",
+          "text": "Don't lift the cloth to look. Keep steady pressure until help arrives.",
+          "visual": "pressure"
+        },
+        {
+          "title": "Add more cloth",
+          "text": "If blood soaks through, put more cloth on top and keep pressing. Don't take the first one off.",
+          "visual": "more_cloth"
+        },
+        {
+          "title": "Leave objects in",
+          "text": "Don't remove anything stuck in the wound. Press around it instead.",
+          "visual": "no_remove"
+        }
+      ]
     },
     {
       "id": "seizure",
@@ -199,7 +314,34 @@
         "epileptic",
         "having a fit"
       ],
-      "say": "Don't hold them down, and don't put anything in their mouth. Move hard things away and cushion their head. When the shaking stops, roll them onto their side and check their breathing."
+      "say": "Don't hold them down, and don't put anything in their mouth. Move hard things away and cushion their head. When the shaking stops, roll them onto their side and check their breathing.",
+      "steps": [
+        {
+          "title": "Make space",
+          "text": "Move hard or sharp things away from them. Don't hold them down.",
+          "visual": "clear_area"
+        },
+        {
+          "title": "Protect the head",
+          "text": "Put something soft under their head.",
+          "visual": "cushion_head"
+        },
+        {
+          "title": "Nothing in the mouth",
+          "text": "Don't put anything in their mouth.",
+          "visual": "no_mouth"
+        },
+        {
+          "title": "Note the time",
+          "text": "Notice when the shaking started and tell the responders.",
+          "visual": "clock"
+        },
+        {
+          "title": "When it stops",
+          "text": "Roll them onto their side and check their breathing.",
+          "visual": "recovery_final"
+        }
+      ]
     },
     {
       "id": "chest_pain",
@@ -220,7 +362,24 @@
         "pressure in his chest",
         "pressure in her chest"
       ],
-      "say": "Help them sit down and rest, leaning back with their knees bent. Loosen tight clothing and keep them calm and still. Tell me at once if they stop responding."
+      "say": "Help them sit down and rest, leaning back with their knees bent. Loosen tight clothing and keep them calm and still. Tell me at once if they stop responding.",
+      "steps": [
+        {
+          "title": "Sit them down",
+          "text": "Help them sit down and rest, leaning back with knees bent.",
+          "visual": "sit_rest"
+        },
+        {
+          "title": "Loosen and calm",
+          "text": "Loosen tight clothing. Keep them calm and still.",
+          "visual": "sit_rest"
+        },
+        {
+          "title": "Watch them",
+          "text": "Stay with them. If they stop responding, open Not responding.",
+          "visual": "breathing"
+        }
+      ]
     },
     {
       "id": "burn",
@@ -237,7 +396,30 @@
         "boiling water",
         "hot oil"
       ],
-      "say": "Cool the burn under cool running water for at least ten minutes. Take off rings or tight things near it, unless they are stuck. Then cover it loosely with a clean cloth. Don't use ice, creams or butter."
+      "say": "Cool the burn under cool running water for at least ten minutes. Take off rings or tight things near it, unless they are stuck. Then cover it loosely with a clean cloth. Don't use ice, creams or butter.",
+      "steps": [
+        {
+          "title": "Cool the burn",
+          "text": "Hold the burn under cool running water for at least ten minutes.",
+          "visual": "cool_water",
+          "timerS": 600
+        },
+        {
+          "title": "Take off tight things",
+          "text": "Remove rings, watches or tight clothing near the burn, unless they are stuck to it.",
+          "visual": "remove_rings"
+        },
+        {
+          "title": "Cover it loosely",
+          "text": "Cover the burn loosely with a clean cloth.",
+          "visual": "cover_cloth"
+        },
+        {
+          "title": "Do not use",
+          "text": "Don't use ice, creams or butter, and don't burst blisters.",
+          "visual": "no_ice"
+        }
+      ]
     },
     {
       "id": "head_neck",
@@ -266,7 +448,24 @@
         "crash",
         "crashed"
       ],
-      "say": "Don't move them unless they are in danger where they are. Ask them to keep still, and keep their head and neck in the position you found them."
+      "say": "Don't move them unless they are in danger where they are. Ask them to keep still, and keep their head and neck in the position you found them.",
+      "steps": [
+        {
+          "title": "Keep them still",
+          "text": "Don't move them unless they are in danger where they are. Ask them to stay still.",
+          "visual": "keep_still"
+        },
+        {
+          "title": "Support the head",
+          "text": "Keep their head and neck in the position you found them.",
+          "visual": "support_head"
+        },
+        {
+          "title": "Watch them",
+          "text": "Stay with them and tell me if anything changes.",
+          "visual": "breathing"
+        }
+      ]
     },
     {
       "id": "fracture",
@@ -288,7 +487,19 @@
         "can't move his leg",
         "can't move her leg"
       ],
-      "say": "Don't try to straighten it. Keep the injured part still and supported in the position you found it."
+      "say": "Don't try to straighten it. Keep the injured part still and supported in the position you found it.",
+      "steps": [
+        {
+          "title": "Don't straighten it",
+          "text": "Don't try to straighten the injured part.",
+          "visual": "no_straighten"
+        },
+        {
+          "title": "Keep it still",
+          "text": "Support it in the position you found it, with your hands or something soft.",
+          "visual": "support_limb"
+        }
+      ]
     },
     {
       "id": "vomiting",
@@ -303,7 +514,14 @@
         "threw up",
         "being sick"
       ],
-      "say": "If they are lying down, roll them onto their side so their airway stays clear. Stay with them."
+      "say": "If they are lying down, roll them onto their side so their airway stays clear. Stay with them.",
+      "steps": [
+        {
+          "title": "Onto their side",
+          "text": "If they are lying down, roll them onto their side so the airway stays clear. Stay with them.",
+          "visual": "recovery_final"
+        }
+      ]
     },
     {
       "id": "dizzy",
@@ -319,7 +537,19 @@
         "about to faint",
         "going to faint"
       ],
-      "say": "Help them sit or lie down so they can't fall. If they have no injury, raising their legs a little can help. Tell me if they stop responding."
+      "say": "Help them sit or lie down so they can't fall. If they have no injury, raising their legs a little can help. Tell me if they stop responding.",
+      "steps": [
+        {
+          "title": "Sit or lie down",
+          "text": "Help them sit or lie down so they can't fall.",
+          "visual": "lie_legs_up"
+        },
+        {
+          "title": "Raise the legs",
+          "text": "If they have no injury, raising their legs a little can help. Tell me if they stop responding.",
+          "visual": "lie_legs_up"
+        }
+      ]
     },
     {
       "id": "cold",
@@ -335,7 +565,14 @@
         "feels cold",
         "so cold"
       ],
-      "say": "Keep them warm. Cover them with a coat or blanket, and put something under them if they are on cold ground."
+      "say": "Keep them warm. Cover them with a coat or blanket, and put something under them if they are on cold ground.",
+      "steps": [
+        {
+          "title": "Keep them warm",
+          "text": "Cover them with a coat or blanket, and put something under them if they are on cold ground.",
+          "visual": "blanket"
+        }
+      ]
     },
     {
       "id": "food_drink",
@@ -368,6 +605,13 @@
         "choking",
         "choked",
         "boiling water"
+      ],
+      "steps": [
+        {
+          "title": "Nothing to eat or drink",
+          "text": "Don't give them anything to eat or drink for now. The responders will decide that.",
+          "visual": "no_food"
+        }
       ]
     },
     {
@@ -393,7 +637,14 @@
         "drag him",
         "drag her"
       ],
-      "say": "Don't move them unless they are in danger where they are. Keep them still and comfortable until help arrives."
+      "say": "Don't move them unless they are in danger where they are. Keep them still and comfortable until help arrives.",
+      "steps": [
+        {
+          "title": "Don't move them",
+          "text": "Don't move them unless they are in danger where they are. Keep them still and comfortable until help arrives.",
+          "visual": "keep_still"
+        }
+      ]
     }
   ]
 }

@@ -56,7 +56,7 @@ import java.util.Locale
 
 /** The transcript: what the user said, what the assistant said, and what the phone did, in order. */
 @Composable
-fun Conversation(vm: MainViewModel, state: IncidentState) {
+fun Conversation(vm: MainViewModel, state: IncidentState, onOpenGuide: (String) -> Unit) {
     val speaking by vm.speaking.collectAsState()
     val busy by vm.busy.collectAsState()
     val heard by vm.heard.collectAsState()
@@ -87,6 +87,9 @@ fun Conversation(vm: MainViewModel, state: IncidentState) {
                 }
                 is ChatItem.Note -> NoteRow(item, fmt.format(item.ts))
                 is ChatItem.Photo -> PhotoBubble(item.path, fmt.format(item.ts))
+                is ChatItem.GuideLink -> Row(Modifier.padding(start = 36.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    item.topics.forEach { (id, title) -> SmallButton("Show me: $title", Palette.Teal, filled = true) { onOpenGuide(id) } }
+                }
             }
         }
         if (speaking) item { SpeakingRow { vm.stopTalking() } }

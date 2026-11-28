@@ -155,6 +155,11 @@ class IncidentCoordinator(
 
             is Event.TopicChosen -> event
 
+            is Event.GuideOpened -> {
+                ctx.config.cards.topic(event.topicId)?.let { store.journal("guide", it.title) }
+                null
+            }
+
             is Event.HelperJoined -> {
                 store.update { s ->
                     val existing = s.helpers.firstOrNull { it.id == event.helperId }

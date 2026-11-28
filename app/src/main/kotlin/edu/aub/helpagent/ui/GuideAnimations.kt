@@ -1,0 +1,505 @@
+package edu.aub.helpagent.ui
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+/*
+ * The illustrations of the step-by-step guides. Each one is a small looping animation drawn with
+ * simple shapes: the person being helped is grey-blue, the helper is teal, and red marks where to
+ * act or what not to do. Drawn in code so there are no image files and nothing to download.
+ */
+
+private val Patient = Color(0xFF546E7A)
+private val PatientLight = Color(0xFF90A4AE)
+private val Helper = Color(0xFF00796B)
+private val Accent = Color(0xFFC62828)
+private val Ground = Color(0xFFCFD8DC)
+private val Water = Color(0xFF1E88E5)
+private val Cloth = Color(0xFFFFFFFF)
+private val ClothEdge = Color(0xFFB0BEC5)
+
+/** Draws the named illustration. [beatMs] makes the motion follow a beat (compressions); [count] splits the loop into that many hits. */
+@Composable
+fun GuideVisual(visual: String, modifier: Modifier = Modifier, beatMs: Int? = null, count: Int? = null) {
+    val loopMs = beatMs ?: ((count ?: 0) * 800).takeIf { it > 0 } ?: 2400
+    val transition = rememberInfiniteTransition(label = visual)
+    val t by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(loopMs, easing = LinearEasing), RepeatMode.Restart), label = "t")
+    Canvas(modifier.fillMaxSize()) {
+        when (visual) {
+            "tap_shout" -> tapShout(t)
+            "kneel_beside" -> kneelBeside(t)
+            "hands_on_chest" -> handsOnChest(t)
+            "compressions" -> compressions(t)
+            "breathing" -> breathing(t)
+            "recovery_arm" -> recovery(Poses.back, Poses.arm, t)
+            "recovery_cheek" -> recovery(Poses.arm, Poses.cheek, t)
+            "recovery_knee" -> recovery(Poses.cheek, Poses.knee, t)
+            "recovery_roll" -> recovery(Poses.knee, Poses.side, t)
+            "recovery_final" -> { recovery(Poses.side, Poses.side, t); breathArcs(Offset(size.width * 0.62f, size.height * 0.16f), t) }
+            "cough" -> cough(t)
+            "back_blows" -> backBlows(t, count ?: 5)
+            "abdominal_thrusts" -> thrusts(t, count ?: 5)
+            "pressure" -> pressure(t)
+            "more_cloth" -> moreCloth(t)
+            "no_remove" -> noRemove(t)
+            "clear_area" -> clearArea(t)
+            "cushion_head" -> cushionHead(t)
+            "no_mouth" -> noMouth(t)
+            "clock" -> clock(t)
+            "sit_rest" -> sitRest(t)
+            "cool_water" -> coolWater(t)
+            "remove_rings" -> removeRings(t)
+            "cover_cloth" -> coverCloth(t)
+            "no_ice" -> noIce(t)
+            "keep_still" -> keepStill(t)
+            "support_head" -> supportHead(t)
+            "no_straighten" -> noStraighten(t)
+            "support_limb" -> supportLimb(t)
+            "lie_legs_up" -> legsUp(t)
+            "blanket" -> blanket(t)
+            "no_food" -> noFood(t)
+            else -> pulseCross(t)
+        }
+    }
+}
+
+/* ---------------- drawing helpers ---------------- */
+
+private val DrawScope.u get() = size.height / 10f
+private fun DrawScope.p(x: Float, y: Float) = Offset(size.width * x, size.height * y)
+private fun DrawScope.limb(a: Offset, b: Offset, w: Float, c: Color) = drawLine(c, a, b, strokeWidth = w, cap = StrokeCap.Round)
+private fun polar(from: Offset, deg: Float, len: Float) = Offset(from.x + len * cos(deg * PI / 180).toFloat(), from.y + len * sin(deg * PI / 180).toFloat())
+private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+/** 0 -> 1 -> 0 over one loop. */
+private fun wave(t: Float) = (0.5f - 0.5f * cos(2 * PI * t).toFloat())
+/** Moves from 0 to 1 in the first 60% of the loop, then holds. */
+private fun settle(t: Float) = (t / 0.6f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+
+private fun DrawScope.ground(y: Float = 0.8f) = drawLine(Ground, p(0.06f, y), p(0.94f, y), strokeWidth = u * 0.18f, cap = StrokeCap.Round)
+
+/** Someone lying on their back, seen from the side. [lift] raises the chest a little (breathing). */
+private fun DrawScope.lying(lift: Float = 0f, squash: Float = 0f, legsUp: Float = 0f, color: Color = Patient) {
+    val g = size.height * 0.8f
+    drawCircle(color, u * 0.8f, Offset(size.width * 0.2f, g - u * 0.95f))
+    limb(Offset(size.width * 0.31f, g - u * 0.85f - lift + squash), Offset(size.width * 0.56f, g - u * 0.85f - lift * 0.4f + squash * 0.4f), u * (1.6f - squash / u * 0.5f), color)
+    val hip = Offset(size.width * 0.58f, g - u * 0.7f)
+    val knee = Offset(size.width * 0.72f, g - u * 0.65f - legsUp * u * 1.4f)
+    limb(hip, knee, u * 1.0f, color); limb(knee, Offset(size.width * 0.87f, g - u * 0.55f - legsUp * u * 2.4f), u * 0.9f, color)
+}
+
+/** Someone kneeling beside the chest, arms straight down. [down] is how far the shoulders drop while pushing. */
+private fun DrawScope.kneeling(down: Float = 0f, handsAt: Offset? = null, alpha: Float = 1f, shift: Float = 0f) {
+    val g = size.height * 0.8f
+    val c = Helper.copy(alpha = alpha)
+    val x = size.width * 0.43f + shift
+    val hip = Offset(x + u * 2.2f, g - u * 2.0f)
+    val shoulder = Offset(x + u * 0.5f, g - u * 4.6f + down)
+    limb(Offset(x + u * 0.7f, g - u * 0.4f), hip, u * 1.0f, c)                      // thigh, knee on the ground
+    limb(Offset(x + u * 0.7f, g - u * 0.4f), Offset(x + u * 3.0f, g - u * 0.4f), u * 0.9f, c) // shin
+    limb(hip, shoulder, u * 1.5f, c)                                               // back
+    drawCircle(c, u * 0.8f, Offset(shoulder.x - u * 0.2f, shoulder.y - u * 1.3f))  // head
+    handsAt?.let { limb(shoulder, it, u * 0.7f, c) }                                // straight arms
+}
+
+private fun DrawScope.ring(center: Offset, r: Float, a: Float, color: Color = Accent) = drawCircle(color.copy(alpha = a.coerceIn(0f, 1f)), r, center, style = Stroke(width = u * 0.16f))
+private fun DrawScope.rings(center: Offset, t: Float, color: Color = Accent) { for (i in 0..1) { val k = (t + i * 0.5f) % 1f; ring(center, u * (0.6f + k * 1.6f), 1f - k, color) } }
+
+private fun DrawScope.arrow(from: Offset, to: Offset, color: Color = Accent, w: Float = u * 0.28f) {
+    drawLine(color, from, to, strokeWidth = w, cap = StrokeCap.Round)
+    val ang = Math.toDegrees(kotlin.math.atan2((to.y - from.y).toDouble(), (to.x - from.x).toDouble())).toFloat()
+    drawLine(color, to, polar(to, ang + 150, u * 0.8f), strokeWidth = w, cap = StrokeCap.Round)
+    drawLine(color, to, polar(to, ang - 150, u * 0.8f), strokeWidth = w, cap = StrokeCap.Round)
+}
+
+/** A red "do not" cross over something. */
+private fun DrawScope.forbidden(center: Offset, r: Float, t: Float) {
+    val a = 0.7f + 0.3f * wave(t)
+    drawCircle(Accent.copy(alpha = a), r, center, style = Stroke(width = u * 0.35f))
+    drawLine(Accent.copy(alpha = a), polar(center, 225f, r), polar(center, 45f, r), strokeWidth = u * 0.35f, cap = StrokeCap.Round)
+}
+
+private fun DrawScope.breathArcs(at: Offset, t: Float) {
+    for (i in 0..2) { val k = (t + i / 3f) % 1f; drawArc(Water.copy(alpha = 1f - k), -40f, 80f, false, Offset(at.x - u * (0.4f + k * 1.6f), at.y - u * (0.4f + k * 1.6f)), Size(u * (0.8f + k * 3.2f), u * (0.8f + k * 3.2f)), style = Stroke(u * 0.16f, cap = StrokeCap.Round)) }
+}
+
+/* ---------------- CPR ---------------- */
+
+private fun DrawScope.tapShout(t: Float) {
+    ground(); lying()
+    val tap = wave((t * 2f) % 1f)
+    val shoulder = Offset(size.width * 0.33f, size.height * 0.8f - u * 1.7f - (1 - tap) * u * 0.6f)
+    kneeling(handsAt = shoulder)
+    rings(Offset(size.width * 0.33f, size.height * 0.8f - u * 1.6f), (t * 2f) % 1f)
+    // shouting
+    for (i in 0..2) { val k = (t + i / 3f) % 1f; drawArc(Helper.copy(alpha = 1f - k), 150f, 60f, false, Offset(size.width * 0.43f - u * (1.2f + k * 1.5f), size.height * 0.8f - u * (6.2f + k * 1.5f)), Size(u * (2.4f + k * 3f), u * (2.4f + k * 3f)), style = Stroke(u * 0.16f, cap = StrokeCap.Round)) }
+}
+
+private fun DrawScope.kneelBeside(t: Float) {
+    ground(); lying()
+    val s = settle(t)
+    kneeling(alpha = 0.3f + 0.7f * s, shift = (1 - s) * u * 3f, handsAt = null)
+    // firm, flat surface
+    drawLine(Helper.copy(alpha = 0.6f), p(0.14f, 0.87f), p(0.9f, 0.87f), strokeWidth = u * 0.12f, cap = StrokeCap.Round)
+}
+
+/** Looking down at the chest: where the hands go. */
+private fun DrawScope.handsOnChest(t: Float) {
+    val c = p(0.5f, 0.52f)
+    drawRoundRect(PatientLight, Offset(c.x - u * 3.2f, c.y - u * 3.6f), Size(u * 6.4f, u * 7.4f), CornerRadius(u * 2.2f, u * 2.2f))
+    drawCircle(Patient, u * 1.3f, Offset(c.x, c.y - u * 4.2f))
+    // centre of the chest
+    drawLine(Color.White.copy(alpha = 0.9f), Offset(c.x, c.y - u * 2.6f), Offset(c.x, c.y + u * 1.6f), strokeWidth = u * 0.1f)
+    rings(c, t)
+    val s = settle(t)
+    // first hand, then the second on top
+    drawRoundRect(Helper, Offset(c.x - u * 1.5f, c.y - u * 0.7f), Size(u * 3.0f, u * 1.5f), CornerRadius(u * 0.7f, u * 0.7f))
+    drawRoundRect(Helper.copy(alpha = 0.55f + 0.45f * s), Offset(c.x - u * 1.5f + (1 - s) * u * 3.5f, c.y - u * 0.9f - (1 - s) * u * 1.5f), Size(u * 3.0f, u * 1.5f), CornerRadius(u * 0.7f, u * 0.7f))
+}
+
+/** One push per loop: quick down, slower release. The loop length is the beat. */
+private fun DrawScope.compressions(t: Float) {
+    val press = if (t < 0.4f) t / 0.4f else 1f - (t - 0.4f) / 0.6f
+    val depth = press * u * 0.6f
+    ground(); lying(squash = depth)
+    val chest = Offset(size.width * 0.43f, size.height * 0.8f - u * 1.75f + depth)
+    kneeling(down = depth, handsAt = chest)
+    drawRoundRect(Helper, Offset(chest.x - u * 0.7f, chest.y - u * 0.3f), Size(u * 1.4f, u * 0.6f), CornerRadius(u * 0.3f, u * 0.3f))
+    ring(chest, u * (0.8f + press * 1.4f), 1f - press)
+    arrow(Offset(size.width * 0.16f, size.height * 0.18f), Offset(size.width * 0.16f, size.height * 0.18f + u * (1.2f + press * 0.8f)))
+}
+
+private fun DrawScope.breathing(t: Float) {
+    ground(); lying(lift = wave(t) * u * 0.35f)
+    breathArcs(Offset(size.width * 0.22f, size.height * 0.8f - u * 2.2f), t)
+    // watch the chest
+    arrow(Offset(size.width * 0.44f, size.height * 0.22f), Offset(size.width * 0.44f, size.height * 0.8f - u * 2.6f), Helper)
+}
+
+/* ---------------- recovery position (seen from above) ---------------- */
+
+/** Angles in degrees: 0 = to the right, 90 = towards the feet, 180 = left, 270 = towards the head. */
+private data class Pose(
+    val rArm: Pair<Float, Float>, val lArm: Pair<Float, Float>, val rLeg: Pair<Float, Float>, val lLeg: Pair<Float, Float>,
+    val width: Float = 1f, val shift: Float = 0f, val face: Float = 0f,
+)
+
+private object Poses {
+    val back = Pose(80f to 90f, 100f to 90f, 88f to 90f, 92f to 90f)
+    val arm = back.copy(rArm = 0f to 270f)
+    val cheek = arm.copy(lArm = 5f to 285f)
+    val knee = cheek.copy(lLeg = 140f to 55f)
+    val side = knee.copy(lLeg = 35f to 125f, lArm = 0f to 280f, width = 0.62f, shift = 0.7f, face = 1f)
+}
+
+private fun mix(a: Pair<Float, Float>, b: Pair<Float, Float>, t: Float) = lerp(a.first, b.first, t) to lerp(a.second, b.second, t)
+
+private fun DrawScope.recovery(from: Pose, to: Pose, t: Float) {
+    val s = settle(t)
+    val pose = Pose(mix(from.rArm, to.rArm, s), mix(from.lArm, to.lArm, s), mix(from.rLeg, to.rLeg, s), mix(from.lLeg, to.lLeg, s), lerp(from.width, to.width, s), lerp(from.shift, to.shift, s), lerp(from.face, to.face, s))
+    val cx = size.width * 0.44f + pose.shift * u
+    val tw = u * 2.2f * pose.width
+    // mat
+    drawRoundRect(Ground.copy(alpha = 0.5f), p(0.14f, 0.04f), Size(size.width * 0.72f, size.height * 0.92f), CornerRadius(u, u))
+    val shoulderY = size.height * 0.29f; val hipY = size.height * 0.52f
+    // the leg and arm that end up underneath are drawn first
+    val rHip = Offset(cx + tw * 0.25f, hipY); val lHip = Offset(cx - tw * 0.25f, hipY)
+    val rKnee = polar(rHip, pose.rLeg.first, u * 1.65f); limb(rHip, rKnee, u * 0.95f, PatientLight); limb(rKnee, polar(rKnee, pose.rLeg.second, u * 1.65f), u * 0.85f, PatientLight)
+    val rSh = Offset(cx + tw * 0.45f, shoulderY)
+    val rElbow = polar(rSh, pose.rArm.first, u * 1.5f); limb(rSh, rElbow, u * 0.7f, PatientLight); limb(rElbow, polar(rElbow, pose.rArm.second, u * 1.4f), u * 0.65f, PatientLight)
+    limb(Offset(cx, shoulderY), Offset(cx, hipY), tw, Patient)
+    drawCircle(Patient, u * 0.85f, Offset(cx + pose.face * u * 0.15f, size.height * 0.155f))
+    drawCircle(Color.White, u * 0.16f, Offset(cx + pose.face * u * 0.6f, size.height * 0.155f)) // which way the face looks
+    val lKnee = polar(lHip, pose.lLeg.first, u * 1.65f); limb(lHip, lKnee, u * 0.95f, Patient); limb(lKnee, polar(lKnee, pose.lLeg.second, u * 1.65f), u * 0.85f, Patient)
+    val lSh = Offset(cx - tw * 0.45f, shoulderY)
+    val lElbow = polar(lSh, pose.lArm.first, u * 1.5f); limb(lSh, lElbow, u * 0.7f, Patient); val lHand = polar(lElbow, pose.lArm.second, u * 1.4f); limb(lElbow, lHand, u * 0.65f, Patient)
+    // the part that moves in this step is marked while it moves
+    if (from != to && s < 1f) {
+        val moving = when { from.rArm != to.rArm -> polar(rElbow, pose.rArm.second, u * 1.4f); from.lLeg != to.lLeg -> lKnee; else -> lHand }
+        ring(moving, u * (0.7f + (1 - s) * 0.8f), 1f)
+    }
+    // you kneel on this side
+    drawCircle(Helper, u * 0.55f, p(0.86f, 0.5f))
+}
+
+/* ---------------- choking ---------------- */
+
+/** Someone standing, seen from the side, leaning forward by [lean] degrees. Returns where the back, belly and mouth are. */
+private fun DrawScope.standing(x: Float, lean: Float, color: Color = Patient, drawArm: Boolean = true): Triple<Offset, Offset, Offset> {
+    val g = size.height * 0.86f
+    val hip = Offset(x, g - u * 3.6f)
+    limb(Offset(x, g), hip, u * 1.1f, color)
+    val shoulder = polar(hip, 270f + lean, u * 2.8f)
+    limb(hip, shoulder, u * 1.6f, color)
+    val head = polar(shoulder, 270f + lean, u * 1.4f)
+    drawCircle(color, u * 0.85f, head)
+    if (drawArm) limb(shoulder, polar(shoulder, 90f + lean * 0.5f, u * 2.2f), u * 0.6f, color)
+    val mid = Offset((hip.x + shoulder.x) / 2, (hip.y + shoulder.y) / 2)
+    return Triple(polar(mid, 180f + lean, u * 0.8f), polar(mid, lean, u * 0.8f), polar(head, lean, u * 0.9f))
+}
+
+private fun DrawScope.cough(t: Float) {
+    ground(0.86f)
+    val (_, _, mouth) = standing(size.width * 0.4f, 12f)
+    for (i in 0..2) { val k = (t * 2f + i / 3f) % 1f; drawArc(Accent.copy(alpha = 1f - k), -35f, 70f, false, Offset(mouth.x - u * (0.3f + k * 1.8f), mouth.y - u * (0.3f + k * 1.8f)), Size(u * (0.6f + k * 3.6f), u * (0.6f + k * 3.6f)), style = Stroke(u * 0.18f, cap = StrokeCap.Round)) }
+}
+
+private fun DrawScope.backBlows(t: Float, count: Int) {
+    ground(0.86f)
+    val (back, _, _) = standing(size.width * 0.56f, 38f)
+    val hit = wave((t * count) % 1f)
+    val helperX = size.width * 0.3f
+    val g = size.height * 0.86f
+    limb(Offset(helperX, g), Offset(helperX, g - u * 3.6f), u * 1.1f, Helper)
+    val sh = Offset(helperX + u * 0.2f, g - u * 6.3f)
+    limb(Offset(helperX, g - u * 3.6f), sh, u * 1.6f, Helper); drawCircle(Helper, u * 0.85f, Offset(sh.x, sh.y - u * 1.4f))
+    val hand = Offset(lerp(back.x - u * 2.2f, back.x, hit), lerp(back.y - u * 1.6f, back.y, hit))
+    limb(sh, hand, u * 0.7f, Helper)
+    drawCircle(Helper, u * 0.45f, hand)
+    if (hit > 0.75f) rings(back, (hit - 0.75f) * 4f)
+}
+
+private fun DrawScope.thrusts(t: Float, count: Int) {
+    ground(0.86f)
+    val x = size.width * 0.52f
+    val (_, belly, _) = standing(x, 6f, drawArm = false)
+    val pull = wave((t * count) % 1f)
+    val g = size.height * 0.86f
+    // helper behind, arms around
+    val hx = x - u * 1.7f
+    limb(Offset(hx, g), Offset(hx, g - u * 3.6f), u * 1.1f, Helper)
+    val sh = Offset(hx + u * 0.2f, g - u * 6.3f)
+    limb(Offset(hx, g - u * 3.6f), sh, u * 1.6f, Helper); drawCircle(Helper, u * 0.85f, Offset(sh.x - u * 0.1f, sh.y - u * 1.4f))
+    val fist = Offset(belly.x - pull * u * 0.5f, belly.y + u * 0.3f - pull * u * 0.5f)
+    limb(sh, fist, u * 0.7f, Helper); drawCircle(Helper, u * 0.5f, fist)
+    arrow(Offset(belly.x + u * 2.4f, belly.y + u * 1.0f), Offset(belly.x + u * 2.4f - u * (0.6f + pull * 0.8f), belly.y + u * 1.0f - u * (0.6f + pull * 0.8f)))
+}
+
+/* ---------------- bleeding ---------------- */
+
+private fun DrawScope.forearm(y: Float = 0.55f) = limb(p(0.12f, y), p(0.88f, y), u * 2.4f, PatientLight)
+
+private fun DrawScope.pressure(t: Float) {
+    forearm(); val c = p(0.5f, 0.55f)
+    drawCircle(Accent, u * 0.7f, c)
+    val press = wave(t)
+    drawRoundRect(Cloth, Offset(c.x - u * 1.6f, c.y - u * 1.1f), Size(u * 3.2f, u * 2.2f), CornerRadius(u * 0.3f, u * 0.3f))
+    drawRoundRect(ClothEdge, Offset(c.x - u * 1.6f, c.y - u * 1.1f), Size(u * 3.2f, u * 2.2f), CornerRadius(u * 0.3f, u * 0.3f), style = Stroke(u * 0.08f))
+    drawRoundRect(Helper, Offset(c.x - u * 1.3f, c.y - u * 0.9f - (1 - press) * u * 0.5f), Size(u * 2.6f, u * 1.6f), CornerRadius(u * 0.7f, u * 0.7f))
+    limb(Offset(c.x, c.y - u * 0.9f - (1 - press) * u * 0.5f), Offset(c.x + u * 0.6f, size.height * 0.08f), u * 1.2f, Helper)
+    arrow(Offset(c.x - u * 3.2f, size.height * 0.12f), Offset(c.x - u * 3.2f, size.height * 0.12f + u * (1.4f + press * 0.8f)))
+    ring(c, u * (1.9f + press * 0.9f), 1f - press)
+}
+
+private fun DrawScope.moreCloth(t: Float) {
+    forearm(0.62f); val c = p(0.5f, 0.62f)
+    drawRoundRect(Color(0xFFEF9A9A), Offset(c.x - u * 1.6f, c.y - u * 1.3f), Size(u * 3.2f, u * 2.2f), CornerRadius(u * 0.3f, u * 0.3f))
+    val s = settle(t)
+    drawRoundRect(Cloth, Offset(c.x - u * 1.7f, c.y - u * 1.7f - (1 - s) * u * 3f), Size(u * 3.4f, u * 2.2f), CornerRadius(u * 0.3f, u * 0.3f))
+    drawRoundRect(ClothEdge, Offset(c.x - u * 1.7f, c.y - u * 1.7f - (1 - s) * u * 3f), Size(u * 3.4f, u * 2.2f), CornerRadius(u * 0.3f, u * 0.3f), style = Stroke(u * 0.08f))
+    if (s < 1f) arrow(Offset(c.x + u * 2.8f, size.height * 0.1f), Offset(c.x + u * 2.8f, size.height * 0.1f + u * 1.8f), Helper)
+}
+
+private fun DrawScope.noRemove(t: Float) {
+    forearm(); val c = p(0.5f, 0.55f)
+    drawCircle(Accent, u * 0.6f, c)
+    limb(Offset(c.x, c.y), Offset(c.x + u * 0.5f, c.y - u * 2.6f), u * 0.4f, Color(0xFF37474F)) // the object
+    forbidden(Offset(c.x + u * 0.25f, c.y - u * 1.6f), u * 2.0f, t)
+}
+
+/* ---------------- seizure ---------------- */
+
+private fun DrawScope.clearArea(t: Float) {
+    ground(); lying()
+    val k = settle(t)
+    val g = size.height * 0.8f
+    drawRoundRect(Color(0xFF8D6E63), Offset(lerp(size.width * 0.30f, size.width * 0.06f, k), g - u * 4.4f), Size(u * 1.6f, u * 1.6f), CornerRadius(u * 0.2f, u * 0.2f))
+    drawRoundRect(Color(0xFF8D6E63), Offset(lerp(size.width * 0.62f, size.width * 0.84f, k), g - u * 4.8f), Size(u * 1.4f, u * 2.0f), CornerRadius(u * 0.2f, u * 0.2f))
+    arrow(Offset(size.width * 0.34f, g - u * 5.6f), Offset(size.width * 0.2f, g - u * 5.6f)); arrow(Offset(size.width * 0.62f, g - u * 5.8f), Offset(size.width * 0.78f, g - u * 5.8f))
+}
+
+private fun DrawScope.cushionHead(t: Float) {
+    ground()
+    val s = settle(t); val g = size.height * 0.8f
+    drawRoundRect(Helper, Offset(lerp(-u * 2f, size.width * 0.11f, s), g - u * 0.7f), Size(u * 3.0f, u * 0.75f), CornerRadius(u * 0.4f, u * 0.4f))
+    lying()
+    ring(Offset(size.width * 0.2f, g - u * 0.95f), u * 1.5f, 0.3f + 0.7f * wave(t))
+}
+
+private fun DrawScope.face(c: Offset) { drawCircle(PatientLight, u * 3.0f, c); drawCircle(Patient, u * 0.3f, Offset(c.x - u * 1.0f, c.y - u * 0.7f)); drawCircle(Patient, u * 0.3f, Offset(c.x + u * 1.0f, c.y - u * 0.7f)) }
+
+private fun DrawScope.noMouth(t: Float) {
+    val c = p(0.5f, 0.5f); face(c)
+    drawOval(Patient, Offset(c.x - u * 0.8f, c.y + u * 0.9f), Size(u * 1.6f, u * 0.9f))
+    forbidden(Offset(c.x, c.y + u * 1.35f), u * 1.5f, t)
+}
+
+private fun DrawScope.clock(t: Float) {
+    val c = p(0.5f, 0.5f)
+    drawCircle(Color.White, u * 3.4f, c); drawCircle(Patient, u * 3.4f, c, style = Stroke(u * 0.35f))
+    for (i in 0 until 12) drawLine(Patient, polar(c, i * 30f, u * 2.7f), polar(c, i * 30f, u * 3.1f), strokeWidth = u * 0.14f, cap = StrokeCap.Round)
+    limb(c, polar(c, 300f, u * 1.7f), u * 0.3f, Patient)
+    rotate(t * 360f, c) { limb(c, Offset(c.x, c.y - u * 2.5f), u * 0.2f, Accent) }
+    drawCircle(Accent, u * 0.3f, c)
+}
+
+/* ---------------- sitting, legs up, warmth ---------------- */
+
+private fun DrawScope.sitRest(t: Float) {
+    ground()
+    val g = size.height * 0.8f
+    // something to lean on
+    limb(Offset(size.width * 0.3f, g), Offset(size.width * 0.24f, g - u * 5.4f), u * 0.5f, Ground)
+    val hip = Offset(size.width * 0.38f, g - u * 0.7f)
+    val shoulder = Offset(size.width * 0.31f, g - u * 3.8f - wave(t) * u * 0.12f)
+    limb(hip, shoulder, u * 1.6f, Patient); drawCircle(Patient, u * 0.85f, Offset(shoulder.x - u * 0.2f, shoulder.y - u * 1.4f))
+    val knee = Offset(size.width * 0.55f, g - u * 2.3f)
+    limb(hip, knee, u * 1.05f, Patient); limb(knee, Offset(size.width * 0.66f, g - u * 0.4f), u * 0.95f, Patient)
+    breathArcs(Offset(shoulder.x + u * 0.8f, shoulder.y - u * 1.4f), t)
+}
+
+private fun DrawScope.legsUp(t: Float) {
+    ground()
+    val up = settle(t)
+    val g = size.height * 0.8f
+    drawRoundRect(Helper, Offset(size.width * 0.68f, g - u * 2.2f * up - u * 0.1f), Size(u * 3.2f, u * 2.2f * up + u * 0.1f), CornerRadius(u * 0.3f, u * 0.3f))
+    lying(legsUp = up)
+    if (up < 1f) arrow(Offset(size.width * 0.9f, g - u * 1.0f), Offset(size.width * 0.9f, g - u * 3.4f), Helper)
+}
+
+private fun DrawScope.blanket(t: Float) {
+    ground(); lying()
+    val s = settle(t); val g = size.height * 0.8f
+    val right = lerp(size.width * 0.9f, size.width * 0.28f, s)
+    drawRoundRect(Helper.copy(alpha = 0.9f), Offset(right, g - u * 1.9f), Size(size.width * 0.9f - right, u * 1.9f), CornerRadius(u * 0.6f, u * 0.6f))
+    // something underneath, off the cold ground
+    drawLine(Helper, p(0.14f, 0.84f), p(0.9f, 0.84f), strokeWidth = u * 0.3f, cap = StrokeCap.Round)
+}
+
+private fun DrawScope.keepStill(t: Float) {
+    ground(); lying()
+    val g = size.height * 0.8f; val a = 0.4f + 0.6f * wave(t)
+    // brackets around the whole person: do not move
+    val l = size.width * 0.08f; val r = size.width * 0.92f; val top = g - u * 3.2f; val w = u * 0.3f
+    for ((x, d) in listOf(l to 1f, r to -1f)) {
+        drawLine(Accent.copy(alpha = a), Offset(x, top), Offset(x, g + u * 0.5f), strokeWidth = w, cap = StrokeCap.Round)
+        drawLine(Accent.copy(alpha = a), Offset(x, top), Offset(x + d * u, top), strokeWidth = w, cap = StrokeCap.Round)
+        drawLine(Accent.copy(alpha = a), Offset(x, g + u * 0.5f), Offset(x + d * u, g + u * 0.5f), strokeWidth = w, cap = StrokeCap.Round)
+    }
+}
+
+private fun DrawScope.supportHead(t: Float) {
+    ground(); lying()
+    val g = size.height * 0.8f; val head = Offset(size.width * 0.2f, g - u * 0.95f)
+    val s = settle(t)
+    // two hands, one on each side of the head
+    drawRoundRect(Helper, Offset(head.x - u * 0.6f, lerp(head.y - u * 3.2f, head.y - u * 1.75f, s)), Size(u * 1.2f, u * 0.8f), CornerRadius(u * 0.4f, u * 0.4f))
+    drawRoundRect(Helper, Offset(lerp(-u * 2f, head.x - u * 2.0f, s), head.y - u * 0.5f), Size(u * 1.1f, u * 1.0f), CornerRadius(u * 0.4f, u * 0.4f))
+    ring(head, u * 1.6f, 0.3f + 0.7f * wave(t), Helper)
+}
+
+/* ---------------- burns ---------------- */
+
+private fun DrawScope.hand(c: Offset, color: Color = PatientLight) {
+    drawRoundRect(color, Offset(c.x - u * 1.5f, c.y - u * 0.3f), Size(u * 3.0f, u * 2.6f), CornerRadius(u * 0.9f, u * 0.9f))
+    for (i in 0..3) limb(Offset(c.x - u * 1.1f + i * u * 0.75f, c.y - u * 0.1f), Offset(c.x - u * 1.1f + i * u * 0.75f, c.y - u * 2.0f), u * 0.62f, color)
+    limb(Offset(c.x + u * 1.5f, c.y + u * 1.0f), Offset(c.x + u * 2.6f, c.y + u * 0.2f), u * 0.62f, color)
+}
+
+private fun DrawScope.coolWater(t: Float) {
+    val c = p(0.5f, 0.62f)
+    // tap
+    limb(p(0.5f, 0.02f), p(0.5f, 0.14f), u * 0.9f, Patient); limb(p(0.36f, 0.06f), p(0.64f, 0.06f), u * 0.5f, Patient)
+    hand(c); drawCircle(Accent.copy(alpha = 0.7f), u * 0.75f, Offset(c.x, c.y + u * 0.9f))
+    for (i in 0..5) {
+        val k = (t * 2f + i / 6f) % 1f
+        val x = c.x + (i % 3 - 1) * u * 0.5f
+        drawLine(Water.copy(alpha = 1f - k * 0.5f), Offset(x, lerp(size.height * 0.16f, c.y - u * 0.2f, k)), Offset(x, lerp(size.height * 0.16f, c.y - u * 0.2f, k) + u * 0.7f), strokeWidth = u * 0.28f, cap = StrokeCap.Round)
+    }
+}
+
+private fun DrawScope.removeRings(t: Float) {
+    val c = p(0.5f, 0.62f); hand(c)
+    val s = settle(t)
+    val x = c.x - u * 0.35f
+    drawOval(Color(0xFFF9A825), Offset(x - u * 0.5f, lerp(c.y - u * 1.0f, c.y - u * 3.8f, s)), Size(u * 1.0f, u * 0.5f), style = Stroke(u * 0.22f))
+    arrow(Offset(c.x + u * 2.6f, c.y - u * 1.2f), Offset(c.x + u * 2.6f, c.y - u * 3.4f), Helper)
+}
+
+private fun DrawScope.coverCloth(t: Float) {
+    val c = p(0.5f, 0.66f); hand(c); drawCircle(Accent.copy(alpha = 0.7f), u * 0.75f, Offset(c.x, c.y + u * 0.9f))
+    val s = settle(t)
+    val y = lerp(-u * 3f, c.y - u * 0.4f, s)
+    drawRoundRect(Cloth.copy(alpha = 0.92f), Offset(c.x - u * 2.2f, y), Size(u * 4.4f, u * 3.0f), CornerRadius(u * 0.4f, u * 0.4f))
+    drawRoundRect(ClothEdge, Offset(c.x - u * 2.2f, y), Size(u * 4.4f, u * 3.0f), CornerRadius(u * 0.4f, u * 0.4f), style = Stroke(u * 0.1f))
+}
+
+private fun DrawScope.noIce(t: Float) {
+    // an ice cube and a tube of cream, both crossed out
+    val a = p(0.3f, 0.5f); val b = p(0.7f, 0.5f)
+    drawRoundRect(Color(0xFFB3E5FC), Offset(a.x - u * 1.2f, a.y - u * 1.2f), Size(u * 2.4f, u * 2.4f), CornerRadius(u * 0.4f, u * 0.4f))
+    drawRoundRect(Water, Offset(a.x - u * 1.2f, a.y - u * 1.2f), Size(u * 2.4f, u * 2.4f), CornerRadius(u * 0.4f, u * 0.4f), style = Stroke(u * 0.14f))
+    drawRoundRect(Color(0xFFFFE082), Offset(b.x - u * 0.8f, b.y - u * 1.5f), Size(u * 1.6f, u * 2.6f), CornerRadius(u * 0.3f, u * 0.3f))
+    drawRoundRect(Patient, Offset(b.x - u * 0.45f, b.y + u * 1.1f), Size(u * 0.9f, u * 0.6f), CornerRadius(u * 0.15f, u * 0.15f))
+    forbidden(a, u * 2.1f, t); forbidden(b, u * 2.1f, (t + 0.5f) % 1f)
+}
+
+/* ---------------- broken bones ---------------- */
+
+private fun DrawScope.bentLimb(): Offset {
+    val a = p(0.14f, 0.6f); val m = p(0.52f, 0.52f); val b = p(0.86f, 0.68f)
+    limb(a, m, u * 2.0f, PatientLight); limb(m, b, u * 2.0f, PatientLight)
+    return m
+}
+
+private fun DrawScope.noStraighten(t: Float) {
+    val m = bentLimb()
+    // the wrong idea: pulling it straight
+    drawLine(Accent.copy(alpha = 0.5f), p(0.14f, 0.3f), p(0.86f, 0.3f), strokeWidth = u * 0.2f, cap = StrokeCap.Round)
+    forbidden(Offset(m.x, size.height * 0.3f), u * 1.5f, t)
+    ring(m, u * 1.8f, 0.3f + 0.7f * wave(t))
+}
+
+private fun DrawScope.supportLimb(t: Float) {
+    val s = settle(t)
+    // padding slides in underneath, hands hold either side
+    drawRoundRect(Helper.copy(alpha = 0.85f), Offset(size.width * 0.2f, lerp(size.height * 1.1f, size.height * 0.68f, s)), Size(size.width * 0.6f, u * 1.3f), CornerRadius(u * 0.6f, u * 0.6f))
+    val m = bentLimb()
+    drawRoundRect(Helper, Offset(m.x - u * 4.2f, size.height * 0.5f), Size(u * 1.2f, u * 1.8f), CornerRadius(u * 0.5f, u * 0.5f))
+    drawRoundRect(Helper, Offset(m.x + u * 3.0f, size.height * 0.56f), Size(u * 1.2f, u * 1.8f), CornerRadius(u * 0.5f, u * 0.5f))
+}
+
+/* ---------------- food and drink, fallback ---------------- */
+
+private fun DrawScope.noFood(t: Float) {
+    val c = p(0.5f, 0.52f)
+    val cup = Path().apply { moveTo(c.x - u * 1.6f, c.y - u * 2.0f); lineTo(c.x + u * 1.6f, c.y - u * 2.0f); lineTo(c.x + u * 1.2f, c.y + u * 2.2f); lineTo(c.x - u * 1.2f, c.y + u * 2.2f); close() }
+    drawPath(cup, Color(0xFFB3E5FC)); drawPath(cup, Water, style = Stroke(u * 0.18f))
+    forbidden(c, u * 3.2f, t)
+}
+
+private fun DrawScope.pulseCross(t: Float) {
+    val c = p(0.5f, 0.5f); val k = 1f + 0.08f * wave(t)
+    drawCircle(Accent, u * 3.0f * k, c)
+    limb(Offset(c.x - u * 1.4f * k, c.y), Offset(c.x + u * 1.4f * k, c.y), u * 0.9f, Color.White); limb(Offset(c.x, c.y - u * 1.4f * k), Offset(c.x, c.y + u * 1.4f * k), u * 0.9f, Color.White)
+}

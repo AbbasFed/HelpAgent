@@ -210,4 +210,46 @@ class GuidedAgentTest {
         assertNull(h.state.etaMin)
         assertTrue(h.state.helpStatus != HelpStatus.CONFIRMED)
     }
+
+    // ---- illustrated steps ----
+
+    @Test
+    fun `every topic has drawable, speakable steps and the timings are sane`() {
+        val topics = Harness(llm = null).config.cards.guidance
+        assertTrue(topics.size >= 14)
+        for (t in topics) {
+            assertTrue(t.steps.isNotEmpty(), "${t.id} has no steps")
+            for (s in t.steps) {
+                assertTrue(s.title.isNotBlank() && s.title.length <= 28, "${t.id}: title '${s.title}' must fit one line")
+                assertTrue(s.text.length in 20..220, "${t.id}: step text length ${s.text.length}")
+                assertTrue(s.visual in edu.aub.helpagent.core.guidance.GuideVisuals.KNOWN, "${t.id}: unknown illustration '${s.visual}'")
+                s.bpm?.let { assertTrue(it in 100..120, "${t.id}: compressions must be 100 to 120 a minute, was $it") }
+                s.timerS?.let { assertTrue(it in 5..1800, "${t.id}: timer $it") }
+                s.count?.let { assertTrue(it in 1..10) }
+            }
+        }
+        val cpr = topics.first { it.id == "not_breathing" }
+        assertTrue(cpr.steps.any { it.bpm != null }, "CPR needs a beat to follow")
+        assertTrue(topics.first { it.id == "burn" }.steps.first().timerS == 600, "burn cooling is at least ten minutes")
+        assertEquals(setOf(5), topics.first { it.id == "choking" }.steps.mapNotNull { it.count }.toSet())
+    }
+
+    @Test
+    fun `opening the steps is recorded for the handover as shown, never as done, and says nothing`() = runTest {
+        val h = app(); h.start(); h.send(Event.UserSpeech("he is not breathing"))
+        val spoken = h.speaker.spoken.size
+        h.send(Event.GuideOpened("not_breathing")); h.send(Event.GuideOpened("not_breathing")); h.send(Event.GuideOpened("no_such_topic"))
+        assertEquals(spoken, h.speaker.spoken.size, "the step screen does the talking, not the agent")
+        assertTrue(h.state.tasks.none { it.status == edu.aub.helpagent.core.model.TaskStatus.DONE })
+        val report = h.handover.rebuild(h.ctx)
+        val actions = report.sections.first { it.id == "actions" }.lines.joinToString(" ")
+        assertTrue("Not breathing" in actions && "not confirmed as done" in actions, actions)
+        assertEquals(1, Regex("Not breathing").findAll(actions).count(), "listed once")
+    }
+
+    @Test
+    fun `an answer from guidance carries a link to its steps`() = runTest {
+        val h = app(); h.start(); h.send(Event.UserSpeech("she burned her hand"))
+        assertEquals("burn", h.state.journal.last { it.type == "guidance" }.text)
+    }
 }

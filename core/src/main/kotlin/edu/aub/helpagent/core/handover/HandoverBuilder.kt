@@ -71,6 +71,9 @@ class HandoverBuilder(private val config: AppConfig) {
                 if (done.isEmpty()) add("No actions were confirmed as done.")
                 else add("Confirmed done: " + done.joinToString(", ") { "${it.title} at ${clock(it.updatedAt)} by ${it.assignee ?: "user"}" } + ".")
                 if (open.isNotEmpty()) add("Not confirmed: " + open.joinToString(", ") { "${it.title} (${it.status.name.lowercase().replace('_', ' ')})" } + ".")
+                // Which first-aid steps the helper looked at. Shown is not the same as done, and is said so.
+                val guides = s.journal.filter { it.type == "guide" }.map { it.text }.distinct()
+                if (guides.isNotEmpty()) add("First-aid steps shown to the helper (not confirmed as done): " + guides.joinToString(", ") + ".")
             },
         )
 

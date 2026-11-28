@@ -2,6 +2,35 @@ package edu.aub.helpagent.core.guidance
 
 import kotlinx.serialization.Serializable
 
+/** One screen of a step-by-step guide: a short title, one instruction, and what to draw. */
+@Serializable
+data class GuideStep(
+    val title: String,
+    val text: String,
+    /** Name of the animated illustration; see [GuideVisuals]. */
+    val visual: String,
+    /** A countdown shown with this step, e.g. cooling a burn. */
+    val timerS: Int? = null,
+    /** A beat to follow, e.g. chest compressions. */
+    val bpm: Int? = null,
+    /** How many times the action is done, e.g. five back blows. */
+    val count: Int? = null,
+    /** Remind to swap with someone else after this many seconds. */
+    val swapS: Int? = null,
+)
+
+/** Every illustration the app can draw. A step naming anything else fails the data test. */
+object GuideVisuals {
+    val KNOWN = setOf(
+        "tap_shout", "kneel_beside", "hands_on_chest", "compressions", "breathing",
+        "recovery_arm", "recovery_cheek", "recovery_knee", "recovery_roll", "recovery_final",
+        "cough", "back_blows", "abdominal_thrusts", "pressure", "more_cloth", "no_remove",
+        "clear_area", "cushion_head", "no_mouth", "clock", "sit_rest", "cool_water", "remove_rings",
+        "cover_cloth", "no_ice", "keep_still", "support_head", "no_straighten", "support_limb",
+        "lie_legs_up", "blanket", "no_food",
+    )
+}
+
 /**
  * One fixed piece of first-aid guidance. The text is written once, in the data file, and is the
  * only first-aid wording the app ever says: no model writes or rephrases it.
@@ -17,6 +46,8 @@ data class GuidanceTopic(
     val say: String,
     /** Words that contradict the topic when present, e.g. "awake" for "not responding". */
     val unless: List<String> = emptyList(),
+    /** The same guidance one action at a time, for the illustrated step-by-step screen. */
+    val steps: List<GuideStep> = emptyList(),
 )
 
 /**

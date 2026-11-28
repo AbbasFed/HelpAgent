@@ -24,6 +24,8 @@ sealed class ChatItem {
     data class UserAction(val label: String, override val ts: Long) : ChatItem()
     data class Step(val card: Card, override val ts: Long) : ChatItem()
     data class Photo(val path: String, override val ts: Long) : ChatItem()
+    /** Offered under a guidance answer: opens the illustrated steps for these topics. */
+    data class GuideLink(val topics: List<Pair<String, String>>, override val ts: Long) : ChatItem()
     /** What the phone or the policy did: calls, location, timers. */
     data class Note(val icon: ImageVector, val text: String, override val ts: Long) : ChatItem()
 }
@@ -46,7 +48,7 @@ object Chat {
                 t.startsWith("user said: ") -> ChatItem.User(t.removePrefix("user said: ").trim('"'), e.timestamp)
                 t.startsWith("user pressed ") -> ChatItem.UserAction(buttonLabels[t.removePrefix("user pressed ")] ?: t.removePrefix("user pressed "), e.timestamp)
                 t.startsWith("user chose topic ") -> ChatItem.UserAction("First aid: " + (config.cards.topic(t.removePrefix("user chose topic "))?.title ?: "topic"), e.timestamp)
-                t == "user sent a photo" -> null
+                t == "user sent a photo" || t.startsWith("user opened steps") -> null
                 t.startsWith("call outcome for ") -> {
                     val result = t.substringAfter(": ").substringBefore(",")
                     val eta = t.substringAfter(", eta ", "").takeIf { it.isNotBlank() }
@@ -55,6 +57,8 @@ object Chat {
                 else -> null
             }
             "photo" -> ChatItem.Photo(e.text, e.timestamp)
+            "guidance" -> ChatItem.GuideLink(t.split(",").mapNotNull { id -> config.cards.topic(id.trim())?.let { it.id to it.title } }, e.timestamp).takeIf { it.topics.isNotEmpty() }
+            "guide" -> ChatItem.Note(Icons.Default.CheckCircle, "Steps opened — $t", e.timestamp)
             "say", "ask" -> if (t == "re-asked call outcome" || t.isBlank()) null else ChatItem.Assistant(t, e.timestamp)
             "card" -> config.cards.cards.firstOrNull { it.title == t.substringAfter("'").substringBeforeLast("'") }?.let { ChatItem.Step(it, e.timestamp) }
             "call" -> ChatItem.Note(Icons.Default.Call, pretty(t), e.timestamp)

@@ -92,6 +92,8 @@ class GuidedAgent(
         }
         logger.log(StepRecord(ctx.clock.now(), state.incidentId, event.describe(), 1, 0, "", "ok", if (matched.isNotEmpty()) "guidance: " + matched.joinToString { it.id } else "no topic", null, null, 0, 0, "fixed"))
         var out = ControllerOutcome(spoken?.let(::say), steps = results.size + 1, toolResults = results)
+        // Lets the screen offer "show me the steps" under this answer.
+        if (matched.isNotEmpty()) ctx.store.journal("guidance", matched.joinToString(",") { it.id })
 
         // 4. The policy carries on with location -> contacts -> call.
         out += sequencer.progress()

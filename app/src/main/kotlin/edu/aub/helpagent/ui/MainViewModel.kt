@@ -74,6 +74,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         graph.coordinator.startIncident()
     }
 
+    /** Opening the illustrated steps is recorded for the handover; the step screen does the talking. */
+    fun openGuide(id: String) { stopTalking(); submit(Event.GuideOpened(id)) }
+    fun speakStep(text: String) { graph.speaker.stop(); graph.speaker.speak(text) }
+
     fun chooseTopic(id: String) { stopTalking(); submit(Event.TopicChosen(id)) }
 
     fun button(kind: ButtonKind) { stopTalking(); submit(Event.Button(kind)) }

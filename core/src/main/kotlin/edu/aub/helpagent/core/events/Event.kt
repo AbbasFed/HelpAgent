@@ -28,6 +28,11 @@ sealed class Event {
         override fun describe() = "user chose topic $topicId"
     }
 
+    /** The user opened the illustrated steps for a topic. Recorded for the handover; nothing is spoken by the agent. */
+    @Serializable data class GuideOpened(val topicId: String) : Event() {
+        override fun describe() = "user opened steps for $topicId"
+    }
+
     @Serializable data class Button(val kind: ButtonKind) : Event() {
         override fun describe() = "user pressed ${kind.name}"
     }

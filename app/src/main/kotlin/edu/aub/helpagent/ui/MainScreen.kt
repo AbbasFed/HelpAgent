@@ -91,7 +91,7 @@ import java.util.Locale
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit, onOpenDebug: () -> Unit, onOpenHelpers: () -> Unit) {
+fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit, onOpenDebug: () -> Unit, onOpenHelpers: () -> Unit, onOpenGuide: (String) -> Unit) {
     val state by vm.state.collectAsState()
     val settings by vm.settings.collectAsState()
     val now by vm.now.collectAsState()
@@ -120,11 +120,11 @@ fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit, onOpenDebug: () ->
                 HorizontalDivider(color = Palette.GreyBg)
             }
         },
-        bottomBar = { if (started) BottomArea(vm, state, onOpenHelpers) },
+        bottomBar = { if (started) BottomArea(vm, state, onOpenHelpers, onOpenGuide) },
         containerColor = Color.White,
     ) { inner ->
         Box(Modifier.fillMaxSize().padding(inner)) {
-            if (started) Conversation(vm, state)
+            if (started) Conversation(vm, state, onOpenGuide)
             else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
                 HomeContent(vm, settings.agentMode, settings.modelPath, settings.chatModelPath, onOpenSettings)
                 VSpace(24)
@@ -249,7 +249,7 @@ private fun StepHeader(vm: MainViewModel, state: IncidentState, now: Long) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BottomArea(vm: MainViewModel, state: IncidentState, onOpenHelpers: () -> Unit) {
+private fun BottomArea(vm: MainViewModel, state: IncidentState, onOpenHelpers: () -> Unit, onOpenGuide: (String) -> Unit) {
     var showFirstAid by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
     Surface(color = Color.White, shadowElevation = 10.dp) {
@@ -281,26 +281,26 @@ private fun BottomArea(vm: MainViewModel, state: IncidentState, onOpenHelpers: (
         }
     }
     if (showFirstAid) ModalBottomSheet(onDismissRequest = { showFirstAid = false }, containerColor = Color.White) {
-        FirstAidSheet(vm) { showFirstAid = false }
+        FirstAidSheet(vm, onOpenGuide) { showFirstAid = false }
     }
     if (showMore) ModalBottomSheet(onDismissRequest = { showMore = false }, containerColor = Color.White) {
         MoreSheet(vm, state, onOpenHelpers) { showMore = false }
     }
 }
 
-/** Every fixed guidance topic as one big button. Tapping one reads its steps aloud and shows them in the chat. */
+/** Every fixed guidance topic as one big button. Tapping one opens its illustrated steps. */
 @Composable
-private fun FirstAidSheet(vm: MainViewModel, close: () -> Unit) {
+private fun FirstAidSheet(vm: MainViewModel, onOpenGuide: (String) -> Unit, close: () -> Unit) {
     val topics = vm.graph.config.cards.guidance
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
         Text("What do you need help with?", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("Tap one and I'll tell you what to do.", fontSize = 15.sp, color = Palette.Muted)
+        Text("Tap one and I'll show you what to do, step by step.", fontSize = 15.sp, color = Palette.Muted)
         VSpace(12)
         topics.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { t ->
                     Button(
-                        { vm.chooseTopic(t.id); close() }, Modifier.weight(1f).height(64.dp), shape = RoundedCornerShape(14.dp),
+                        { close(); onOpenGuide(t.id) }, Modifier.weight(1f).height(64.dp), shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = if (t.urgent) Palette.Red else Palette.GreyBg, contentColor = if (t.urgent) Color.White else Palette.Ink),
                     ) { Text(t.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 19.sp) }
                 }
