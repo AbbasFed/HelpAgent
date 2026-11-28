@@ -4,7 +4,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import edu.aub.helpagent.core.data.ConfigJson
 import edu.aub.helpagent.core.model.ContactAttempt
 import edu.aub.helpagent.core.model.Helper
 import edu.aub.helpagent.core.model.IncidentState
@@ -31,12 +30,11 @@ class SqlitePersistence(context: Context) : Persistence {
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
     }
 
-    private val serializer = IncidentState.serializer()
 
     override fun load(): IncidentState? {
         helper.readableDatabase.rawQuery("SELECT json FROM incident ORDER BY updated_at DESC LIMIT 1", null).use { c ->
             if (!c.moveToFirst()) return null
-            return runCatching { ConfigJson.json.decodeFromString(serializer, c.getString(0)) }.getOrNull()
+            return edu.aub.helpagent.core.store.IncidentCodec.decode(c.getString(0))
         }
     }
 
@@ -45,7 +43,7 @@ class SqlitePersistence(context: Context) : Persistence {
         db.beginTransaction()
         try {
             db.insertWithOnConflict("incident", null, ContentValues().apply {
-                put("id", state.incidentId); put("json", ConfigJson.json.encodeToString(serializer, state)); put("updated_at", System.currentTimeMillis())
+                put("id", state.incidentId); put("json", edu.aub.helpagent.core.store.IncidentCodec.encode(state)); put("updated_at", System.currentTimeMillis())
             }, SQLiteDatabase.CONFLICT_REPLACE)
             mirror(db, state)
             db.setTransactionSuccessful()

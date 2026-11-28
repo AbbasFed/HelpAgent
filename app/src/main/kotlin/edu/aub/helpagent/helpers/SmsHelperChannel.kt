@@ -13,18 +13,23 @@ import androidx.core.content.ContextCompat
 import edu.aub.helpagent.core.data.Policy
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.helpers.SmsHelperProtocol
-import edu.aub.helpagent.core.helpers.SmsHelperProtocol.Incoming
-import java.util.concurrent.ConcurrentHashMap
+import edu.aub.helpagent.core.helpers.SmsHelperRouter
+import edu.aub.helpagent.core.model.IncidentState
 
 /**
  * Helpers by text message (see [SmsHelperProtocol]). Listens for incoming texts only while a
- * helper session is open, acts only on JOIN and on replies from numbers that joined, and never
- * touches any other message on the phone.
+ * helper session is open and never touches any other message on the phone.
+ *
+ * What to do with each text is decided by [SmsHelperRouter] in core, from the incident record, so
+ * a helper's reply is understood the same way after the app was restarted.
  */
-class SmsHelperChannel(private val context: Context, private val policy: () -> Policy, private val submit: (Event) -> Unit) {
-    /** number -> (taskId, title) of the task that helper currently holds. */
-    private val assignments = ConcurrentHashMap<String, Pair<String?, String?>>()
-    private val joined = ConcurrentHashMap.newKeySet<String>()
+class SmsHelperChannel(
+    private val context: Context,
+    private val policy: () -> Policy,
+    state: () -> IncidentState,
+    private val submit: (Event) -> Unit,
+) {
+    private val router = SmsHelperRouter(state, policy)
     private var receiver: BroadcastReceiver? = null
     @Volatile var sent = 0
         private set
@@ -48,44 +53,29 @@ class SmsHelperChannel(private val context: Context, private val policy: () -> P
 
     fun stop() {
         receiver?.let { runCatching { context.unregisterReceiver(it) } }
-        receiver = null; joined.clear(); assignments.clear()
+        receiver = null
     }
 
     /** Handles one incoming text. Public so the debug hook can replay a message without the radio. */
     fun onIncoming(from: String, body: String) {
-        val number = SmsHelperProtocol.normalize(from)
-        val id = SmsHelperProtocol.helperId(number)
-        val msg = SmsHelperProtocol.parse(body)
-        // Anything that is not a JOIN, from someone who has not joined, is not ours: ignore it silently.
-        if (msg !is Incoming.Join && number !in joined) return
-        Log.i(TAG, "from helper ${number.takeLast(4)}: ${msg::class.simpleName}")
-        when (msg) {
-            is Incoming.Join -> {
-                val first = joined.add(number)
-                if (first) send(number, SmsHelperProtocol.welcome())
-                submit(Event.HelperJoined(id, msg.name ?: "Helper ${number.takeLast(4)}"))
-            }
-            is Incoming.Reply -> {
-                val task = assignments[number]?.first
-                if (task == null) { send(number, "Help Agent: no task for you yet. I will text you one."); return }
-                submit(Event.HelperUpdate(id, task, msg.status))
-                SmsHelperProtocol.ack(msg.status)?.let { send(number, it) }
-            }
-            Incoming.Leave -> { joined.remove(number); assignments.remove(number); submit(Event.HelperLeft(id)) }
-            Incoming.Unknown -> send(number, SmsHelperProtocol.unknown())
-        }
+        val actions = router.onIncoming(from, body)
+        if (actions.isNotEmpty()) Log.i(TAG, "from helper ${SmsHelperProtocol.normalize(from).takeLast(4)}: ${actions.size} action(s)")
+        actions.forEach(::perform)
     }
 
     fun pushAssignment(helperId: String, taskId: String?, title: String?) {
-        val number = SmsHelperProtocol.numberOf(helperId)
-        assignments[number] = taskId to title
-        if (taskId != null && title != null) send(number, SmsHelperProtocol.task(title))
+        router.assignment(helperId, taskId, title)?.let(::perform)
+    }
+
+    private fun perform(a: SmsHelperRouter.Action) = when (a) {
+        is SmsHelperRouter.Action.Submit -> submit(a.event)
+        is SmsHelperRouter.Action.Send -> send(a.number, a.text)
     }
 
     private fun send(number: String, text: String) {
-        // Only people who texted JOIN are ever texted, and never a short code or emergency number.
-        if (number !in joined || !SmsHelperProtocol.sendable(number, policy()) || !canSend()) {
-            Log.w(TAG, "not sending to ${number.takeLast(4)} (joined=${number in joined}, permission=${canSend()})"); return
+        // The router only produces texts for people who texted JOIN; this is the last check before the radio.
+        if (!SmsHelperProtocol.sendable(number, policy()) || !canSend()) {
+            Log.w(TAG, "not sending to ${number.takeLast(4)} (permission=${canSend()})"); return
         }
         runCatching {
             val sms = if (android.os.Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()

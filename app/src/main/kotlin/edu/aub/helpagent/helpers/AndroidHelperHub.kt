@@ -38,6 +38,8 @@ class AndroidHelperHub(
     /** This phone's own number, for the "text JOIN to me" code. */
     private val ownNumber: () -> String = { "" },
     policy: () -> edu.aub.helpagent.core.data.Policy = { edu.aub.helpagent.core.data.Policy() },
+    /** The incident record: who joined and which task each helper holds. */
+    state: () -> edu.aub.helpagent.core.model.IncidentState,
 ) : HelperHub {
 
     /** Either channel may be missing: [smsQr] when texting is not possible, the Wi-Fi fields until the hotspot is started. */
@@ -47,7 +49,7 @@ class AndroidHelperHub(
     )
 
     /** Text messages: any distance, no app, no Wi-Fi; needs mobile signal. The preferred channel. */
-    val sms = SmsHelperChannel(context, policy) { coordinator().submit(it) }
+    val sms = SmsHelperChannel(context, policy, state) { coordinator().submit(it) }
 
     private val _session = MutableStateFlow<SessionUi?>(null)
     val session: StateFlow<SessionUi?> = _session

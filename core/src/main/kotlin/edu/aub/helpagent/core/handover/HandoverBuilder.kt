@@ -32,7 +32,8 @@ class HandoverBuilder(private val config: AppConfig) {
         val elapsedMin = ((now - s.startedAt) / 60000L).toInt()
 
         // 1. What happened
-        val firstUser = s.observations.firstOrNull { it.source == ObservationSource.USER && it.field == null }
+        // The first description is stored as the "report" field (older records: no field).
+        val firstUser = s.observations.firstOrNull { it.source == ObservationSource.USER && (it.field == null || it.field == REPORT) }
         sections += HandoverSection(
             "summary", "What happened",
             listOf(
@@ -58,7 +59,7 @@ class HandoverBuilder(private val config: AppConfig) {
         sections += HandoverSection(
             "observations", "Latest observations",
             if (obs.isEmpty()) listOf("No observations recorded.")
-            else obs.map { o -> "${clock(o.timestamp)}: ${o.field?.let { f -> "$f ${o.value ?: o.text}" } ?: o.text} (${wording(o.confirmed)} by ${o.source.name.lowercase()})." },
+            else obs.map { o -> "${clock(o.timestamp)}: ${o.field?.takeIf { it != REPORT }?.let { f -> "$f ${o.value ?: o.text}" } ?: o.text} (${wording(o.confirmed)} by ${o.source.name.lowercase()})." },
             detail = s.observations.filter { it.source != ObservationSource.GPS }.dropLast(6).takeLast(6).map { o -> "${clock(o.timestamp)}: ${o.text} (${wording(o.confirmed)})." },
         )
 
@@ -68,8 +69,10 @@ class HandoverBuilder(private val config: AppConfig) {
         sections += HandoverSection(
             "actions", "Actions",
             buildList {
+                // Helpers are named, never identified by their phone number.
+                fun who(id: String?) = when (id) { null, "user" -> "the user"; else -> s.helpers.firstOrNull { it.id == id }?.name?.let { "helper $it" } ?: "a helper" }
                 if (done.isEmpty()) add("No actions were confirmed as done.")
-                else add("Confirmed done: " + done.joinToString(", ") { "${it.title} at ${clock(it.updatedAt)} by ${it.assignee ?: "user"}" } + ".")
+                else add("Confirmed done: " + done.joinToString(", ") { "${it.title} at ${clock(it.updatedAt)} by ${who(it.assignee)}" } + ".")
                 if (open.isNotEmpty()) add("Not confirmed: " + open.joinToString(", ") { "${it.title} (${it.status.name.lowercase().replace('_', ' ')})" } + ".")
                 // Which first-aid steps the helper looked at. Shown is not the same as done, and is said so.
                 val guides = s.journal.filter { it.type == "guide" }.map { it.text }.distinct()
@@ -120,6 +123,8 @@ class HandoverBuilder(private val config: AppConfig) {
     private fun ago(now: Long, ts: Long): String = "at ${clock(ts)}"
 
     companion object {
+        private const val REPORT = "report"
+
         fun clock(ts: Long): String {
             val z = java.time.Instant.ofEpochMilli(ts).atZone(java.time.ZoneId.systemDefault())
             return "%02d:%02d".format(z.hour, z.minute)

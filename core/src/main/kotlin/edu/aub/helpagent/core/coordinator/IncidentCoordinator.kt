@@ -77,6 +77,10 @@ class IncidentCoordinator(
     /** Called once on app start when a persisted incident exists: re-arms timers/retries and tells the controller. */
     suspend fun restore(): ControllerOutcome {
         val s = store.current
+        // A closed incident is only kept for the record: no timers, no retries, no helpers, nothing said.
+        if (s.phase == IncidentPhase.HANDED_OVER) return ControllerOutcome()
+        // Helpers who joined before the restart must still be able to reach the phone.
+        if (s.helperSession != null && !ctx.helperHub.isRunning()) ctx.helperHub.start()
         s.retry?.let { if (it.dueAt > ctx.clock.now()) ctx.scheduler.scheduleRetry(it.dueAt, it.contactId) else submit(Event.RetryDue(it.contactId)) }
         s.timers.filter { !it.finished }.forEach { t ->
             if (t.endsAt > ctx.clock.now()) ctx.scheduler.scheduleTimer(t.timerId, t.endsAt) else submit(Event.TimerFinished(t.timerId))
@@ -171,9 +175,15 @@ class IncidentCoordinator(
             }
 
             is Event.HelperUpdate -> {
+                // Only a helper who is still taking part can report, and only on their own task. A
+                // task that is done stays done: a late or repeated reply cannot reopen it.
+                val helper = store.current.helpers.firstOrNull { it.id == event.helperId }
+                if (helper == null || helper.status == HelperStatus.LEFT) {
+                    store.journal("helpers", "ignored a message from ${event.helperId}: not an active helper"); return null
+                }
                 store.update { s ->
                     var n = s.copy(helpers = s.helpers.map { if (it.id == event.helperId) it.copy(lastHeartbeat = now, status = HelperStatus.ACTIVE) else it })
-                    if (event.taskId != null && n.tasks.any { it.id == event.taskId && it.assignee == event.helperId }) {
+                    if (event.taskId != null && n.tasks.any { it.id == event.taskId && it.assignee == event.helperId && it.status != TaskStatus.DONE }) {
                         // Helper confirmation is a legitimate completion source (invariant: user/helper only).
                         n = n.setTask(event.taskId, event.status, null, now, "helper:${event.helperId}")
                     }
@@ -247,6 +257,8 @@ class IncidentCoordinator(
             ButtonKind.HANDED_OVER -> {
                 cancelRetries(now, byUser = false)
                 ctx.scheduler.cancelAll()
+                // The responders have taken over: stop listening to helpers too.
+                if (ctx.helperHub.isRunning()) ctx.helperHub.stop()
                 store.update { it.copy(phase = IncidentPhase.HANDED_OVER, pendingQuestion = null, retry = null).withJournal(now, "phase", "handed over (user confirmed)") }
                 speak("That's everything handed over. Thank you, you did well.")
                 null
