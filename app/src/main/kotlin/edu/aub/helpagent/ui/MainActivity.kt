@@ -66,7 +66,9 @@ class MainActivity : ComponentActivity() {
                             onOpenDebug = { screen = Screen.DEBUG },
                             onOpenHelpers = { screen = Screen.HELPERS },
                             onOpenGuide = openGuide,
+                            onOpenChat = { screen = Screen.CHAT },
                         )
+                        Screen.CHAT -> ChatScreen(vm, onBack = { screen = Screen.MAIN }, onOpenGuide = openGuide)
                         Screen.GUIDE -> GuideScreen(vm, guideTopic, onClose = { screen = Screen.MAIN })
                         Screen.SETTINGS -> SettingsScreen(
                             vm, onBack = { screen = Screen.MAIN },
@@ -82,4 +84,4 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Screen { MAIN, SETTINGS, DEBUG, FEASIBILITY, HELPERS, GUIDE }
+enum class Screen { MAIN, SETTINGS, DEBUG, FEASIBILITY, HELPERS, GUIDE, CHAT }

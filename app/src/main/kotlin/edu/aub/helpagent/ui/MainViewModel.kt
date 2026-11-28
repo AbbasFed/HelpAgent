@@ -75,7 +75,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Opening the illustrated steps is recorded for the handover; the step screen does the talking. */
-    fun openGuide(id: String) { stopTalking(); submit(Event.GuideOpened(id)) }
+    fun openGuide(id: String) {
+        stopTalking()
+        // Browsing the steps from the home screen, with no incident running, records nothing.
+        if (state.value.journal.isNotEmpty() && state.value.phase != edu.aub.helpagent.core.model.IncidentPhase.HANDED_OVER) submit(Event.GuideOpened(id))
+    }
     fun speakStep(text: String) { graph.speaker.stop(); graph.speaker.speak(text) }
 
     fun chooseTopic(id: String) { stopTalking(); submit(Event.TopicChosen(id)) }
