@@ -80,7 +80,7 @@ fun HelperScreen(vm: MainViewModel, onBack: () -> Unit) {
                 }
             } else {
                 VSpace(8)
-                Text("I need ${s.wanted} people to scan this", fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
+                Text("I need ${s.wanted} ${if (s.wanted == 1) "person" else "people"} to scan this", fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
                 VSpace(10)
                 Panel(Palette.GreyBg) {
                     Text("By text message", fontWeight = FontWeight.Bold, fontSize = 16.sp)

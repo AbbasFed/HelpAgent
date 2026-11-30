@@ -42,7 +42,7 @@ class SmsHelperRouter(private val state: () -> IncidentState, private val policy
     fun onIncoming(from: String, body: String): List<Action> {
         val number = SmsHelperProtocol.normalize(from)
         if (!SmsHelperProtocol.sendable(number, policy())) return emptyList()
-        if (state().phase == IncidentPhase.HANDED_OVER) return emptyList()
+        if (!listening(state())) return emptyList()
         val id = SmsHelperProtocol.helperId(number)
         val msg = SmsHelperProtocol.parse(body)
         val joined = isJoined(number)
@@ -73,6 +73,12 @@ class SmsHelperRouter(private val state: () -> IncidentState, private val policy
     }
 
     companion object {
+        /**
+         * Texts are only looked at while the saved incident has a helper session open and is not
+         * handed over. Every other message on the phone is left alone, whether the app is running or not.
+         */
+        fun listening(s: IncidentState): Boolean = s.helperSession != null && s.phase != IncidentPhase.HANDED_OVER
+
         const val NO_TASK = "Help Agent: you have no open task right now. I will text you if there is one."
     }
 }

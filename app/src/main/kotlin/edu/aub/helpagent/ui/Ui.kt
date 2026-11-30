@@ -162,7 +162,9 @@ fun helpStatusView(s: IncidentState, now: Long, config: AppConfig): StatusView =
             "Next: ${contactName(config, s.retry!!.contactId)}. You can stop the automatic calls below.",
             Palette.Amber, Palette.AmberBg, Icons.Default.HourglassTop,
         )
-        else -> StatusView("Trying to reach help", "Press “Call help” to try the next contact.", Palette.Amber, Palette.AmberBg, Icons.Default.Call)
+        else -> edu.aub.helpagent.core.policy.PolicyEngine(config).noCallReason(s)
+            ?.let { StatusView("Nobody has confirmed help", it, Palette.Red, Palette.RedBg, Icons.Default.PhoneDisabled) }
+            ?: StatusView("Trying to reach help", "Press “Call help” to try the next contact.", Palette.Amber, Palette.AmberBg, Icons.Default.Call)
     }
     HelpStatus.PENDING_NO_SIGNAL -> StatusView(
         "No phone signal",

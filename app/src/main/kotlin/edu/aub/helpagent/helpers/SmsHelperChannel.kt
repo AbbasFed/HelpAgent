@@ -1,12 +1,8 @@
 package edu.aub.helpagent.helpers
 
 import android.Manifest
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.provider.Telephony
 import android.telephony.SmsManager
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -17,8 +13,8 @@ import edu.aub.helpagent.core.helpers.SmsHelperRouter
 import edu.aub.helpagent.core.model.IncidentState
 
 /**
- * Helpers by text message (see [SmsHelperProtocol]). Listens for incoming texts only while a
- * helper session is open and never touches any other message on the phone.
+ * Helpers by text message (see [SmsHelperProtocol]). Acts on incoming texts only while a helper
+ * session is open and never touches any other message on the phone.
  *
  * What to do with each text is decided by [SmsHelperRouter] in core, from the incident record, so
  * a helper's reply is understood the same way after the app was restarted.
@@ -30,7 +26,6 @@ class SmsHelperChannel(
     private val submit: (Event) -> Unit,
 ) {
     private val router = SmsHelperRouter(state, policy)
-    private var receiver: BroadcastReceiver? = null
     @Volatile var sent = 0
         private set
 
@@ -38,23 +33,12 @@ class SmsHelperChannel(
     fun canReceive() = granted(Manifest.permission.RECEIVE_SMS)
     private fun granted(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
 
-    fun start() {
-        if (receiver != null || !canReceive()) return
-        receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, intent: Intent) {
-                // One text can arrive in several parts; join them per sender.
-                Telephony.Sms.Intents.getMessagesFromIntent(intent).groupBy { it.originatingAddress ?: "" }
-                    .forEach { (from, parts) -> if (from.isNotBlank()) onIncoming(from, parts.joinToString("") { it.messageBody ?: "" }) }
-            }
-        }
-        ContextCompat.registerReceiver(context, receiver, IntentFilter(Telephony.Sms.Intents.SMS_RECEIVED_ACTION), ContextCompat.RECEIVER_EXPORTED)
-        Log.i(TAG, "listening for helper texts")
-    }
-
-    fun stop() {
-        receiver?.let { runCatching { context.unregisterReceiver(it) } }
-        receiver = null
-    }
+    // Incoming texts reach the app through HelperSmsReceiver (declared in the manifest), so a reply
+    // is not lost when Android closed the app in the background. Whether one is acted on is decided
+    // from the saved incident (SmsHelperRouter.listening): opening or closing the helper session is
+    // a change to that record, not to a listener.
+    fun start() { Log.i(TAG, "listening for helper texts") }
+    fun stop() {}
 
     /** Handles one incoming text. Public so the debug hook can replay a message without the radio. */
     fun onIncoming(from: String, body: String) {

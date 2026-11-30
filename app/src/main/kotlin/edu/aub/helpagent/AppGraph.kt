@@ -112,7 +112,7 @@ class AppGraph private constructor(val context: Context) {
         executor = ToolExecutor(registry, ActionValidator(registry), ctx)
         prompts = PromptBuilder(config, registry)
         controller = buildController()
-        coordinator = IncidentCoordinator(ctx, executor, handover) { controller }
+        coordinator = IncidentCoordinator({ ctx }, { executor }, { handover }) { controller }
         coordinator.start(scope)
         edu.aub.helpagent.platform.CallWatcher(context, store, scope) { coordinator.submit(it) }.start()
     }
@@ -159,6 +159,8 @@ class AppGraph private constructor(val context: Context) {
 
     companion object {
         @Volatile private var instance: AppGraph? = null
+        /** The graph if this process already built it (no side effects). */
+        fun peek(): AppGraph? = instance
         fun get(context: Context): AppGraph = instance ?: synchronized(this) {
             instance ?: AppGraph(context.applicationContext).also { instance = it }
         }

@@ -44,7 +44,7 @@ class HelperWorkflowTest {
 
     /**
      * Starting state used by most tests: an incident in progress, a helper session, Rami and Lina
-     * joined; Rami holds task A ("Send someone to guide responders"), Lina holds task B ("Ask a
+     * joined; Rami holds task A ("Guide the responders in from the street"), Lina holds task B ("Ask a
      * bystander to find signal"); task C ("Check scene is safe") belongs to the user.
      */
     private suspend fun withHelpers(): Fixture {
@@ -84,7 +84,7 @@ class HelperWorkflowTest {
         assertEquals(TaskStatus.DONE, h.task(a).status)
         assertEquals("helper:$rami", h.task(a).source)
         val text = HandoverBuilder(h.config).build(h.state, h.clock.now()).fullText()
-        assertTrue("Send someone to guide responders" in text && "Rami" in text, text)
+        assertTrue("Guide the responders in from the street" in text && "Rami" in text, text)
         assertFalse("71000001" in text, "a helper's phone number must not be read out to responders: $text")
     }
 
@@ -96,7 +96,7 @@ class HelperWorkflowTest {
         h.send(Event.HelperUpdate(rami, a, TaskStatus.IN_PROGRESS))
         h.send(Event.HelperUpdate(rami, a, TaskStatus.BLOCKED))
         assertEquals(TaskStatus.DONE, h.task(a).status, "a confirmed task went back to not done")
-        assertTrue("Confirmed done: Send someone to guide responders" in HandoverBuilder(h.config).build(h.state, h.clock.now()).fullText())
+        assertTrue("Confirmed done: Guide the responders in from the street" in HandoverBuilder(h.config).build(h.state, h.clock.now()).fullText())
     }
 
     @Test
@@ -154,8 +154,8 @@ class HelperWorkflowTest {
         val (h, _, b, _) = withHelpers()
         h.send(Event.HelperUpdate(lina, b, TaskStatus.BLOCKED))
         val text = HandoverBuilder(h.config).build(h.state, h.clock.now()).fullText()
-        assertFalse(Regex("Confirmed done:[^.]*Ask a bystander to find signal").containsMatchIn(text), text)
-        assertTrue("Ask a bystander to find signal (blocked)" in text, text)
+        assertFalse(Regex("Confirmed done:[^.]*Find phone signal or a landline").containsMatchIn(text), text)
+        assertTrue("Find phone signal or a landline (blocked)" in text, text)
     }
 
     @Test

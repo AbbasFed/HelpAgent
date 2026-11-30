@@ -73,7 +73,11 @@ object StatusAnswers {
         }
     }
 
-    fun duration(seconds: Int): String = if (seconds < 60) "$seconds seconds" else "${seconds / 60} min ${seconds % 60} s"
+    fun duration(seconds: Int): String = when {
+        seconds == 1 -> "1 second"
+        seconds < 60 -> "$seconds seconds"
+        else -> "${seconds / 60} min ${seconds % 60} s"
+    }
 
     fun location(s: IncidentState): String = when (s.location.status) {
         LocationStatus.UNKNOWN -> "I don't know where you are yet. Tell me a landmark nearby."
@@ -106,6 +110,8 @@ object StatusAnswers {
             active != null -> "I'm calling ${name(active.contactId)} right now."
             s.helpStatus == HelpStatus.PENDING_NO_SIGNAL -> "There's no phone signal, so I'll call the moment it's back."
             retry != null -> "I'll call ${name(retry.contactId)} in ${((retry.dueAt - now) / 1000).coerceAtLeast(0)} seconds."
+            s.helpStatus != HelpStatus.CONFIRMED && edu.aub.helpagent.core.policy.PolicyEngine(config).noCallReason(s) != null ->
+                "Nobody has confirmed yet. " + edu.aub.helpagent.core.policy.PolicyEngine(config).noCallReason(s)
             s.contactAttempts.isEmpty() -> "Tap Call help and I'll call right away."
             else -> "Nobody has confirmed yet. Tap Call help and I'll try again."
         }

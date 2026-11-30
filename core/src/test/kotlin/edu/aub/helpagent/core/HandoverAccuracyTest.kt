@@ -100,7 +100,7 @@ class HandoverAccuracyTest {
         val unknownPlace = app(gps = false); unknownPlace.start(); unknownPlace.send(Event.UserSpeech("he fell")); unknownPlace.send(Event.UserSpeech("behind the blue kiosk"))
         val u = unknownPlace.text()
         assertTrue("not matched to a known place" in u || "Location unknown" in u, u)
-        assertFalse("verified" in u.substringAfter("Location.").substringBefore("Latest observations"), u)
+        assertFalse("verified" in unknownPlace.handover().section("location")!!.spoken(true), u)
     }
 
     @Test

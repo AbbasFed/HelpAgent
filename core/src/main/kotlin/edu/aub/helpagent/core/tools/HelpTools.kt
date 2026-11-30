@@ -81,13 +81,21 @@ class CallDemoContactTool : Tool {
                 put("next", JsonPrimitive("call request_call_outcome with this attempt_id"))
             }
             is DialResult.Failed -> {
+                // The phone refused to dial: nobody was called, so no call is recorded (it must
+                // never appear as "no answer" in the summary) and the user is told.
                 ctx.store.update { st ->
-                    st.copy(contactAttempts = st.contactAttempts.map { a -> if (a.id == attempt.id) a.copy(result = AttemptResult.NO_ANSWER, endedAt = ctx.clock.now()) else a })
-                        .withJournal(ctx.clock.now(), "call", "dial failed: ${r.reason}")
+                    st.copy(contactAttempts = st.contactAttempts.filterNot { it.id == attempt.id }, helpStatus = s.helpStatus)
+                        .withJournal(ctx.clock.now(), "call", "call not placed: ${r.reason}")
                 }
-                buildJsonObject { put("result", JsonPrimitive("FAILED")); put("reason", JsonPrimitive(r.reason)); put("attempt_id", JsonPrimitive(attempt.id)) }
+                ctx.speaker.speak(notPlaced(contact.name))
+                buildJsonObject { put("result", JsonPrimitive("FAILED")); put("reason", JsonPrimitive(r.reason)) }
             }
         }
+    }
+
+    companion object {
+        fun notPlaced(contactName: String) =
+            "I couldn't place the call to ${contactName.removeSuffix(" (demo)")}, so nobody was called. Check the phone numbers in Settings."
     }
 
     private fun reasonNoCall(ctx: ToolContext, s: edu.aub.helpagent.core.model.IncidentState): String = when {

@@ -7,6 +7,7 @@ import edu.aub.helpagent.core.helpers.SmsHelperProtocol
 import edu.aub.helpagent.core.helpers.SmsHelperRouter
 import edu.aub.helpagent.core.helpers.SmsHelperRouter.Action
 import edu.aub.helpagent.core.model.Helper
+import edu.aub.helpagent.core.model.HelperSessionInfo
 import edu.aub.helpagent.core.model.HelperStatus
 import edu.aub.helpagent.core.model.IncidentPhase
 import edu.aub.helpagent.core.model.IncidentState
@@ -24,7 +25,9 @@ class SmsHelperRouterTest {
     private val rami = "+96171000001"
     private val ramiId = SmsHelperProtocol.helperId(rami)
 
-    private var state = IncidentState("inc-1", 0L)
+    // Starting state: an incident with the helper session open (the code is on the screen).
+    private val session = HelperSessionInfo("sms", "", "sms:+96176000000", 0L, 1)
+    private var state = IncidentState("inc-1", 0L, helperSession = session)
     private val router = SmsHelperRouter({ state }, { policy })
 
     private fun joined(vararg tasks: Task) {
@@ -97,6 +100,16 @@ class SmsHelperRouterTest {
         state = state.copy(phase = IncidentPhase.HANDED_OVER)
         assertTrue(router.onIncoming(rami, "2").isEmpty())
         assertTrue(router.onIncoming("+96170111222", "JOIN").isEmpty())
+    }
+
+    @Test
+    fun `with no helper session open, no text is acted on or answered, even from a helper who joined`() {
+        joined(task("t-mine", ramiId))
+        state = state.copy(helperSession = null)
+        for (body in listOf("JOIN", "JOIN Rami", "1", "2", "0", "hello")) {
+            assertTrue(router.onIncoming(rami, body).isEmpty(), "acted on '$body' with the helper session closed")
+            assertTrue(router.onIncoming("+96170111222", body).isEmpty())
+        }
     }
 
     @Test

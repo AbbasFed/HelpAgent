@@ -14,6 +14,8 @@ import edu.aub.helpagent.core.model.QuestionKind
 import edu.aub.helpagent.core.model.RetryPlan
 import edu.aub.helpagent.core.model.TaskStatus
 import edu.aub.helpagent.core.policy.PolicyEngine
+import edu.aub.helpagent.core.helpers.HelperAdvice
+import edu.aub.helpagent.core.tools.CallDemoContactTool
 import edu.aub.helpagent.core.tools.HandoverSession
 import edu.aub.helpagent.core.tools.ToolCall
 import edu.aub.helpagent.core.tools.ToolContext
@@ -34,11 +36,19 @@ import kotlinx.serialization.json.buildJsonObject
  * event, so they keep working if the LLM stalls, crashes or talks nonsense.
  */
 class IncidentCoordinator(
-    private val ctx: ToolContext,
-    private val executor: ToolExecutor,
-    private val handover: HandoverSession,
+    private val ctxProvider: () -> ToolContext,
+    private val executorProvider: () -> ToolExecutor,
+    private val handoverProvider: () -> HandoverSession,
     private val controllerProvider: () -> Controller,
 ) {
+    constructor(ctx: ToolContext, executor: ToolExecutor, handover: HandoverSession, controllerProvider: () -> Controller) :
+        this({ ctx }, { executor }, { handover }, controllerProvider)
+
+    // Read on every use: when the settings change the app rebuilds these, and the Call-help button
+    // and retries must use the numbers in the settings now, not the ones from when the app started.
+    private val ctx get() = ctxProvider()
+    private val executor get() = executorProvider()
+    private val handover get() = handoverProvider()
     private val store get() = ctx.store
     private val policy get() = ctx.policy
     private val queue = Channel<Event>(Channel.UNLIMITED)
@@ -55,7 +65,15 @@ class IncidentCoordinator(
     val busy: kotlinx.coroutines.flow.StateFlow<Boolean> = _busy
 
     /** Non-blocking submit from UI / scheduler / phone callbacks. */
-    fun submit(event: Event) { queue.trySend(event) }
+    fun submit(event: Event) { queued.incrementAndGet(); queue.trySend(event) }
+    private val queued = java.util.concurrent.atomic.AtomicLong()
+    private val handled = java.util.concurrent.atomic.AtomicLong()
+
+    /** Waits until every submitted event has been processed (and saved), or the timeout passes. */
+    suspend fun awaitIdle(timeoutMs: Long): Boolean = kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
+        while (handled.get() < queued.get()) kotlinx.coroutines.delay(20)
+        true
+    } ?: false
 
     /** Runs the queue forever on the given scope (app). Tests call [process] directly instead. */
     fun start(scope: CoroutineScope) {
@@ -63,6 +81,7 @@ class IncidentCoordinator(
             for (e in queue) {
                 _busy.value = true
                 runCatching { process(e) }.onFailure { ctx.store.journal("error", "${it.javaClass.simpleName}: ${it.message}") }
+                handled.incrementAndGet()
                 _busy.value = !queue.isEmpty
             }
         }
@@ -96,6 +115,7 @@ class IncidentCoordinator(
         if (forController != null) {
             outcome = controllerProvider().handle(forController)
         }
+        matchHelpers()
         interactions += countInteractions(outcome)
         listeners.forEach { it(event, outcome) }
         return outcome
@@ -277,10 +297,35 @@ class IncidentCoordinator(
         }
         if (s.helpStatus == HelpStatus.CONFIRMED) { speak("Help is already on the way. " + edu.aub.helpagent.core.agent.StatusAnswers.eta(s, ctx.config, now)); return }
         val contact = policy.nextContact(s, s.retry?.contactId)
-        if (contact == null || !policy.canCall(s)) { speak("I've run out of contacts to try for now. Tap Call help if you want me to try again."); return }
+        if (contact == null || !policy.canCall(s)) { speak(policy.noCallReason(s) ?: "I can't place a call right now."); return }
         val r = runTool(ToolNames.CALL_DEMO_CONTACT, "contact_id" to contact.id)
         val attemptId = (r?.output?.get("attempt_id") as? JsonPrimitive)?.content
         if (attemptId != null && r.ok) runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to attemptId)
+        // Refused before dialling (e.g. the number is no longer allowed): the tool said nothing yet.
+        else if (r == null || !r.ok) speak(CallDemoContactTool.notPlaced(contact.name))
+    }
+
+    /**
+     * A job meant for a bystander (e.g. guiding the responders in) is never left to the user to
+     * notice: a free helper gets it at once; with nobody to give it to, the user is told once that
+     * people nearby could do it. The same rule for every controller.
+     */
+    private suspend fun matchHelpers() {
+        val s = store.current
+        val task = HelperAdvice.waitingTask(s, ctx.config) ?: return
+        val free = HelperAdvice.freeHelper(s)
+        if (free != null) {
+            if (runTool(ToolNames.ASSIGN_TASK, "helper_id" to free.id, "task_id" to task.id)?.ok == true) {
+                speak("I've given ${free.name} a job: ${HelperAdvice.job(task)}. I'll tell you when it's done.")
+            }
+            return
+        }
+        if (task.id in s.helperOffers) return
+        store.update { it.copy(helperOffers = it.helperOffers + task.id) }
+        speak(
+            if (s.helperSession == null) "Are there people near you? One of them could ${HelperAdvice.job(task)}. Tap \"Show the code\" and let them scan it; I'll text them the job."
+            else "The next person who scans the code will get this job: ${HelperAdvice.job(task)}."
+        )
     }
 
     private fun applyOutcome(attemptId: String, result: AttemptResult, etaRaw: Int?, now: Long, lead: String = "") {
@@ -356,7 +401,7 @@ class IncidentCoordinator(
         return if (r != null) {
             val name = ctx.config.directory.contacts.firstOrNull { it.id == r.contactId }?.name ?: "next contact"
             "I'll try ${name.removeSuffix(" (demo)")} in about ${(((r.dueAt - ctx.clock.now()) / 1000 + 4) / 5 * 5).coerceAtLeast(5)} seconds."
-        } else when (val d = policy.retryEligibility(s)) {
+        } else policy.noCallReason(s) ?: when (val d = policy.retryEligibility(s)) {
             is PolicyEngine.RetryDecision.NotEligible -> "I won't call again by myself, because ${d.reason}. Tap Call help if you want me to try."
             PolicyEngine.RetryDecision.Eligible -> "Tap Call help if you want me to try again."
         }
