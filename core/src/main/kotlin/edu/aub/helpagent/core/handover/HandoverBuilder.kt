@@ -10,8 +10,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class HandoverSection(val id: String, val title: String, val lines: List<String>, val detail: List<String> = emptyList()) {
+    /** What is read aloud. The title is only a label: every line says what it is about by itself. */
     fun spoken(moreDetail: Boolean): String =
-        (listOf("$title.") + lines + (if (moreDetail) detail else emptyList())).joinToString(" ")
+        (lines + (if (moreDetail) detail else emptyList())).joinToString(" ")
 }
 
 @Serializable
@@ -32,11 +33,12 @@ class HandoverBuilder(private val config: AppConfig) {
         val elapsedMin = ((now - s.startedAt) / 60000L).toInt()
 
         // 1. What happened
-        val firstUser = s.observations.firstOrNull { it.source == ObservationSource.USER && it.field == null }
+        // The first description is stored as the "report" field (older records: no field).
+        val firstUser = s.observations.firstOrNull { it.source == ObservationSource.USER && (it.field == null || it.field == REPORT) }
         sections += HandoverSection(
             "summary", "What happened",
             listOf(
-                "Incident started ${ago(now, s.startedAt)}, about $elapsedMin minutes ago.",
+                "Incident started ${ago(now, s.startedAt)}, " + when (elapsedMin) { 0 -> "less than a minute ago."; 1 -> "about 1 minute ago."; else -> "about $elapsedMin minutes ago." },
                 firstUser?.let { "First report: ${it.text} (${wording(it.confirmed)})." } ?: "No description of the event was recorded.",
             ),
             detail = s.journal.filter { it.type in setOf("observation", "call", "card") }.takeLast(8).map { "${clock(it.timestamp)}: ${it.text}" },
@@ -53,13 +55,15 @@ class HandoverBuilder(private val config: AppConfig) {
         }
         sections += HandoverSection("location", "Location", listOf(locLine))
 
-        // 3. Latest observations with times
-        val obs = s.observations.filter { it.source != ObservationSource.GPS }.takeLast(6)
+        // 3. Latest observations with times (the first report was already said above; not repeated)
+        // Changes made through "Something changed" are read in their own section, not here as well.
+        val allObs = s.observations.filter { it.source != ObservationSource.GPS && it !== firstUser && it.field != "change" }
+        val obs = allObs.takeLast(6)
         sections += HandoverSection(
             "observations", "Latest observations",
-            if (obs.isEmpty()) listOf("No observations recorded.")
-            else obs.map { o -> "${clock(o.timestamp)}: ${o.field?.let { f -> "$f ${o.value ?: o.text}" } ?: o.text} (${wording(o.confirmed)} by ${o.source.name.lowercase()})." },
-            detail = s.observations.filter { it.source != ObservationSource.GPS }.dropLast(6).takeLast(6).map { o -> "${clock(o.timestamp)}: ${o.text} (${wording(o.confirmed)})." },
+            if (obs.isEmpty()) listOf("No other observations recorded.")
+            else obs.map { o -> "At ${clock(o.timestamp)}: ${o.field?.takeIf { it != REPORT }?.let { f -> "$f ${o.value ?: o.text}" } ?: o.text} (${wording(o.confirmed)} by ${o.source.name.lowercase()})." },
+            detail = allObs.dropLast(6).takeLast(6).map { o -> "At ${clock(o.timestamp)}: ${o.text} (${wording(o.confirmed)})." },
         )
 
         // 4. Confirmed actions (DONE = confirmed by user/helper) and open tasks
@@ -68,18 +72,20 @@ class HandoverBuilder(private val config: AppConfig) {
         sections += HandoverSection(
             "actions", "Actions",
             buildList {
+                // Helpers are named, never identified by their phone number.
+                fun who(id: String?) = when (id) { null, "user" -> "the user"; else -> s.helpers.firstOrNull { it.id == id }?.name?.let { if (it.startsWith("Helper ")) "helper ${it.removePrefix("Helper ")}" else "helper $it" } ?: "a helper" }
                 if (done.isEmpty()) add("No actions were confirmed as done.")
-                else add("Confirmed done: " + done.joinToString(", ") { "${it.title} at ${clock(it.updatedAt)} by ${it.assignee ?: "user"}" } + ".")
+                else add("Confirmed done: " + done.joinToString(", ") { "${it.title} at ${clock(it.updatedAt)} by ${who(it.assignee)}" } + ".")
                 if (open.isNotEmpty()) add("Not confirmed: " + open.joinToString(", ") { "${it.title} (${it.status.name.lowercase().replace('_', ' ')})" } + ".")
                 // Which first-aid steps the helper looked at. Shown is not the same as done, and is said so.
                 val guides = s.journal.filter { it.type == "guide" }.map { it.text }.distinct()
-                if (guides.isNotEmpty()) add("First-aid steps shown to the helper (not confirmed as done): " + guides.joinToString(", ") + ".")
+                if (guides.isNotEmpty()) add("First-aid steps shown on the phone (not confirmed as done): " + guides.joinToString(", ") + ".")
             },
         )
 
         // 5. Changes over time: fields reported more than once
         // (the "change" field holds what the user reported through "Something changed": each one is a change by itself)
-        val reported = s.observations.filter { it.field == "change" }.map { "${clock(it.timestamp)}: ${it.value ?: it.text} (reported by user)." }
+        val reported = s.observations.filter { it.field == "change" }.map { "Change at ${clock(it.timestamp)}: ${it.value ?: it.text} (reported by user)." }
         val changes = reported + s.observations.filter { it.field != null && it.field != "change" }.groupBy { it.field!! }.filter { it.value.size > 1 }
             .map { (f, list) -> "$f changed: " + list.joinToString(" then ") { "${it.value ?: it.text} at ${clock(it.timestamp)}" } + "." }
         sections += HandoverSection("changes", "Changes", if (changes.isEmpty()) listOf("No changes recorded.") else changes)
@@ -91,7 +97,7 @@ class HandoverBuilder(private val config: AppConfig) {
                 (s.etaMin?.let { ", reported ETA $it minutes" } ?: ", ETA unknown") + "."
             HelpStatus.REACHED_NOT_CONFIRMED -> "A contact was reached but did not confirm help."
             HelpStatus.PENDING_NO_SIGNAL -> "No cellular signal; help request pending."
-            HelpStatus.ATTEMPTING -> "Still attempting to reach help; ${s.contactAttempts.size} call attempts so far."
+            HelpStatus.ATTEMPTING -> "Still attempting to reach help; ${s.contactAttempts.size} call attempt${if (s.contactAttempts.size == 1) "" else "s"} so far."
             HelpStatus.NOT_STARTED -> "No help has been requested yet."
         }
         sections += HandoverSection(
@@ -120,6 +126,8 @@ class HandoverBuilder(private val config: AppConfig) {
     private fun ago(now: Long, ts: Long): String = "at ${clock(ts)}"
 
     companion object {
+        private const val REPORT = "report"
+
         fun clock(ts: Long): String {
             val z = java.time.Instant.ofEpochMilli(ts).atZone(java.time.ZoneId.systemDefault())
             return "%02d:%02d".format(z.hour, z.minute)

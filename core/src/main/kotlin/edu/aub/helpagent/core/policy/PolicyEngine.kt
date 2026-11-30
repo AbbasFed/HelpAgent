@@ -48,6 +48,22 @@ class PolicyEngine(private val config: AppConfig) {
             state.phase == IncidentPhase.ACTIVE &&
             state.contactAttempts.size < policy.retry.maxAttemptsTotal
 
+    /**
+     * Why no further call can be placed for this incident, in words said to the user as they are;
+     * null when Call help would place one. Used wherever the app would otherwise say "tap Call
+     * help", so it never suggests a button that would do nothing.
+     */
+    fun noCallReason(state: IncidentState): String? = when {
+        state.phase != IncidentPhase.ACTIVE -> "The responders are already here, so I won't call anyone else."
+        config.directory.contacts.none { config.settings.numberFor(it) != null } ->
+            "No phone numbers are set, so I can't call anyone. Add one in Settings."
+        state.contactAttempts.size >= policy.retry.maxAttemptsTotal ->
+            "I've already made ${policy.retry.maxAttemptsTotal} calls for this incident, the most I'm allowed to make, so I won't call again. If you still need help, call from your phone."
+        nextContact(state) == null ->
+            "Every number has already been tried without an answer, so I won't call again for this incident. If you still need help, call from your phone."
+        else -> null
+    }
+
     // ---------- Contacts ----------
 
     /** Eligible contacts ordered by type preference then distance. Skips contacts that failed twice. */

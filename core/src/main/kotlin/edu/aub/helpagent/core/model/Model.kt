@@ -141,6 +141,8 @@ data class IncidentState(
     val etaMin: Int? = null,
     val confirmedContactId: String? = null,
     val helperSession: HelperSessionInfo? = null,
+    /** Jobs for which the user was already told that a bystander could do them (said once each). */
+    val helperOffers: List<String> = emptyList(),
     val journal: List<JournalEntry> = emptyList(),
     /** Set by the UI "Something changed" button until the user explains the change. */
     val awaitingChangeDescription: Boolean = false,

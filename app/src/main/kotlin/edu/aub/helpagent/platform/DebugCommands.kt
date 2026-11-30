@@ -30,6 +30,12 @@ object DebugCommands {
             graph.rebuild()
         }
         if (intent.getBooleanExtra("start", false)) graph.coordinator.startIncident()
+        // "RESULT|minutes", e.g. "ACCEPTED|" or "ACCEPTED|7": the same as the call-result card's buttons.
+        intent.getStringExtra("outcome")?.let { o ->
+            graph.store.current.activeCall?.let { call ->
+                graph.coordinator.submit(Event.CallOutcome(call.id, edu.aub.helpagent.core.model.AttemptResult.valueOf(o.substringBefore("|")), o.substringAfter("|", "").toIntOrNull()))
+            }
+        }
         intent.getStringExtra("button")?.let { graph.coordinator.submit(Event.Button(edu.aub.helpagent.core.events.ButtonKind.valueOf(it))) }
         // "number|text": replays an incoming helper text without the radio.
         intent.getStringExtra("sms_in")?.let { graph.helperHub.sms.onIncoming(it.substringBefore("|"), it.substringAfter("|")) }

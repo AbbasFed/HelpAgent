@@ -29,7 +29,7 @@ class CreateHelperSessionTool : Tool {
                 .withJournal(now, "helpers", "helper session started, wanted $n")
         }
         ctx.helperHub.announceWanted(n)
-        val msg = "I need $n people to scan this code."
+        val msg = "I need $n ${if (n == 1) "person" else "people"} to scan this code."
         ctx.speaker.speak(msg)
         return ok("wanted" to n, "ssid" to start.ssid, "url" to start.url, "announced" to msg)
     }
@@ -72,7 +72,7 @@ class RequestMoreHelpersTool : Tool {
         val wanted = (session.wanted + n).coerceAtMost(12)
         ctx.store.update { it.copy(helperSession = session.copy(wanted = wanted)).withJournal(ctx.clock.now(), "helpers", "wanted now $wanted") }
         ctx.helperHub.announceWanted(wanted)
-        val msg = "I need $n more people to scan this code."
+        val msg = "I need $n more ${if (n == 1) "person" else "people"} to scan this code."
         ctx.speaker.speak(msg)
         return buildJsonObject { put("ok", JsonPrimitive(true)); put("wanted", JsonPrimitive(wanted)); put("announced", JsonPrimitive(msg)) }
     }

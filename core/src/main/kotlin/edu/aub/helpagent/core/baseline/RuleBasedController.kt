@@ -83,16 +83,19 @@ class RuleBasedController(
             }
             is Event.CallOutcome -> {
                 when (event.result) {
-                    AttemptResult.ACCEPTED -> ctx.policy.cardFor("waiting_for_help")?.let { run(ToolNames.SHOW_CARD, "card_id" to it) }
+                    AttemptResult.ACCEPTED -> ctx.policy.cardFor("waiting_for_help")?.takeIf { it != ctx.store.current.activeCardId }?.let { run(ToolNames.SHOW_CARD, "card_id" to it) } // the coordinator may already have shown it
                     else -> Unit // retries are scheduled by the coordinator/policy
                 }
             }
             is Event.TimerFinished -> ctx.policy.cardFor("timer_${event.timerId}")?.let { run(ToolNames.SHOW_CARD, "card_id" to it) }
             is Event.HelperJoined -> {
                 val s = ctx.store.current
-                val task = s.tasks.firstOrNull { it.status in setOf(TaskStatus.SUGGESTED, TaskStatus.PENDING) && (it.assignee == null || it.assignee == "user") && it.cardId != s.activeCardId }
-                if (task != null) run(ToolNames.ASSIGN_TASK, "helper_id" to event.helperId, "task_id" to task.id)
-                else say("${event.name} joined. No task to assign yet.")
+                // A job meant for a bystander comes first; the coordinator gives it out right after this.
+                if (edu.aub.helpagent.core.helpers.HelperAdvice.waitingTask(s, ctx.config) == null) {
+                    val task = s.tasks.firstOrNull { it.status in setOf(TaskStatus.SUGGESTED, TaskStatus.PENDING) && (it.assignee == null || it.assignee == "user") && it.cardId != s.activeCardId }
+                    if (task != null) run(ToolNames.ASSIGN_TASK, "helper_id" to event.helperId, "task_id" to task.id)
+                    else say("${event.name} joined. No task to assign yet.")
+                }
             }
             is Event.HelperLeft -> {
                 val s = ctx.store.current

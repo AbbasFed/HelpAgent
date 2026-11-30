@@ -49,6 +49,8 @@ data class Card(
     val taskTitle: String? = null,
     /** How the assistant says this step out loud: one natural sentence or two, not the card read as an article. */
     val say: String? = null,
+    /** The task is a job for a bystander, not the user (who stays with the person). */
+    val forHelpers: Boolean = false,
 ) {
     val spoken: String get() = say ?: body
     /** The card text without the "PLACEHOLDER – to be reviewed." marker (which is shown as a tag, not read out). */

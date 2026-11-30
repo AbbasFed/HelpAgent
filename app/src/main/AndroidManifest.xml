@@ -66,6 +66,16 @@
         </service>
 
         <receiver android:name=".platform.AlarmReceiver" android:exported="false" />
+        <!-- Helper replies by text. Declared here so a reply wakes the app even if Android closed it;
+             only the system can send this (BROADCAST_SMS). Texts are ignored unless a helper session is open. -->
+        <receiver
+            android:name=".helpers.HelperSmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
         <!-- Lets the camera app write the photo straight into the app's private folder. -->
         <provider
             android:name="androidx.core.content.FileProvider"

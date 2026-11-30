@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.guidance.GuidanceTopic
 import edu.aub.helpagent.core.model.AttemptResult
@@ -84,6 +85,29 @@ fun Dashboard(vm: MainViewModel, state: IncidentState, now: Long, onOpenGuide: (
                     Spacer(Modifier.width(8.dp))
                     if (speaking) SmallButton("Stop", Palette.Blue, filled = false) { vm.stopTalking() }
                     else Icon(Icons.AutoMirrored.Filled.Chat, "Open the conversation", tint = Palette.Grey)
+                }
+            }
+        }
+
+        // The agent noticed a job for a bystander and nobody free to take it: one tap brings the code up.
+        val helperJob = edu.aub.helpagent.core.helpers.HelperAdvice.waitingTask(state, vm.graph.config)
+        if (helperJob != null && edu.aub.helpagent.core.helpers.HelperAdvice.freeHelper(state) == null) {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            VSpace(10)
+            Surface(Modifier.fillMaxWidth(), color = Palette.GreenBg, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("Someone nearby can help", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Palette.Teal)
+                    Text("Job for them: ${helperJob.title}. Let them scan the code and I'll text it to them.", fontSize = 15.sp, lineHeight = 21.sp)
+                    VSpace(8)
+                    SmallButton(if (state.helperSession == null) "Show the code" else "Open the code", Palette.Teal, filled = true) {
+                        scope.launch {
+                            if (vm.graph.store.current.helperSession == null) {
+                                vm.graph.executor.run(edu.aub.helpagent.core.tools.ToolCall(edu.aub.helpagent.core.tools.ToolNames.CREATE_HELPER_SESSION,
+                                    kotlinx.serialization.json.buildJsonObject { put("n", kotlinx.serialization.json.JsonPrimitive(1)) }))
+                            }
+                        }
+                        onOpenHelpers()
+                    }
                 }
             }
         }
