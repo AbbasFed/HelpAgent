@@ -1,5 +1,5 @@
 {
-  "notice": "PLACEHOLDER – to be reviewed. These cards and guidance topics are demo content written from standard basic first-aid wording. They have NOT been reviewed by a medical professional. Replace with reviewed content before any real use.",
+  "notice": "The step-by-step guides follow the 2024 American Heart Association and American Red Cross Guidelines for First Aid (Circulation 2024;150(24), doi:10.1161/CIR.0000000000001281), paraphrased for lay rescuers. CPR and choking follow AHA basic life support and are not covered by that document. The cards are demo content. None of it has been reviewed by a medical professional. Have it reviewed before any real use.",
   "cards": [
     {
       "id": "scene_safety",
@@ -230,8 +230,9 @@
         },
         {
           "title": "Arm out",
-          "text": "If they are breathing: kneel beside them. Move the arm nearest to you out to the side, palm up.",
-          "visual": "recovery_arm"
+          "text": "If they are breathing normally and you don't think they hurt their neck or back: kneel beside them. Move the arm nearest to you out to the side, palm up. If they might be injured, leave them as you found them.",
+          "visual": "recovery_arm",
+          "why": "The side position for someone breathing normally whose drowsiness is not from an injury (moderate recommendation). With a possible neck, back or hip injury, leave them as found (strong recommendation)."
         },
         {
           "title": "Hand to cheek",
@@ -275,17 +276,13 @@
         "wounded",
         "gash"
       ],
-      "say": "Press hard on the wound with a clean cloth, and don't let go. If the blood soaks through, put more cloth on top and keep pressing. Don't remove anything stuck in the wound.",
+      "say": "Press hard on the wound with a clean cloth, and keep pressing. If blood soaks through, add more cloth on top. If an arm or leg keeps bleeding heavily despite pressure, a tourniquet above the wound can save their life.",
       "steps": [
         {
           "title": "Press on the wound",
-          "text": "Press hard on the wound with a clean cloth or your hand.",
-          "visual": "pressure"
-        },
-        {
-          "title": "Keep pressing",
-          "text": "Don't lift the cloth to look. Keep steady pressure until help arrives.",
-          "visual": "pressure"
+          "text": "Press hard on the wound with a clean cloth, or your hand if there is nothing else. Keep pressing; don't lift it to look.",
+          "visual": "pressure",
+          "why": "Firm pressure directly on the wound is the first step for serious bleeding (strong recommendation)."
         },
         {
           "title": "Add more cloth",
@@ -293,8 +290,20 @@
           "visual": "more_cloth"
         },
         {
+          "title": "Still bleeding? Tourniquet",
+          "text": "If an arm or leg keeps bleeding heavily despite pressure, put a tourniquet around the limb above the wound and tighten it until the bleeding stops. Use a ready-made one, or a band at least 5 cm wide.",
+          "visual": "tourniquet",
+          "why": "For life-threatening bleeding from an arm or leg that pressure does not stop, a tourniquet is a strong recommendation. It only works above the wound. Narrow bands work worse and hurt more."
+        },
+        {
+          "title": "Once it stops",
+          "text": "When the bleeding has stopped, you can wrap a bandage firmly over the cloth to keep the pressure on.",
+          "visual": "pressure_bandage",
+          "why": "A pressure bandage can help keep the bleeding stopped (weak recommendation: may help)."
+        },
+        {
           "title": "Leave objects in",
-          "text": "Don't remove anything stuck in the wound. Press around it instead.",
+          "text": "Don't pull out anything stuck in the wound. Press around it instead.",
           "visual": "no_remove"
         }
       ]
@@ -316,32 +325,38 @@
         "epileptic",
         "having a fit"
       ],
-      "say": "Don't hold them down, and don't put anything in their mouth. Move hard things away and cushion their head. When the shaking stops, roll them onto their side and check their breathing.",
+      "say": "Help them to the ground, move hard things away, and turn them on their side. Don't hold them down and don't put anything in their mouth. Stay with them and note the time.",
       "steps": [
         {
           "title": "Make space",
-          "text": "Move hard or sharp things away from them. Don't hold them down.",
-          "visual": "clear_area"
+          "text": "Help them down to the ground and move hard or sharp things away from them.",
+          "visual": "clear_area",
+          "why": "Lowering them to the ground and clearing the area prevents injury (strong recommendation)."
         },
         {
-          "title": "Protect the head",
-          "text": "Put something soft under their head.",
-          "visual": "cushion_head"
+          "title": "On their side",
+          "text": "Turn them onto their side.",
+          "visual": "recovery_final",
+          "why": "The guideline recommends the side (recovery) position during a seizure (strong recommendation)."
+        },
+        {
+          "title": "Don't hold them down",
+          "text": "Don't try to stop the movements or hold them down. Stay with them.",
+          "visual": "no_restrain",
+          "why": "Holding a person down: the guideline says this can cause harm. Staying with them is a strong recommendation."
         },
         {
           "title": "Nothing in the mouth",
-          "text": "Don't put anything in their mouth.",
-          "visual": "no_mouth"
+          "text": "Don't put anything in their mouth, and give no food, drink or medicine until they are fully awake.",
+          "visual": "no_mouth",
+          "why": "Anything in the mouth during or just after a seizure: the guideline says this can cause harm."
         },
         {
-          "title": "Note the time",
-          "text": "Notice when the shaking started and tell the responders.",
-          "visual": "clock"
-        },
-        {
-          "title": "When it stops",
-          "text": "Roll them onto their side and check their breathing.",
-          "visual": "recovery_final"
+          "title": "Watch the time",
+          "text": "Note when it started. Tell me if it lasts over 5 minutes, if it's their first, if they're hurt, pregnant, in water or struggling to breathe, or not back to normal 5 to 10 minutes after.",
+          "visual": "clock",
+          "timerS": 300,
+          "why": "These are the situations in which the guideline says emergency services are needed (strong recommendation)."
         }
       ]
     },
@@ -364,21 +379,82 @@
         "pressure in his chest",
         "pressure in her chest"
       ],
-      "say": "Help them sit down and rest, leaning back with their knees bent. Loosen tight clothing and keep them calm and still. Tell me at once if they stop responding.",
+      "say": "Help them rest in the position that is most comfortable for them, usually sitting up, and keep them calm. Don't give medicine yourself; if they have aspirin, ask the emergency dispatcher. Tell me at once if they stop responding.",
       "steps": [
         {
-          "title": "Sit them down",
-          "text": "Help them sit down and rest, leaning back with knees bent.",
-          "visual": "sit_rest"
+          "title": "Rest comfortably",
+          "text": "Let them sit or rest in whatever position is most comfortable, usually sitting up. Loosen tight clothing and keep them calm and still.",
+          "visual": "sit_rest",
+          "why": "An awake person who is short of breath should be allowed the position most comfortable for breathing (strong recommendation)."
         },
         {
-          "title": "Loosen and calm",
-          "text": "Loosen tight clothing. Keep them calm and still.",
-          "visual": "sit_rest"
+          "title": "Medicine: ask first",
+          "text": "Don't give them any medicine yourself. If they have aspirin with them, ask the emergency dispatcher whether they should chew one, and follow that advice.",
+          "visual": "ask_dispatcher",
+          "why": "The guideline allows encouraging an alert adult to chew aspirin, but only with conditions (no allergy, not told to avoid it) and as a weak recommendation. This app is not medically reviewed, so it leaves that decision to the dispatcher."
         },
         {
           "title": "Watch them",
           "text": "Stay with them. If they stop responding, open Not responding.",
+          "visual": "breathing"
+        }
+      ]
+    },
+    {
+      "id": "stroke",
+      "title": "Stroke signs",
+      "urgent": true,
+      "keywords": [
+        "stroke",
+        "having a stroke",
+        "face is drooping",
+        "face drooping",
+        "drooping face",
+        "face droops",
+        "slurred",
+        "slurring",
+        "slurred speech",
+        "speech is slurred",
+        "talking strangely",
+        "words are mixed up",
+        "one side of his face",
+        "one side of her face",
+        "weak on one side",
+        "numb on one side",
+        "can't lift his arm",
+        "can't lift her arm",
+        "cant lift his arm",
+        "cant lift her arm"
+      ],
+      "say": "It could be a stroke. Check quickly: is one side of the face drooping? Can they raise both arms? Is their speech slurred? If you see any of these, note the time it started and tell me at once.",
+      "steps": [
+        {
+          "title": "Face",
+          "text": "Ask them to smile. Does one side of the face droop?",
+          "visual": "stroke_face",
+          "why": "Using a recognition scale such as FAST (Face, Arms, Speech, Time) is a strong recommendation for adults. In children it can help, but is not enough on its own."
+        },
+        {
+          "title": "Arms",
+          "text": "Ask them to raise both arms and hold them up. Does one arm drift down or not rise at all?",
+          "visual": "stroke_arms",
+          "why": "Using a recognition scale such as FAST (Face, Arms, Speech, Time) is a strong recommendation for adults. In children it can help, but is not enough on its own."
+        },
+        {
+          "title": "Speech",
+          "text": "Ask them to repeat a simple sentence. Is the speech slurred, strange, or are the words mixed up?",
+          "visual": "stroke_speech",
+          "why": "Using a recognition scale such as FAST (Face, Arms, Speech, Time) is a strong recommendation for adults. In children it can help, but is not enough on its own."
+        },
+        {
+          "title": "Time",
+          "text": "If you see any of these signs, tell me at once and note the time they started. The responders need that time.",
+          "visual": "clock",
+          "why": "Stroke treatment depends on how long ago it started, so the time the signs began matters."
+        },
+        {
+          "title": "Stay with them",
+          "text": "Stay with them and keep watching. If they stop responding, open Not responding.",
           "visual": "breathing"
         }
       ]
@@ -398,28 +474,38 @@
         "boiling water",
         "hot oil"
       ],
-      "say": "Cool the burn under cool running water for at least ten minutes. Take off rings or tight things near it, unless they are stuck. Then cover it loosely with a clean cloth. Don't use ice, creams or butter.",
+      "say": "Cool the burn under clean, cool running water straight away, for 5 to 20 minutes. Take off rings or anything tight near it. Then cover it loosely with a clean cloth.",
       "steps": [
         {
-          "title": "Cool the burn",
-          "text": "Hold the burn under cool running water for at least ten minutes.",
+          "title": "Cool it now",
+          "text": "Hold the burn under clean, cool running water straight away. Keep cooling for 5 to 20 minutes; the timer counts 10. If it's a child, watch that they don't get too cold.",
           "visual": "cool_water",
-          "timerS": 600
+          "timerS": 600,
+          "why": "Cooling at once, preferably with running water, is a strong recommendation. The suggested time is 5 to 20 minutes."
+        },
+        {
+          "title": "No running water?",
+          "text": "For a small burn where the skin is not broken, ice wrapped in a cloth can be used instead. Always wrap the ice.",
+          "visual": "ice_cloth",
+          "why": "Only for superficial burns with intact skin, when clean running water isn't available (weak recommendation: may help)."
         },
         {
           "title": "Take off tight things",
-          "text": "Remove rings, watches or tight clothing near the burn, unless they are stuck to it.",
-          "visual": "remove_rings"
+          "text": "Take off rings, watches, belts and anything tight near the burn straight away, before it swells, unless it is stuck to the skin.",
+          "visual": "remove_rings",
+          "why": "Removing jewellery and tight items promptly is a strong recommendation."
         },
         {
           "title": "Cover it loosely",
-          "text": "Cover the burn loosely with a clean cloth.",
-          "visual": "cover_cloth"
+          "text": "After cooling, cover the burn loosely with a clean cloth or a non-stick dressing.",
+          "visual": "cover_cloth",
+          "why": "A loose, clean, dry cover while waiting for care (weak recommendation: may help)."
         },
         {
-          "title": "Do not use",
-          "text": "Don't use ice, creams or butter, and don't burst blisters.",
-          "visual": "no_ice"
+          "title": "Get it checked",
+          "text": "Get medical help if it's deep, bigger than their palm, or on the face, hands, feet or genitals. Tell me at once if they breathed in smoke: face burns, trouble breathing, or soot at the nose or mouth.",
+          "visual": "burn_size",
+          "why": "Both are strong recommendations: these burns need a health professional, and signs of smoke inhalation need emergency help."
         }
       ]
     },
@@ -450,22 +536,31 @@
         "crash",
         "crashed"
       ],
-      "say": "Don't move them unless they are in danger where they are. Ask them to keep still, and keep their head and neck in the position you found them.",
+      "say": "Ask them to keep as still as possible and don't move them unless they are in danger where they are. Don't put anything around their neck. Tell me at once if they pass out, vomit, get confused, or the headache gets worse.",
       "steps": [
         {
           "title": "Keep them still",
-          "text": "Don't move them unless they are in danger where they are. Ask them to stay still.",
-          "visual": "keep_still"
+          "text": "Ask them to stay as still as possible. Don't move them unless they are in danger where they are.",
+          "visual": "keep_still",
+          "why": "For a possible neck or back injury, keeping the person still is a strong recommendation."
         },
         {
-          "title": "Support the head",
-          "text": "Keep their head and neck in the position you found them.",
-          "visual": "support_head"
+          "title": "Leave the neck alone",
+          "text": "Keep their head and neck in the position you found them. Don't put a collar or anything rigid around the neck.",
+          "visual": "support_head",
+          "why": "Neck collars and boards used by first-aiders: the guideline says this can cause harm."
+        },
+        {
+          "title": "Danger signs",
+          "text": "Tell me straight away if they pass out, the headache gets worse, they vomit, become confused, have a seizure, have trouble seeing, or the head is swollen or misshapen.",
+          "visual": "warning_signs",
+          "why": "These are signs of a severe head injury that needs emergency services (strong recommendation)."
         },
         {
           "title": "Watch them",
-          "text": "Stay with them and tell me if anything changes.",
-          "visual": "breathing"
+          "text": "Stay with them. If it happened during sport, they should not go back to playing until a health professional has checked them.",
+          "visual": "breathing",
+          "why": "Anyone with signs of concussion should stop the activity until checked (strong recommendation)."
         }
       ]
     },
@@ -489,17 +584,37 @@
         "can't move his leg",
         "can't move her leg"
       ],
-      "say": "Don't try to straighten it. Keep the injured part still and supported in the position you found it.",
+      "say": "Don't try to straighten it. Keep the injured part still and supported in the position you found it. If there is heavy bleeding, deal with that first.",
       "steps": [
         {
+          "title": "Bleeding first",
+          "text": "If there is a wound with heavy bleeding, open Bleeding and do that first.",
+          "visual": "pressure",
+          "why": "Bleeding control comes first (strong recommendation)."
+        },
+        {
           "title": "Don't straighten it",
-          "text": "Don't try to straighten the injured part.",
-          "visual": "no_straighten"
+          "text": "Leave the injured part in the position you found it.",
+          "visual": "no_straighten",
+          "why": "Treating a deformed limb in the position found (weak recommendation: may help)."
         },
         {
           "title": "Keep it still",
-          "text": "Support it in the position you found it, with your hands or something soft.",
-          "visual": "support_limb"
+          "text": "Support it so it can't move, with your hands, padding, or something stiff as a splint.",
+          "visual": "support_limb",
+          "why": "Splinting can reduce pain and further injury (moderate recommendation)."
+        },
+        {
+          "title": "Cover any wound",
+          "text": "If the skin is broken near the injury, cover it with a clean cloth.",
+          "visual": "cover_cloth",
+          "why": "A clean cover lowers the risk of infection (weak recommendation: may help)."
+        },
+        {
+          "title": "Check the colour",
+          "text": "Look at the hand or foot beyond the injury. If it is blue, purple or pale, tell me at once.",
+          "visual": "limb_colour",
+          "why": "A blue, purple or pale limb needs emergency services immediately (strong recommendation)."
         }
       ]
     },
@@ -516,12 +631,13 @@
         "threw up",
         "being sick"
       ],
-      "say": "If they are lying down, roll them onto their side so their airway stays clear. Stay with them.",
+      "say": "If they are lying down, roll them onto their side so their airway stays clear, unless you think they hurt their neck or back. Stay with them.",
       "steps": [
         {
           "title": "Onto their side",
-          "text": "If they are lying down, roll them onto their side so the airway stays clear. Stay with them.",
-          "visual": "recovery_final"
+          "text": "If they are lying down, roll them onto their side so the airway stays clear, unless you think they hurt their neck or back. Stay with them.",
+          "visual": "recovery_final",
+          "why": "The side position for someone at risk of choking on vomit (moderate recommendation)."
         }
       ]
     },
@@ -539,17 +655,32 @@
         "about to faint",
         "going to faint"
       ],
-      "say": "Help them sit or lie down so they can't fall. If they have no injury, raising their legs a little can help. Tell me if they stop responding.",
+      "say": "Help them sit or lie down so they can't fall. Crossing the legs and squeezing the leg muscles can help. Tell me if they are not better within a minute or two.",
       "steps": [
         {
           "title": "Sit or lie down",
-          "text": "Help them sit or lie down so they can't fall.",
-          "visual": "lie_legs_up"
+          "text": "Help them sit or lie down straight away so they can't fall.",
+          "visual": "sit_rest",
+          "why": "Getting into a safe position is a strong recommendation."
+        },
+        {
+          "title": "Squeeze the legs",
+          "text": "Once they are safely down, they can cross their legs and squeeze the thigh and buttock muscles hard, or squat. Skip this if they also have chest pain or signs of a stroke.",
+          "visual": "leg_cross",
+          "why": "Tensing the leg muscles can stop a faint (moderate recommendation); leg exercises work better than arm ones. Not useful with heart attack or stroke signs."
         },
         {
           "title": "Raise the legs",
-          "text": "If they have no injury, raising their legs a little can help. Tell me if they stop responding.",
-          "visual": "lie_legs_up"
+          "text": "If they are lying down and not injured, you can raise their legs about 15 to 30 cm. Lower them again if it hurts or makes them feel worse.",
+          "visual": "lie_legs_up",
+          "why": "Raising the legs when there is no injury (weak recommendation: may help)."
+        },
+        {
+          "title": "Not better?",
+          "text": "If they don't feel better within 1 to 2 minutes, faint, or it comes back, tell me.",
+          "visual": "clock",
+          "timerS": 120,
+          "why": "The guideline's point for calling emergency services (weak recommendation: may help)."
         }
       ]
     },
@@ -567,12 +698,37 @@
         "feels cold",
         "so cold"
       ],
-      "say": "Keep them warm. Cover them with a coat or blanket, and put something under them if they are on cold ground.",
+      "say": "Move them somewhere warm if you can, take off wet clothes, and cover them, including the head, with something underneath them too. If they are fully alert, a warm sweet drink helps. Don't rub their hands or feet.",
       "steps": [
         {
-          "title": "Keep them warm",
-          "text": "Cover them with a coat or blanket, and put something under them if they are on cold ground.",
-          "visual": "blanket"
+          "title": "Warm place, dry clothes",
+          "text": "Move them somewhere warm if you can, and take off wet clothing.",
+          "visual": "blanket",
+          "why": "Moving out of the cold and removing wet clothing is a strong recommendation."
+        },
+        {
+          "title": "Wrap them up",
+          "text": "Cover them with blankets or coats, including the head and neck, and put something between them and the cold ground. A plastic or foil sheet on the outside keeps the wind off.",
+          "visual": "insulate",
+          "why": "Insulating from the ground and covering the head and neck is a strong recommendation."
+        },
+        {
+          "title": "Warm sweet drink",
+          "text": "If they are fully alert and can swallow safely, give them a warm, sweet drink or high-energy food.",
+          "visual": "warm_drink",
+          "why": "For an alert person who can eat and drink safely (strong recommendation)."
+        },
+        {
+          "title": "Don't rub",
+          "text": "Don't rub or massage their hands or feet, and don't put heat sources straight on them. Don't put a drowsy person in a hot shower or bath.",
+          "visual": "no_rub",
+          "why": "Rubbing, massage and direct heat on hands and feet: the guideline says this can cause harm. So is a warm shower or bath for a drowsy person."
+        },
+        {
+          "title": "Drowsy or confused?",
+          "text": "If they are drowsy, confused, mumbling, or can't help take off their clothes, tell me at once.",
+          "visual": "warning_signs",
+          "why": "These signs need emergency services (strong recommendation)."
         }
       ]
     },
@@ -602,7 +758,7 @@
         "something to eat",
         "something to drink"
       ],
-      "say": "Don't give them anything to eat or drink for now. The responders will decide that.",
+      "say": "Don't give them anything to eat or drink for now, especially if they are drowsy, confused or had a seizure. The responders will decide that.",
       "unless": [
         "choking",
         "choked",
@@ -611,8 +767,9 @@
       "steps": [
         {
           "title": "Nothing to eat or drink",
-          "text": "Don't give them anything to eat or drink for now. The responders will decide that.",
-          "visual": "no_food"
+          "text": "Don't give them anything to eat or drink for now, especially if they are drowsy, confused or had a seizure. The one exception: someone who is very cold but fully alert can have a warm, sweet drink.",
+          "visual": "no_food",
+          "why": "Food, drink or medicine for someone who is not fully awake after a seizure: the guideline says this can cause harm."
         }
       ]
     },
@@ -639,12 +796,13 @@
         "drag him",
         "drag her"
       ],
-      "say": "Don't move them unless they are in danger where they are. Keep them still and comfortable until help arrives.",
+      "say": "Don't move them unless they are in danger where they are. If you have to move them, only do it if it's safe for you too.",
       "steps": [
         {
           "title": "Don't move them",
-          "text": "Don't move them unless they are in danger where they are. Keep them still and comfortable until help arrives.",
-          "visual": "keep_still"
+          "text": "Leave them in the position you found them. Only move them if the place is unsafe and you can do it safely.",
+          "visual": "keep_still",
+          "why": "Both are strong recommendations: move only for safety, and otherwise leave an injured person as found."
         }
       ]
     }
