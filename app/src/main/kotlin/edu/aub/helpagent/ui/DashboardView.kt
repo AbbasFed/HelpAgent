@@ -151,6 +151,7 @@ private fun NowCard(vm: MainViewModel, state: IncidentState, now: Long) {
         q?.kind == QuestionKind.PLACE_CLARIFY -> Quad("Which one?", q.text, Palette.Ink, Palette.BlueBg)
         q?.kind == QuestionKind.FREE_TEXT -> Quad("What changed?", "Say or type it. I'll add it for the responders.", Palette.Ink, Palette.BlueBg)
         q?.kind == QuestionKind.TOPIC_CONFIRM -> Quad("Is this what you need?", q.text, Palette.Ink, Palette.BlueBg)
+        q?.kind == QuestionKind.RESPONDER_CONFIRM -> Quad("Are the responders here?", "If they are, I'll read them the summary.", Palette.Teal, Palette.GreenBg)
         else -> Quad(sv.title, sv.detail, sv.color, sv.bg)
     }
     Surface(Modifier.fillMaxWidth(), color = bg, shape = RoundedCornerShape(24.dp)) {

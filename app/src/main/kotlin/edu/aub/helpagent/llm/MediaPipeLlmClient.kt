@@ -181,6 +181,9 @@ class MediaPipeLlmClient(
 
     fun close() { chat = null; runCatching { engine?.close() }; engine = null; loadStats = null }
 
+    /** Frees the model's memory, after any load or answer in progress has finished; it reloads on next use. */
+    suspend fun release() = mutex.withLock { close() }
+
     companion object {
         const val REPLY_RESERVE = 160
         const val MAX_REPLY_CHARS = 400

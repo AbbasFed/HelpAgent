@@ -101,7 +101,7 @@ data class TimerState(
 
 /** What the app is currently waiting for from the user. */
 @Serializable
-enum class QuestionKind { NONE, LOCATION, PLACE_CLARIFY, CALL_OUTCOME, FREE_TEXT, HANDOVER_CORRECTION, DESCRIBE, TOPIC_CONFIRM }
+enum class QuestionKind { NONE, LOCATION, PLACE_CLARIFY, CALL_OUTCOME, FREE_TEXT, HANDOVER_CORRECTION, DESCRIBE, TOPIC_CONFIRM, RESPONDER_CONFIRM }
 
 @Serializable
 data class PendingQuestion(val kind: QuestionKind, val text: String, val options: List<String> = emptyList())

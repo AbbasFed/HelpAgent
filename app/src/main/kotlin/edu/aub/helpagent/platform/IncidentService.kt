@@ -116,8 +116,16 @@ class IncidentService : Service() {
             .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)
             .build()
-        if (Build.VERSION.SDK_INT >= 34) startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        else startForeground(1, notification)
+        try {
+            if (Build.VERSION.SDK_INT >= 34) startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            else startForeground(1, notification)
+        } catch (e: Exception) {
+            // Android 12+ refuses this when the service is restarted in the background (e.g. after the app was
+            // killed for memory). Crashing here would take the whole app down; timers and retries use alarms
+            // anyway, and the service is started again when the app is next opened.
+            android.util.Log.w("HelpAgent", "incident service not started in the background: ${e.message}")
+            stopSelf(); return
+        }
         watchSignal()
     }
 

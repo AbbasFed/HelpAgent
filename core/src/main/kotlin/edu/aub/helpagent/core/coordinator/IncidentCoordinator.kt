@@ -312,6 +312,8 @@ class IncidentCoordinator(
      */
     private suspend fun matchHelpers() {
         val s = store.current
+        // Explain first: nothing else is asked of the user before they have said what happened.
+        if (!s.described) return
         val task = HelperAdvice.waitingTask(s, ctx.config) ?: return
         val free = HelperAdvice.freeHelper(s)
         if (free != null) {
@@ -431,6 +433,8 @@ class IncidentCoordinator(
 
     private suspend fun handleSignal(available: Boolean, now: Long) {
         val before = store.current
+        // Android can report the same state twice; saying "no signal" twice helps nobody.
+        if (available == before.signalAvailable) return
         store.update { it.copy(signalAvailable = available) }
         // A closed incident only remembers the signal state; it does not speak, show steps or retry.
         if (before.phase == IncidentPhase.HANDED_OVER) return
@@ -476,6 +480,48 @@ class IncidentCoordinator(
         val said = Event.UserSpeech(text)
         val lower = text.lowercase()
         val q = s.pendingQuestion
+        // "Are the responders with you now?" Arrival is only ever confirmed by the user.
+        if (q?.kind == QuestionKind.RESPONDER_CONFIRM) {
+            store.update { it.copy(pendingQuestion = null) }
+            val w = lower.trim(' ', '.', '!')
+            return when {
+                SpeechParsers.isYes(w) -> handleButton(ButtonKind.RESPONDER_ARRIVED, now)
+                SpeechParsers.isNo(w) -> {
+                    speak("Okay. Tap Responders are here when they arrive.")
+                    // A call result was still being asked: ask it again.
+                    store.current.activeCall?.let { runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to it.id) }
+                    null
+                }
+                else -> interpretSpeech(event, now)
+            }
+        }
+        // "The ambulance is here": asked, never assumed.
+        if (s.phase == IncidentPhase.ACTIVE && s.described && SpeechParsers.respondersHere(lower)) {
+            val ask = "Are the responders with you now?"
+            store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.RESPONDER_CONFIRM, ask, listOf("Yes", "No"))).withJournal(now, "ask", ask) }
+            speak(ask)
+            return null
+        }
+        // "Call 112", "call an ambulance": a request to call, not a description of what happened. The app
+        // never dials an emergency number; it says so and calls the help contacts, like the Call help button.
+        if (SpeechParsers.asksToCall(lower) && !edu.aub.helpagent.core.agent.StatusAnswers.isQuestion(text) && q?.kind != QuestionKind.CALL_OUTCOME) {
+            store.journal("ask", "user asked to call: $text")
+            if (SpeechParsers.namesEmergencyNumber(lower)) speak("I can't dial emergency numbers from this app. I'll call your help contacts instead.")
+            callHelpNow(now)
+            if (!store.current.described && store.current.activeCall == null) speak("Tell me what happened.")
+            return null
+        }
+        // Before anything is described, a question with nothing about the person in it ("how long will
+        // they take?", "what is the weather?") is answered, and the user is asked again what happened.
+        // It is not kept as the report, and nobody is called on it.
+        if (!s.described && (q == null || q.kind == QuestionKind.DESCRIBE) && edu.aub.helpagent.core.agent.StatusAnswers.isQuestionLike(text) &&
+            edu.aub.helpagent.core.guidance.GuidanceMatcher.match(text, ctx.config.cards.guidance).isEmpty()) {
+            store.journal("ask", "question before a description: $text")
+            val answer = if (edu.aub.helpagent.core.agent.StatusAnswers.isQuestion(text)) edu.aub.helpagent.core.agent.StatusAnswers.answer(text, s, ctx.config, now) + " "
+                else "I'm here for the emergency. "
+            speak(answer + "Tell me what happened to the person.")
+            return null
+        }
         // The first thing the user says about the incident is kept as the initial report.
         if (!s.described && (q == null || q.kind == QuestionKind.DESCRIBE)) {
             store.update {
@@ -545,7 +591,9 @@ class IncidentCoordinator(
                     observations = it.observations + Observation(ctx.ids.next("obs"), "change: $text", "change", text, ObservationSource.USER, confirmed = false, timestamp = now),
                 ).withJournal(now, "observation", "change reported: $text")
             }
-            speak("Okay, I've noted that change. I'll include it for the responders.")
+            // A change to something life-threatening ("now she is not breathing"): the steps come first, at once.
+            val urgent = edu.aub.helpagent.core.guidance.GuidanceMatcher.match(text, ctx.config.cards.guidance).any { it.urgent }
+            if (!urgent) speak("Okay, I've noted that change. I'll include it for the responders.")
         }
         // Handover voice commands while a handover is loaded.
         if (handover.reader.report != null && s.phase != IncidentPhase.ACTIVE) {

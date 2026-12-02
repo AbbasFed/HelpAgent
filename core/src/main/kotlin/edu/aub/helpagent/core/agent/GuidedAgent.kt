@@ -64,7 +64,9 @@ class GuidedAgent(
         val journal = ctx.store.current.journal
         val sinceEvent = journal.drop(journal.indexOfLast { it.type == "event" } + 1)
         val clarified = sinceEvent.any { it.type == "location" && it.text.startsWith("clarified") }
-        if (!clarified && sinceEvent.none { it.type == "observation" }) run(ToolNames.RECORD_OBSERVATION, "text" to text, "source" to "USER", "confirmed" to false)
+        // A question to the app ("how long until they come?", "can I give him water?") is answered, not
+        // recorded: it would otherwise be read to the responders as something observed.
+        if (!clarified && !asksTheApp(text) && sinceEvent.none { it.type == "observation" }) run(ToolNames.RECORD_OBSERVATION, "text" to text, "source" to "USER", "confirmed" to false)
         val acknowledged = sinceEvent.any { it.type == "say" }
 
         // 2. Where they are: only from words that match the offline landmark list, or as the answer to "where are you?".
@@ -102,6 +104,8 @@ class GuidedAgent(
         if (matched.isEmpty() && !StatusAnswers.isQuestion(text) && llm != null && ctx.store.current.pendingQuestion == null) out += suggest(text)
         return out
     }
+
+    private fun asksTheApp(text: String): Boolean = StatusAnswers.isQuestionLike(text)
 
     /** The model may only name one topic from the list; the user decides whether it applies. */
     private suspend fun suggest(text: String): ControllerOutcome {

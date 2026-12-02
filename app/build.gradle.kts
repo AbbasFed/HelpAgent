@@ -75,3 +75,21 @@ dependencies {
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+// Rule: no network calls. MediaPipe brings in Google's Data Transport library, which sends usage logs to
+// Google. Only MediaPipe's camera/audio tasks use it (TasksStatsProtoLogger -> RemoteLoggingClient); the
+// on-device model (tasks-genai) and MPImage do not, so it is left out of the app entirely.
+configurations.configureEach {
+    exclude(group = "com.google.android.datatransport")
+}
+
+// Fails the build if any library brings telemetry or analytics back in.
+val checkNoTelemetry by tasks.registering {
+    val components = configurations.named("debugRuntimeClasspath").map { c -> c.incoming.resolutionResult.allComponents.map { it.id.displayName } }
+    doLast {
+        val banned = listOf("datatransport", "firebase-analytics", "firebase-crashlytics", "play-services-measurement", "firebase-installations")
+        val found = components.get().filter { id -> banned.any { it in id } }
+        if (found.isNotEmpty()) throw GradleException("Telemetry libraries must not be in the app (no network calls): $found")
+    }
+}
+tasks.named("preBuild") { dependsOn(checkNoTelemetry) }

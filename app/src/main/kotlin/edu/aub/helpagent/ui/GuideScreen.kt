@@ -162,8 +162,21 @@ private fun StepPage(vm: MainViewModel, step: GuideStep, index: Int, total: Int,
         VSpace(8)
         Text(step.text, fontSize = 20.sp, lineHeight = 29.sp)
         step.timerS?.let { VSpace(16); Countdown(it) }
+        step.why?.let { why ->
+            VSpace(14)
+            Surface(color = Palette.GreyBg, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("WHY", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Palette.Muted, letterSpacing = 1.sp)
+                    Text(why, fontSize = 15.sp, lineHeight = 21.sp)
+                }
+            }
+        }
         VSpace(16)
-        Text("Standard basic first-aid steps. Not reviewed by a medical professional.", fontSize = 12.sp, color = Palette.Muted)
+        Text(
+            if (step.visual in CPR_AND_CHOKING) "Basic life support steps (American Heart Association). Not reviewed by a medical professional."
+            else "Based on the 2024 American Heart Association and American Red Cross First Aid Guidelines. Not reviewed by a medical professional.",
+            fontSize = 12.sp, color = Palette.Muted, lineHeight = 17.sp,
+        )
         VSpace(16)
     }
 }
@@ -222,3 +235,6 @@ private fun Countdown(seconds: Int) {
         LinearProgressIndicator(progress = { 1f - left.toFloat() / seconds }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)), color = Palette.Blue, trackColor = Color.White)
     }
 }
+
+/** Steps whose source is basic life support (CPR, choking), not the 2024 first-aid guideline. */
+private val CPR_AND_CHOKING = setOf("tap_shout", "kneel_beside", "hands_on_chest", "compressions", "cough", "back_blows", "abdominal_thrusts")

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the Help Agent icon: "Start now" starts an incident at once (a running one is resumed). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="start_incident"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_start_short"
+        android:shortcutLongLabel="@string/shortcut_start_long">
+        <intent
+            android:action="edu.aub.helpagent.START_INCIDENT"
+            android:targetPackage="edu.aub.helpagent"
+            android:targetClass="edu.aub.helpagent.ui.MainActivity" />
+    </shortcut>
+</shortcuts>

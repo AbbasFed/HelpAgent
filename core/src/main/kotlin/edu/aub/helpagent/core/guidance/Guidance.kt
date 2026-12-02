@@ -17,6 +17,8 @@ data class GuideStep(
     val count: Int? = null,
     /** Remind to swap with someone else after this many seconds. */
     val swapS: Int? = null,
+    /** Why this step, from the source guideline, with how strong its recommendation is. Shown, not spoken. */
+    val why: String? = null,
 )
 
 /** Every illustration the app can draw. A step naming anything else fails the data test. */
@@ -28,6 +30,10 @@ object GuideVisuals {
         "clear_area", "cushion_head", "no_mouth", "clock", "sit_rest", "cool_water", "remove_rings",
         "cover_cloth", "no_ice", "keep_still", "support_head", "no_straighten", "support_limb",
         "lie_legs_up", "blanket", "no_food",
+        // added with the 2024 AHA / Red Cross first-aid guideline update
+        "tourniquet", "pressure_bandage", "ice_cloth", "burn_size", "no_restrain", "chew_tablet",
+        "warning_signs", "limb_colour", "leg_cross", "insulate", "warm_drink", "no_rub",
+        "ask_dispatcher", "stroke_face", "stroke_arms", "stroke_speech",
     )
 }
 

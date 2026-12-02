@@ -230,7 +230,7 @@ class GuidedAgentTest {
         }
         val cpr = topics.first { it.id == "not_breathing" }
         assertTrue(cpr.steps.any { it.bpm != null }, "CPR needs a beat to follow")
-        assertTrue(topics.first { it.id == "burn" }.steps.first().timerS == 600, "burn cooling is at least ten minutes")
+        assertTrue(topics.first { it.id == "burn" }.steps.first().timerS == 600, "the burn timer counts 10 minutes, inside the 5 to 20 the guideline suggests")
         assertEquals(setOf(5), topics.first { it.id == "choking" }.steps.mapNotNull { it.count }.toSet())
     }
 

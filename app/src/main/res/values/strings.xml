@@ -3,4 +3,6 @@
     <string name="app_name">HelpAgent</string>
     <string name="notification_channel">Incident</string>
     <string name="notification_title">Incident in progress</string>
+    <string name="shortcut_start_short">Start now</string>
+    <string name="shortcut_start_long">Start an incident now</string>
 </resources>

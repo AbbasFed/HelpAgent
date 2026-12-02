@@ -94,6 +94,24 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
                 Text("Helpers scan a code that texts JOIN to this number, so they can help from any distance without an app or Wi-Fi.", fontSize = 13.sp, color = Palette.Muted, lineHeight = 18.sp)
             }
 
+            SectionLabel("Start by voice")
+            Panel(Palette.GreyBg) {
+                var refused by remember { mutableStateOf(false) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Listen for \u201cHelp me, agent\u201d", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                        Text("Starts an incident even when the app is closed or the phone is locked, then takes what you say next as the description.", fontSize = 13.sp, color = Palette.Muted, lineHeight = 18.sp)
+                    }
+                    androidx.compose.material3.Switch(settings.wakeWord, { on -> refused = !vm.setWakeWord(on) })
+                }
+                VSpace(6)
+                Text(
+                    if (refused) "Allow the microphone for Help Agent first."
+                    else "Uses the phone's own offline speech recogniser: no internet, nothing recorded or saved. Android shows a notification while it listens, and it uses more battery. Nobody is called until you describe what happened.",
+                    fontSize = 13.sp, color = if (refused) Palette.Red else Palette.Muted, lineHeight = 18.sp,
+                )
+            }
+
             SectionLabel("Assistant mode")
             Panel(Palette.GreyBg) {
                 val modelFound = File(settings.modelPath).exists()

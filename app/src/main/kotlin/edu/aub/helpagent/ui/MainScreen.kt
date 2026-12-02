@@ -191,7 +191,8 @@ private fun HowStep(n: String, title: String, text: String) {
 /* ---------------- header: four steps and what is happening now ---------------- */
 
 private fun currentStep(s: IncidentState): Int = when {
-    s.phase == IncidentPhase.HANDED_OVER -> 5
+    // Help has arrived: every step is done.
+    s.phase == IncidentPhase.HANDED_OVER || s.phase == IncidentPhase.RESPONDER_ARRIVED -> 5
     !s.described -> 1
     s.location.status == LocationStatus.UNKNOWN || s.location.status == LocationStatus.AMBIGUOUS -> if (s.contactAttempts.isEmpty()) 2 else 3
     s.helpStatus != HelpStatus.CONFIRMED -> 3
@@ -250,6 +251,12 @@ private fun BottomArea(vm: MainViewModel, state: IncidentState, onOpenHelpers: (
                     VSpace(8)
                     BigButton("Start a new incident", Palette.Red) { vm.startIncident() }
                 }
+            } else if (state.phase == IncidentPhase.RESPONDER_ARRIVED) {
+                // No more calls once the responders are here: the one step left is to hand over.
+                Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) {
+                    BigButton("Handed over — finish", Palette.Teal, subtitle = "Closes the incident. No more calls are made.") { vm.button(ButtonKind.HANDED_OVER) }
+                }
+                TalkBar(vm, state) { showMore = true }
             } else {
                 val calling = state.activeCall != null
                 Button(
@@ -306,6 +313,7 @@ internal fun QuickReplies(vm: MainViewModel, state: IncidentState, kind: Questio
         QuestionKind.LOCATION -> strip("Where are you? Say or type a place nearby") {}
         QuestionKind.PLACE_CLARIFY -> strip("Which one?") { chips(options.map { it to { vm.userSaid(it) } }) }
         QuestionKind.TOPIC_CONFIRM -> strip("Is that what you need?") { chips(listOf("Yes" to { vm.userSaid("yes") }, "No" to { vm.userSaid("no") })) }
+        QuestionKind.RESPONDER_CONFIRM -> strip("Are the responders with you?") { chips(listOf("Yes, they're here" to { vm.userSaid("yes") }, "Not yet" to { vm.userSaid("no") })) }
         QuestionKind.FREE_TEXT -> strip("What changed? Say or type it") {}
         QuestionKind.CALL_OUTCOME -> {
             var eta by remember { mutableStateOf("") }

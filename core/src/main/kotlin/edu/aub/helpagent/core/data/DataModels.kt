@@ -110,6 +110,8 @@ data class Settings(
     val explainFirst: Boolean = true,
     /** Name of the speech voice chosen by the user; empty = best offline voice on the phone. */
     val voice: String = "",
+    /** Listen for "Help me, agent" while the app is closed (off by default; costs battery). */
+    val wakeWord: Boolean = false,
 ) {
     /** The allow-list: every configured test number. */
     val allowedNumbers: List<String> get() = testNumbers.values.filter { it.isNotBlank() }
