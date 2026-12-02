@@ -135,8 +135,9 @@ class AppGraph private constructor(val context: Context) {
             } else {
                 val client = llm?.takeIf { it.id.endsWith(File(path).name) }
                     ?: MediaPipeLlmClient(context, path, maxTokens = 1024, vision = true).also { llm?.close(); llm = it }
-                // Load in the background now, so the first use is not delayed by it.
-                scope.launch { runCatching { client.ensureLoaded() } }
+                // Loaded when the app is on screen (preloadModel), not here: this graph is also built in the
+                // background (voice wake-up, helper texts), and a model of several GB there gets the whole app
+                // killed by Android for memory, listener included. It also loads on first use.
                 conversational = true
                 GuidedAgent(client, executor, ctx, stepLogger, vision = true)
             }
@@ -153,6 +154,18 @@ class AppGraph private constructor(val context: Context) {
         executor = ToolExecutor(registry, ActionValidator(registry), ctx)
         prompts = PromptBuilder(cfg, registry)
         controller = buildController()
+    }
+
+    /** Called when the app comes on screen: load the model now so the first answer is not delayed. */
+    fun preloadModel() { llm?.let { c -> scope.launch { runCatching { c.ensureLoaded() } } } }
+
+    /**
+     * The app left the screen with no incident under way and voice listening on: free the model's memory so
+     * Android does not kill the listener for it. Never during an incident (the dialer covers the app on every call).
+     */
+    fun releaseModelIfIdle() {
+        if (!settings.wakeWord || edu.aub.helpagent.platform.QuickStart.inProgress(this)) return
+        llm?.let { c -> scope.launch { runCatching { c.release() } } }
     }
 
     val controllerId: String get() = controller.id

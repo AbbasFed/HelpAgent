@@ -109,6 +109,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return s.allowedNumbers.any { n -> n !in d.values }
     }
 
+    /** Turns the "Help me, agent" listener on or off. Returns false if the microphone is not allowed. */
+    fun setWakeWord(on: Boolean): Boolean {
+        val ctx = getApplication<android.app.Application>()
+        val mic = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (on && !mic) return false
+        graph.settingsRepo.update { it.copy(wakeWord = on) }
+        if (on) edu.aub.helpagent.platform.WakeWordService.start(ctx) else edu.aub.helpagent.platform.WakeWordService.stop(ctx)
+        return true
+    }
+
     fun setOwnNumber(number: String) = graph.settingsRepo.update { it.copy(ownNumber = number.trim()) }
 
     fun setChatModelPath(path: String) {

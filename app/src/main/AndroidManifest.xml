@@ -2,7 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Deliberately NO android.permission.INTERNET: the app cannot make network calls. -->
+    <!-- No network calls anywhere. Android ties every socket to INTERNET, including the helper page that this
+         phone serves on its own Wi-Fi hotspot, so it is needed for that local page only. Nothing in the app talks
+         to the internet; Google's telemetry library is excluded in build.gradle.kts and the build checks it. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -16,6 +19,9 @@
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- "Help me, agent": listening with the app closed (opt-in), and showing the app over the lock screen. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -55,6 +61,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long-press the app icon: "Start now". -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <service
@@ -66,6 +74,10 @@
         </service>
 
         <receiver android:name=".platform.AlarmReceiver" android:exported="false" />
+        <service
+            android:name=".platform.WakeWordService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
         <!-- Helper replies by text. Declared here so a reply wakes the app even if Android closed it;
              only the system can send this (BROADCAST_SMS). Texts are ignored unless a helper session is open. -->
         <receiver

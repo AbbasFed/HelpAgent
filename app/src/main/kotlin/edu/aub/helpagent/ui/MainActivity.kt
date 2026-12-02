@@ -24,8 +24,18 @@ class MainActivity : ComponentActivity() {
     private val permissions = ActivityResultContracts.RequestMultiplePermissions()
     private val requestPermissions = registerForActivityResult(permissions) { }
 
+    override fun onResume() { super.onResume(); edu.aub.helpagent.platform.WakeWordService.setAppVisible(true); vm.graph.preloadModel() }
+    override fun onPause() { edu.aub.helpagent.platform.WakeWordService.setAppVisible(false); super.onPause() }
+    override fun onStop() { vm.graph.releaseModelIfIdle(); super.onStop() }
+
+    /** The long-press "Start now" shortcut on the app icon. */
+    private fun handleShortcut(intent: android.content.Intent?) {
+        if (intent?.action == ACTION_START_INCIDENT) edu.aub.helpagent.platform.QuickStart.startOrResume(applicationContext)
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        handleShortcut(intent)
         if (edu.aub.helpagent.BuildConfig.DEBUG) edu.aub.helpagent.platform.DebugCommands.handle(vm.graph, intent)
     }
 
@@ -39,6 +49,9 @@ class MainActivity : ComponentActivity() {
                 if (Build.VERSION.SDK_INT >= 33) { add(Manifest.permission.POST_NOTIFICATIONS); add(Manifest.permission.NEARBY_WIFI_DEVICES) }
             }.toTypedArray()
         )
+        handleShortcut(intent)
+        // Listening for "Help me, agent" can only be (re)started while the app is open, e.g. after a reboot.
+        if (vm.graph.settings.wakeWord) edu.aub.helpagent.platform.WakeWordService.start(applicationContext)
         // Debug builds only: `--es bench <file>` runs the on-device prompt bench (see LlmBench).
         if (edu.aub.helpagent.BuildConfig.DEBUG) {
             intent?.getStringExtra("bench")?.let { edu.aub.helpagent.llm.LlmBench.run(applicationContext, it) }
@@ -85,3 +98,5 @@ class MainActivity : ComponentActivity() {
 }
 
 enum class Screen { MAIN, SETTINGS, DEBUG, FEASIBILITY, HELPERS, GUIDE, CHAT }
+
+const val ACTION_START_INCIDENT = "edu.aub.helpagent.START_INCIDENT"

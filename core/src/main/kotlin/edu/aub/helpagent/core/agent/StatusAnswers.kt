@@ -21,6 +21,17 @@ object StatusAnswers {
         "what should i do", "what do i do", "what now", "what next", "what can i do", "what's happening", "what is happening",
     )
 
+    /**
+     * True for anything phrased as a question to the app ("how long…", "can I give him water?",
+     * "what is the weather?"), as opposed to a statement about what happened.
+     */
+    fun isQuestionLike(text: String): Boolean {
+        val t = text.lowercase().trim()
+        return isQuestion(t) || t.endsWith("?") ||
+            listOf("can i ", "should i ", "do i ", "may i ", "can we ", "should we ", "is it ok", "is it okay", "what about ",
+                "what is ", "what's ", "how do ", "how are ", "how is ", "who is ", "why ", "where is ", "tell me about ").any { t.startsWith(it) }
+    }
+
     /** True when the sentence asks about the incident itself (help, calls, place, next step). */
     fun isQuestion(text: String): Boolean = text.lowercase().replace('’', '\'').let { t -> QUESTION_PHRASES.any { it in t } }
 

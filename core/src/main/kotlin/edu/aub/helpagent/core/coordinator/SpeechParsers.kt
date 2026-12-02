@@ -9,6 +9,25 @@ import edu.aub.helpagent.core.model.AttemptResult
  * an explicit number of minutes or hours.
  */
 object SpeechParsers {
+    /** "The ambulance is here", "the paramedics arrived": a statement, not the question "is the ambulance here?". */
+    fun respondersHere(lower: String): Boolean {
+        val t = lower.trim()
+        if (t.endsWith("?") || t.startsWith("is ") || t.startsWith("are ") || t.startsWith("when ") || t.startsWith("has ") || t.startsWith("have ")) return false
+        return RESPONDERS_HERE.containsMatchIn(t)
+    }
+
+    private val RESPONDERS_HERE = Regex("""\b(ambulance|paramedics?|responders?|medics?|police|civil defen[cs]e|red cross|rescue team|help)\b(\s+\w+){0,2}?\s+(is\s+here|are\s+here|has\s+arrived|have\s+arrived|arrived|just\s+arrived|came|is\s+outside|are\s+outside)\b""")
+
+    fun isYes(w: String) = w in setOf("yes", "yeah", "yep", "yes they are", "they are", "yes they're here", "correct", "they're here", "yes please")
+    fun isNo(w: String) = w in setOf("no", "nope", "not yet", "no they're not", "no not yet")
+
+    /** "Call 112", "call an ambulance", "phone the police", "call for help": the user wants a call made now. */
+    fun asksToCall(lower: String): Boolean =
+        Regex("""\b(call|phone|ring|dial|get)\b(\s+\w+){0,3}?\s+(\d{3}|an? ambulance|the ambulance|ambulance|the police|police|emergency|for help|help|someone|the red cross|civil defen[cs]e)\b""").containsMatchIn(lower)
+
+    /** The request names a short emergency number (112, 911, 999, 140...), which the app never dials. */
+    fun namesEmergencyNumber(lower: String): Boolean = Regex("""\b\d{3}\b""").containsMatchIn(lower)
+
     private val UNSURE = Regex("\\b(not sure|unsure|no idea|don'?t think|doubt|don'?t know|do not know|unclear|maybe|i think so|not certain|hard to say|couldn'?t hear|could not hear)\\b")
     private val NO_ANSWER = Regex(
         "\\b(no answer|no one answered|nobody answered|no one picked|nobody picked|didn'?t answer|did not answer|didn'?t pick|did not pick|" +

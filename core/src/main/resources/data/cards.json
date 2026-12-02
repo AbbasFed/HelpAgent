@@ -323,7 +323,15 @@
         "shaking all over",
         "epilepsy",
         "epileptic",
-        "having a fit"
+        "having a fit",
+        "foaming",
+        "foaming at the mouth",
+        "jerking",
+        "convulse",
+        "convulses",
+        "shaking uncontrollably",
+        "uncontrollable shaking",
+        "body is jerking"
       ],
       "say": "Help them to the ground, move hard things away, and turn them on their side. Don't hold them down and don't put anything in their mouth. Stay with them and note the time.",
       "steps": [
@@ -582,7 +590,31 @@
         "can't move his arm",
         "can't move her arm",
         "can't move his leg",
-        "can't move her leg"
+        "can't move her leg",
+        "cant move his leg",
+        "cannot move his leg",
+        "can not move his leg",
+        "unable to move his leg",
+        "cant move his arm",
+        "cannot move his arm",
+        "can not move his arm",
+        "unable to move his arm",
+        "cant move her leg",
+        "cannot move her leg",
+        "can not move her leg",
+        "unable to move her leg",
+        "cant move her arm",
+        "cannot move her arm",
+        "can not move her arm",
+        "unable to move her arm",
+        "cant move their leg",
+        "cannot move their leg",
+        "can not move their leg",
+        "unable to move their leg",
+        "cant move their arm",
+        "cannot move their arm",
+        "can not move their arm",
+        "unable to move their arm"
       ],
       "say": "Don't try to straighten it. Keep the injured part still and supported in the position you found it. If there is heavy bleeding, deal with that first.",
       "steps": [
@@ -804,6 +836,13 @@
           "visual": "keep_still",
           "why": "Both are strong recommendations: move only for safety, and otherwise leave an injured person as found."
         }
+      ],
+      "unless": [
+        "cant move",
+        "can't move",
+        "cannot move",
+        "can not move",
+        "unable to move"
       ]
     }
   ]
