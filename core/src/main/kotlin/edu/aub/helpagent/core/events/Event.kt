@@ -62,6 +62,11 @@ sealed class Event {
         override fun describe() = if (available) "cellular signal available again" else "cellular signal lost"
     }
 
+    /** A fresh GPS position while the incident runs (sent only when it is better or the person moved). */
+    @Serializable data class GpsUpdate(val lat: Double, val lng: Double, val accuracyM: Double) : Event() {
+        override fun describe() = "GPS update (±${accuracyM.toInt()} m)"
+    }
+
     @Serializable data class HelperJoined(val helperId: String, val name: String) : Event() {
         override fun describe() = "helper joined: $name ($helperId)"
     }

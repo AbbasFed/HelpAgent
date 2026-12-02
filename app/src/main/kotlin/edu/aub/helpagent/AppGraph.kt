@@ -71,6 +71,8 @@ class AppGraph private constructor(val context: Context) {
     val location = AndroidLocationProvider(context)
     val dialer = AndroidDialer(context, { settings.allowedNumbers }, { config.policy }, speaker)
     val signal = AndroidSignalMonitor(context)
+    /** Follows the GPS while the app is on screen (started and stopped by the activity). */
+    val gps by lazy { edu.aub.helpagent.platform.GpsWatcher(context, { store.current.incidentId }) { coordinator.submit(it) } }
     val scheduler = AndroidScheduler(context)
     val helperHub = AndroidHelperHub(context, { coordinator }, { settings.ownNumber.ifBlank { lineNumber() } }, { config.policy }, { store.current })
 

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ChangeCircle
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocalHospital
@@ -64,7 +65,7 @@ import edu.aub.helpagent.core.model.QuestionKind
  * conversation is one tap away; only the assistant's latest words are shown here.
  */
 @Composable
-fun Dashboard(vm: MainViewModel, state: IncidentState, now: Long, onOpenGuide: (String) -> Unit, onOpenHelpers: () -> Unit, onOpenChat: () -> Unit) {
+fun Dashboard(vm: MainViewModel, state: IncidentState, now: Long, onOpenGuide: (String) -> Unit, onOpenHelpers: () -> Unit, onOpenChat: () -> Unit, onOpenMap: () -> Unit = {}) {
     val speaking by vm.speaking.collectAsState()
     val busy by vm.busy.collectAsState()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -85,6 +86,25 @@ fun Dashboard(vm: MainViewModel, state: IncidentState, now: Long, onOpenGuide: (
                     Spacer(Modifier.width(8.dp))
                     if (speaking) SmallButton("Stop", Palette.Blue, filled = false) { vm.stopTalking() }
                     else Icon(Icons.AutoMirrored.Filled.Chat, "Open the conversation", tint = Palette.Grey)
+                }
+            }
+        }
+
+        // Where you are, in one line; the map is one tap away.
+        state.location.lat?.let { la ->
+            val lo = state.location.lng ?: return@let
+            val nearest = vm.graph.config.directory.contacts.filter { it.type == edu.aub.helpagent.core.data.ContactType.HOSPITAL }
+                .map { h -> h to edu.aub.helpagent.core.location.PlaceTalk.distanceAndDirection(la, lo, h.lat, h.lng) }.minByOrNull { it.second.first }
+            VSpace(10)
+            Surface(Modifier.fillMaxWidth().clickable { onOpenMap() }, color = Palette.BlueBg, shape = RoundedCornerShape(18.dp)) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Map, null, tint = Palette.Blue)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Your position: ±${state.location.accuracyM?.toInt() ?: "?"} m" + (state.location.userNote?.let { " · $it" } ?: ""), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        nearest?.let { (h, dd) -> Text("Nearest hospital: ${edu.aub.helpagent.core.location.PlaceTalk.friendlyDistance(dd.first)} ${dd.second} (${h.name.removeSuffix(" (demo)")})", fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
+                    Text("Map", color = Palette.Blue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
         }
@@ -127,6 +147,8 @@ fun Dashboard(vm: MainViewModel, state: IncidentState, now: Long, onOpenGuide: (
                 ActionTile("Hear the summary", Icons.Default.Summarize, Palette.Blue, Modifier.weight(1f)) { vm.button(ButtonKind.PREPARE_HANDOVER) }
                 ActionTile("Get people to help", Icons.Default.Groups, Palette.Grey, Modifier.weight(1f)) { onOpenHelpers() }
             }
+            VSpace(8)
+            ActionTile("Map & nearby help", Icons.Default.Map, Palette.Blue, Modifier.fillMaxWidth()) { onOpenMap() }
             VSpace(8)
             ActionTile("See the whole conversation", Icons.AutoMirrored.Filled.Chat, Palette.Grey, Modifier.fillMaxWidth()) { onOpenChat() }
         }

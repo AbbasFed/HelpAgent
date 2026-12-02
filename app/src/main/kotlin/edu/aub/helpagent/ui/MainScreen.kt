@@ -92,7 +92,7 @@ import java.util.Locale
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit, onOpenDebug: () -> Unit, onOpenHelpers: () -> Unit, onOpenGuide: (String) -> Unit, onOpenChat: () -> Unit) {
+fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit, onOpenDebug: () -> Unit, onOpenHelpers: () -> Unit, onOpenGuide: (String) -> Unit, onOpenChat: () -> Unit, onOpenMap: () -> Unit = {}) {
     val state by vm.state.collectAsState()
     val settings by vm.settings.collectAsState()
     val now by vm.now.collectAsState()
@@ -125,7 +125,7 @@ fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit, onOpenDebug: () ->
         containerColor = Color.White,
     ) { inner ->
         Box(Modifier.fillMaxSize().padding(inner)) {
-            if (started) Dashboard(vm, state, now, onOpenGuide, onOpenHelpers, onOpenChat)
+            if (started) Dashboard(vm, state, now, onOpenGuide, onOpenHelpers, onOpenChat, onOpenMap)
             else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
                 HomeContent(vm, settings.agentMode, settings.modelPath, settings.chatModelPath, onOpenSettings, onOpenGuide)
                 VSpace(24)

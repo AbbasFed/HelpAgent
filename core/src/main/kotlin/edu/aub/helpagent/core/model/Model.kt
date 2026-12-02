@@ -45,6 +45,8 @@ data class Location(
     val label: String? = null,
     /** Candidate place ids when status == AMBIGUOUS. */
     val candidates: List<String> = emptyList(),
+    /** What the user said about where they are ("next to the pharmacy on Bliss Street"); reported, kept with any GPS fix. */
+    val userNote: String? = null,
 )
 
 @Serializable
@@ -143,6 +145,8 @@ data class IncidentState(
     val helperSession: HelperSessionInfo? = null,
     /** Jobs for which the user was already told that a bystander could do them (said once each). */
     val helperOffers: List<String> = emptyList(),
+    /** The user was asked once for a shop, building or street nearby because GPS was imprecise. */
+    val placeDetailAsked: Boolean = false,
     val journal: List<JournalEntry> = emptyList(),
     /** Set by the UI "Something changed" button until the user explains the change. */
     val awaitingChangeDescription: Boolean = false,

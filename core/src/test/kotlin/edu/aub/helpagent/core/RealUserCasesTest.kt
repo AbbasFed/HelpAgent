@@ -110,6 +110,15 @@ class RealUserCasesTest {
     }
 
     @Test
+    fun `the find-signal job for a bystander disappears once the signal is back`() = runTest {
+        val h = app(); h.start(); h.send(Event.SignalChanged(false))
+        h.send(Event.UserSpeech("my friend fell and hit his head"))
+        assertTrue(edu.aub.helpagent.core.helpers.HelperAdvice.waitingTask(h.state, h.config)?.cardId == "no_signal")
+        h.send(Event.SignalChanged(true))
+        assertFalse(edu.aub.helpagent.core.helpers.HelperAdvice.waitingTask(h.state, h.config)?.cardId == "no_signal", "an out-of-date job was still offered")
+    }
+
+    @Test
     fun `arrival statements and questions about arrival are told apart`() {
         val p = edu.aub.helpagent.core.coordinator.SpeechParsers
         for (s in listOf("the ambulance is here", "the paramedics arrived", "help has arrived", "the police are outside", "the ambulance just arrived")) assertTrue(p.respondersHere(s), s)
