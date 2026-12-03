@@ -92,7 +92,16 @@ import java.util.Locale
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit, onOpenDebug: () -> Unit, onOpenHelpers: () -> Unit, onOpenGuide: (String) -> Unit, onOpenChat: () -> Unit, onOpenMap: () -> Unit = {}) {
+fun MainScreen(
+    vm: MainViewModel,
+    onOpenSettings: () -> Unit,
+    onOpenDebug: () -> Unit,
+    onOpenHelpers: () -> Unit,
+    onOpenGuide: (String) -> Unit,
+    onOpenChat: () -> Unit,
+    onOpenMap: () -> Unit,
+    onOpenAnimations: (fromIncident: Boolean) -> Unit,
+) {
     val state by vm.state.collectAsState()
     val settings by vm.settings.collectAsState()
     val now by vm.now.collectAsState()
@@ -125,9 +134,9 @@ fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit, onOpenDebug: () ->
         containerColor = Color.White,
     ) { inner ->
         Box(Modifier.fillMaxSize().padding(inner)) {
-            if (started) Dashboard(vm, state, now, onOpenGuide, onOpenHelpers, onOpenChat, onOpenMap)
+            if (started) Dashboard(vm, state, now, onOpenGuide, onOpenHelpers, onOpenChat, onOpenMap) { onOpenAnimations(true) }
             else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-                HomeContent(vm, settings.agentMode, settings.modelPath, settings.chatModelPath, onOpenSettings, onOpenGuide)
+                HomeContent(vm, settings.agentMode, settings.modelPath, settings.chatModelPath, onOpenSettings, onOpenGuide) { onOpenAnimations(false) }
                 VSpace(24)
             }
         }
@@ -137,7 +146,7 @@ fun MainScreen(vm: MainViewModel, onOpenSettings: () -> Unit, onOpenDebug: () ->
 /* ---------------- before START ---------------- */
 
 @Composable
-private fun HomeContent(vm: MainViewModel, mode: AgentMode, modelPath: String, chatModelPath: String, onOpenSettings: () -> Unit, onOpenGuide: (String) -> Unit) {
+private fun HomeContent(vm: MainViewModel, mode: AgentMode, modelPath: String, chatModelPath: String, onOpenSettings: () -> Unit, onOpenGuide: (String) -> Unit, onOpenAnimations: () -> Unit) {
     VSpace(24)
     Text("Someone needs help?", fontSize = 32.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
     VSpace(8)
@@ -169,6 +178,8 @@ private fun HomeContent(vm: MainViewModel, mode: AgentMode, modelPath: String, c
         }
     }
     SectionLabel("Learn the steps now — no emergency needed")
+    BigOutlinedButton("Browse animations", Palette.Teal, onClick = onOpenAnimations)
+    VSpace(8)
     FirstAidGrid(vm.graph.config.cards.guidance, onOpenGuide)
     VSpace(8)
     Text("Demo for a university course. The first-aid steps are standard basic guidance but have not been reviewed by a medical professional.", fontSize = 12.sp, lineHeight = 17.sp, color = Palette.Muted)

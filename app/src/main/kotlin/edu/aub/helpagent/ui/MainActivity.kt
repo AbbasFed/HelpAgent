@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
                 Surface {
                     var screen by remember { mutableStateOf(Screen.MAIN) }
                     var guideTopic by remember { mutableStateOf("") }
+                    var libraryFromIncident by remember { mutableStateOf(false) }
                     val openGuide: (String) -> Unit = { id -> vm.openGuide(id); guideTopic = id; screen = Screen.GUIDE }
                     // Debug builds: `--es guide <topic>` opens a guide directly (for testing from adb).
                     val debugGuide by edu.aub.helpagent.platform.DebugCommands.guide.collectAsState()
@@ -81,7 +82,12 @@ class MainActivity : ComponentActivity() {
                             onOpenMap = { screen = Screen.MAP },
                             onOpenGuide = openGuide,
                             onOpenChat = { screen = Screen.CHAT },
+                            onOpenAnimations = { fromIncident ->
+                                libraryFromIncident = fromIncident
+                                screen = Screen.ANIMATIONS
+                            },
                         )
+                        Screen.ANIMATIONS -> AnimationLibraryScreen(libraryFromIncident, onClose = { screen = Screen.MAIN })
                         Screen.CHAT -> ChatScreen(vm, onBack = { screen = Screen.MAIN }, onOpenGuide = openGuide)
                         Screen.GUIDE -> GuideScreen(vm, guideTopic, onClose = { screen = Screen.MAIN })
                         Screen.SETTINGS -> SettingsScreen(
@@ -99,6 +105,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Screen { MAIN, SETTINGS, DEBUG, FEASIBILITY, HELPERS, GUIDE, CHAT, MAP }
+enum class Screen { MAIN, SETTINGS, DEBUG, FEASIBILITY, HELPERS, GUIDE, CHAT, MAP, ANIMATIONS }
 
 const val ACTION_START_INCIDENT = "edu.aub.helpagent.START_INCIDENT"
