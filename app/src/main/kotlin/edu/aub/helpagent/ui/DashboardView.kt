@@ -65,12 +65,29 @@ import edu.aub.helpagent.core.model.QuestionKind
  * conversation is one tap away; only the assistant's latest words are shown here.
  */
 @Composable
-fun Dashboard(vm: MainViewModel, state: IncidentState, now: Long, onOpenGuide: (String) -> Unit, onOpenHelpers: () -> Unit, onOpenChat: () -> Unit, onOpenMap: () -> Unit = {}) {
+fun Dashboard(
+    vm: MainViewModel,
+    state: IncidentState,
+    now: Long,
+    onOpenGuide: (String) -> Unit,
+    onOpenHelpers: () -> Unit,
+    onOpenChat: () -> Unit,
+    onOpenMap: () -> Unit,
+    onOpenAnimations: () -> Unit,
+) {
     val speaking by vm.speaking.collectAsState()
     val busy by vm.busy.collectAsState()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         VSpace(12)
         NowCard(vm, state, now)
+        if (state.phase == IncidentPhase.ACTIVE) {
+            VSpace(12)
+            BigOutlinedButton(
+                "I’m receiving instructions", Palette.Teal,
+                subtitle = "Browse animations",
+                onClick = onOpenAnimations,
+            )
+        }
 
         // What the assistant last said, with the way into the full conversation.
         state.lastSpoken?.let { said ->
