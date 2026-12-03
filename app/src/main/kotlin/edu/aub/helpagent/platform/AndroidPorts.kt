@@ -31,16 +31,82 @@ class AndroidLocationProvider(private val context: Context) : LocationProvider {
         if (DebugToggles.simulateNoGps) return null
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return null
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        // Offline: GPS and passive providers only (network provider needs connectivity).
-        val best = listOf(LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+        // The phone's own location service: GPS, plus (Android 12+) the "fused" position that also uses
+        // Wi-Fi and cell towers (much better indoors, where GPS sees no satellites). The app itself makes no
+        // network call; with no signal and no Wi-Fi at all this falls back to GPS alone.
+        val fixes = providers(lm)
             .mapNotNull { p -> runCatching { lm.getLastKnownLocation(p) }.getOrNull() }
-            .maxByOrNull { it.elapsedRealtimeNanos } ?: return null
-        val ageS = (SystemClock.elapsedRealtimeNanos() - best.elapsedRealtimeNanos) / 1_000_000_000L
-        if (ageS > MAX_FIX_AGE_S) return null // a stale fix is not a fix; unknown stays unknown
-        return LocationFix(best.latitude, best.longitude, best.accuracy.toDouble(), ageS)
+            .map { l -> LocationFix(l.latitude, l.longitude, l.accuracy.toDouble(), (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000_000L) }
+            .filter { it.fixAgeS <= MAX_FIX_AGE_S } // a stale fix is not a fix; unknown stays unknown
+        // The most precise among the recent ones; a precise but older fix loses to a recent one only if it is much older.
+        val last = fixes.filter { it.fixAgeS <= 120 }.minByOrNull { it.accuracyM } ?: fixes.minByOrNull { it.fixAgeS }
+        // A recent, precise fix is used as is; otherwise ask the GPS for a fresh one (it used to take only
+        // the last remembered position, often minutes old and ~100 m off). Short wait: the call must not wait.
+        if (last != null && last.fixAgeS <= 60 && last.accuracyM <= 30) return last
+        val freshProvider = if (android.os.Build.VERSION.SDK_INT >= 31 && runCatching { lm.isProviderEnabled(LocationManager.FUSED_PROVIDER) }.getOrDefault(false)) LocationManager.FUSED_PROVIDER else LocationManager.GPS_PROVIDER
+        val fresh = if (android.os.Build.VERSION.SDK_INT >= 30 && runCatching { lm.isProviderEnabled(freshProvider) }.getOrDefault(false)) {
+            kotlinx.coroutines.withTimeoutOrNull(FRESH_FIX_WAIT_MS) {
+                kotlinx.coroutines.suspendCancellableCoroutine<android.location.Location?> { cont ->
+                    val cancel = android.os.CancellationSignal()
+                    cont.invokeOnCancellation { cancel.cancel() }
+                    runCatching {
+                        @Suppress("MissingPermission")
+                        lm.getCurrentLocation(freshProvider, cancel, context.mainExecutor) { loc -> if (cont.isActive) cont.resumeWith(Result.success(loc)) }
+                    }.onFailure { if (cont.isActive) cont.resumeWith(Result.success(null)) }
+                }
+            }
+        } else null
+        return fresh?.let { LocationFix(it.latitude, it.longitude, it.accuracy.toDouble(), 0) }?.takeIf { last == null || it.accuracyM <= last.accuracyM } ?: last
     }
 
-    companion object { const val MAX_FIX_AGE_S = 15 * 60L }
+    companion object {
+        /** GPS first; the fused (GPS + Wi-Fi + cell) and network positions where the phone has them; passive last. */
+        fun providers(lm: LocationManager): List<String> = buildList {
+            add(LocationManager.GPS_PROVIDER)
+            if (android.os.Build.VERSION.SDK_INT >= 31) add(LocationManager.FUSED_PROVIDER)
+            add(LocationManager.NETWORK_PROVIDER)
+            add(LocationManager.PASSIVE_PROVIDER)
+        }.filter { p -> runCatching { lm.isProviderEnabled(p) || p == LocationManager.PASSIVE_PROVIDER }.getOrDefault(false) }
+        const val MAX_FIX_AGE_S = 15 * 60L
+        const val FRESH_FIX_WAIT_MS = 6_000L
+    }
+}
+
+/**
+ * While the app is on screen during an incident, follows the GPS and passes on a position only when
+ * it is clearly better (more precise, or the person moved), so the record and the map stay accurate.
+ */
+class GpsWatcher(
+    private val context: Context,
+    private val incidentId: () -> String,
+    private val submit: (edu.aub.helpagent.core.events.Event) -> Unit,
+) {
+    private var listener: android.location.LocationListener? = null
+    private var sent: android.location.Location? = null
+    private var sentFor: String? = null
+
+    fun start() {
+        if (listener != null) return
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val l = android.location.LocationListener { loc ->
+            if (sentFor != incidentId()) { sent = null; sentFor = incidentId() } // a new incident starts from scratch
+            val prev = sent
+            val better = prev == null || loc.accuracy < prev.accuracy * 0.8f - 2f || loc.distanceTo(prev) > maxOf(30f, loc.accuracy)
+            if (better) { sent = loc; submit(edu.aub.helpagent.core.events.Event.GpsUpdate(loc.latitude, loc.longitude, loc.accuracy.toDouble())) }
+        }
+        // GPS outdoors; the fused position indoors. The watcher keeps whichever is better.
+        for (p in AndroidLocationProvider.providers(lm).filter { it != LocationManager.PASSIVE_PROVIDER && it != LocationManager.NETWORK_PROVIDER }) runCatching {
+            @Suppress("MissingPermission")
+            lm.requestLocationUpdates(p, 3_000L, 5f, l, android.os.Looper.getMainLooper())
+            listener = l
+        }
+    }
+
+    fun stop() {
+        listener?.let { l -> runCatching { (context.getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(l) } }
+        listener = null
+    }
 }
 
 /** Dials via ACTION_CALL (needs CALL_PHONE) and re-checks the allow-list as a second barrier. */

@@ -21,6 +21,8 @@ object HelperAdvice {
         val gone = s.helpers.filter { it.status == HelperStatus.LEFT }.map { it.id }.toSet()
         return s.tasks.firstOrNull { t ->
             t.cardId in helperCards && t.status != TaskStatus.DONE &&
+                // "Find phone signal" no longer applies once the signal is back.
+                !(t.cardId == "no_signal" && s.signalAvailable) &&
                 (t.assignee == null || t.assignee == "user" || t.assignee in gone)
         }
     }

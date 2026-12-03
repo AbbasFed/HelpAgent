@@ -66,7 +66,9 @@ class GuidedAgent(
         val clarified = sinceEvent.any { it.type == "location" && it.text.startsWith("clarified") }
         // A question to the app ("how long until they come?", "can I give him water?") is answered, not
         // recorded: it would otherwise be read to the responders as something observed.
-        if (!clarified && !asksTheApp(text) && sinceEvent.none { it.type == "observation" }) run(ToolNames.RECORD_OBSERVATION, "text" to text, "source" to "USER", "confirmed" to false)
+        val askedWhere = ctx.store.current.pendingQuestion?.kind == QuestionKind.LOCATION
+        val onlyPlace = askedWhere || edu.aub.helpagent.core.location.PlaceTalk.isOnlyAboutPlace(text)
+        if (!clarified && !asksTheApp(text) && !onlyPlace && sinceEvent.none { it.type == "observation" }) run(ToolNames.RECORD_OBSERVATION, "text" to text, "source" to "USER", "confirmed" to false)
         val acknowledged = sinceEvent.any { it.type == "say" }
 
         // 2. Where they are: only from words that match the offline landmark list, or as the answer to "where are you?".
@@ -80,15 +82,30 @@ class GuidedAgent(
             }
         }
 
+        // 2b. Words about the place ("next to the blue pharmacy") are kept with any GPS fix: GPS can be tens of
+        //     metres off, and these words are what lets the responders find the door. Reported, never verified.
+        val matchedHere = GuidanceMatcher.match(text, topics)
+        val placeNote = if (clarified) null else if (askedWhere && matchedHere.isEmpty()) text.trim().take(120) else edu.aub.helpagent.core.location.PlaceTalk.note(text)
+        if (placeNote != null) {
+            ctx.store.update {
+                val merged = listOfNotNull(it.location.userNote, placeNote).distinct().joinToString("; ").takeLast(240)
+                it.copy(
+                    location = it.location.copy(userNote = merged),
+                    pendingQuestion = it.pendingQuestion?.takeIf { q -> q.kind != QuestionKind.LOCATION || it.location.status !in setOf(LocationStatus.GPS_FIX) },
+                ).withJournal(ctx.clock.now(), "location", "user says: $placeNote")
+            }
+        }
+
         // 3. What to say. Fixed guidance first; then answers from the record; otherwise just acknowledge.
         val state = ctx.store.current
-        val matched = GuidanceMatcher.match(text, topics)
+        val matched = matchedHere
         // Said only when this sentence is what told us the place.
         val located = if (!clarified && locationBefore != LocationStatus.RESOLVED && state.location.status == LocationStatus.RESOLVED) "Got it, you're at ${state.location.label}." else null
         val spoken: String? = when {
             matched.isNotEmpty() -> listOfNotNull(located, GuidanceMatcher.say(matched)).joinToString(" ")
             StatusAnswers.isQuestion(text) -> StatusAnswers.answer(text, state, ctx.config, ctx.clock.now())
             located != null -> located
+            placeNote != null -> "Got it. I'll tell the responders where you are: ${placeNote.trim().trimEnd('.')}."
             clarified || acknowledged -> null
             else -> StatusAnswers.noted(state)
         }

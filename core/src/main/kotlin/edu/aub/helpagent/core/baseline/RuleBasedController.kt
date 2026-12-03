@@ -107,6 +107,7 @@ class RuleBasedController(
             is Event.HelperUpdate -> Unit
             is Event.UserPhoto -> say("I can't look at photos in this mode. Tell me what you see instead.")
             is Event.TopicChosen -> ctx.config.cards.topic(event.topicId)?.let { say(it.say) }
+            is Event.GpsUpdate -> progressTowardsHelp(::run, ::say) // the position just came in: carry on towards the call
             is Event.RetryDue, is Event.SignalChanged, is Event.CallEnded, is Event.GuideOpened, Event.CancelRetries -> Unit
         }
         return ControllerOutcome(spoken, steps = results.size, toolResults = results)

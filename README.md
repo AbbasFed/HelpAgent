@@ -94,6 +94,17 @@ adb push gemma-3n-E2B-it-int4.task /data/local/tmp/llm/
 
 The model file is not in this repository; the Gemma terms of use apply to it.
 
+Offline street map (about 44 MB, OpenStreetMap data for Lebanon in Mapsforge format): before
+building, download it into the app's assets. It is built into the app and drawn on the phone
+with no network; without it the map screen shows a simple sketch instead.
+
+```
+mkdir -p app/src/main/assets/maps
+curl -L -o app/src/main/assets/maps/lebanon.map https://download.mapsforge.org/maps/v5/asia/lebanon.map
+```
+
+The map file is not in this repository (`.gitignore`). Map data © OpenStreetMap contributors (ODbL).
+
 ### Permissions
 
 Calling (`CALL_PHONE`, `READ_PHONE_STATE`, `READ_CALL_LOG`), location, microphone, text messages

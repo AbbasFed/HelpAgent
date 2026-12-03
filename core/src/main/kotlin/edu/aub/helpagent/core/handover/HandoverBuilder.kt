@@ -53,7 +53,8 @@ class HandoverBuilder(private val config: AppConfig) {
             LocationStatus.AMBIGUOUS -> "Location unclear: user said '${loc.label}', which matches several places."
             LocationStatus.UNKNOWN -> "Location unknown."
         }
-        sections += HandoverSection("location", "Location", listOf(locLine))
+        val noteLine = loc.userNote?.takeIf { loc.status != LocationStatus.USER_REPORTED || it != loc.label }?.let { "The user says: $it (reported)." }
+        sections += HandoverSection("location", "Location", listOfNotNull(locLine, noteLine))
 
         // 3. Latest observations with times (the first report was already said above; not repeated)
         // Changes made through "Something changed" are read in their own section, not here as well.

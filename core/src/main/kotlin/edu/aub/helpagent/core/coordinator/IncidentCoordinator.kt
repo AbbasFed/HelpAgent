@@ -9,6 +9,7 @@ import edu.aub.helpagent.core.model.HelpStatus
 import edu.aub.helpagent.core.model.IncidentPhase
 import edu.aub.helpagent.core.model.Observation
 import edu.aub.helpagent.core.model.ObservationSource
+import edu.aub.helpagent.core.model.LocationStatus
 import edu.aub.helpagent.core.model.PendingQuestion
 import edu.aub.helpagent.core.model.QuestionKind
 import edu.aub.helpagent.core.model.RetryPlan
@@ -116,6 +117,7 @@ class IncidentCoordinator(
             outcome = controllerProvider().handle(forController)
         }
         matchHelpers()
+        askPlaceDetail()
         interactions += countInteractions(outcome)
         listeners.forEach { it(event, outcome) }
         return outcome
@@ -165,6 +167,8 @@ class IncidentCoordinator(
             is Event.CallEnded -> { handleCallEnded(event, now); null }
 
             is Event.SignalChanged -> { handleSignal(event.available, now); null }
+
+            is Event.GpsUpdate -> gpsUpdate(event, now)
 
             is Event.TimerFinished -> {
                 val label = store.current.timers.firstOrNull { it.timerId == event.timerId }?.label ?: event.timerId
@@ -328,6 +332,44 @@ class IncidentCoordinator(
             if (s.helperSession == null) "Are there people near you? One of them could ${HelperAdvice.job(task)}. Tap \"Show the code\" and let them scan it; I'll text them the job."
             else "The next person who scans the code will get this job: ${HelperAdvice.job(task)}."
         )
+    }
+
+    /**
+     * A better GPS position during the incident: kept, silently. A place the user named stays the
+     * position until GPS is precise (30 m or better); what the user said about the place is always kept.
+     */
+    private fun gpsUpdate(e: Event.GpsUpdate, now: Long): Event? {
+        val s = store.current
+        if (s.phase == IncidentPhase.HANDED_OVER) return null
+        val loc = s.location
+        if (loc.status == LocationStatus.AMBIGUOUS) return null
+        if (loc.status in setOf(LocationStatus.RESOLVED, LocationStatus.USER_REPORTED) && e.accuracyM > 30) return null
+        val moved = if (loc.lat != null && loc.lng != null) edu.aub.helpagent.core.location.PlaceTalk.distanceAndDirection(loc.lat, loc.lng, e.lat, e.lng).first else Int.MAX_VALUE
+        val better = loc.status != LocationStatus.GPS_FIX || loc.accuracyM == null || e.accuracyM < loc.accuracyM * 0.8 - 2 || moved > maxOf(50.0, e.accuracyM)
+        if (!better) return null
+        val wasUnknown = loc.status == LocationStatus.UNKNOWN
+        store.update {
+            it.copy(location = it.location.copy(status = LocationStatus.GPS_FIX, lat = e.lat, lng = e.lng, accuracyM = e.accuracyM, fixAgeS = 0, candidates = emptyList()))
+                .withJournal(now, "location", "GPS ±${e.accuracyM.toInt()} m")
+        }
+        // The user was being asked where they are because there was no GPS at all: GPS has answered.
+        if (wasUnknown && s.pendingQuestion?.kind == QuestionKind.LOCATION && e.accuracyM <= 100) {
+            store.update { it.copy(pendingQuestion = null) }
+            speak("I've got your position from GPS.")
+            return e
+        }
+        return null
+    }
+
+    /** GPS is off by more than 50 m: ask once for a shop, building or street nearby, so the responders find the exact spot. */
+    private fun askPlaceDetail() {
+        val s = store.current
+        val acc = s.location.accuracyM ?: return
+        if (!s.described || s.phase != IncidentPhase.ACTIVE || s.placeDetailAsked || s.location.userNote != null || s.pendingQuestion != null) return
+        if (s.location.status != LocationStatus.GPS_FIX || acc <= 50) return
+        val ask = "Your GPS is only accurate to about ${(acc.toInt() / 10) * 10} metres. Tell me something nearby, like a shop, a building or a street, so the responders find you."
+        store.update { it.copy(placeDetailAsked = true, pendingQuestion = PendingQuestion(QuestionKind.LOCATION, ask)).withJournal(ctx.clock.now(), "ask", ask) }
+        speak(ask)
     }
 
     private fun applyOutcome(attemptId: String, result: AttemptResult, etaRaw: Int?, now: Long, lead: String = "") {
@@ -548,7 +590,8 @@ class IncidentCoordinator(
             // Not a call result, but it may be something that matters more: a first-aid sign or a
             // question. Hand it on instead of answering "I didn't get that"; the question stays open.
             if (edu.aub.helpagent.core.guidance.GuidanceMatcher.match(text, ctx.config.cards.guidance).isNotEmpty() ||
-                edu.aub.helpagent.core.agent.StatusAnswers.isQuestion(text)) return said
+                edu.aub.helpagent.core.agent.StatusAnswers.isQuestionLike(text) ||
+                edu.aub.helpagent.core.location.PlaceTalk.note(text) != null) return said
             // Could not map: re-ask once with the four options, stay deterministic.
             ctx.speaker.speak("Sorry, I didn't get that. Did nobody answer, did they accept, or did they answer without confirming?")
             store.journal("ask", "re-asked call outcome")

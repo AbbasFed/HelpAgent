@@ -24,8 +24,8 @@ class MainActivity : ComponentActivity() {
     private val permissions = ActivityResultContracts.RequestMultiplePermissions()
     private val requestPermissions = registerForActivityResult(permissions) { }
 
-    override fun onResume() { super.onResume(); edu.aub.helpagent.platform.WakeWordService.setAppVisible(true); vm.graph.preloadModel() }
-    override fun onPause() { edu.aub.helpagent.platform.WakeWordService.setAppVisible(false); super.onPause() }
+    override fun onResume() { super.onResume(); edu.aub.helpagent.platform.WakeWordService.setAppVisible(true); vm.graph.preloadModel(); vm.graph.gps.start() }
+    override fun onPause() { edu.aub.helpagent.platform.WakeWordService.setAppVisible(false); vm.graph.gps.stop(); super.onPause() }
     override fun onStop() { vm.graph.releaseModelIfIdle(); super.onStop() }
 
     /** The long-press "Start now" shortcut on the app icon. */
@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
                             onOpenSettings = { screen = Screen.SETTINGS },
                             onOpenDebug = { screen = Screen.DEBUG },
                             onOpenHelpers = { screen = Screen.HELPERS },
+                            onOpenMap = { screen = Screen.MAP },
                             onOpenGuide = openGuide,
                             onOpenChat = { screen = Screen.CHAT },
                         )
@@ -90,6 +91,7 @@ class MainActivity : ComponentActivity() {
                         Screen.DEBUG -> DebugScreen(vm, onBack = { screen = Screen.MAIN })
                         Screen.FEASIBILITY -> FeasibilityScreen(vm, onBack = { screen = Screen.MAIN })
                         Screen.HELPERS -> HelperScreen(vm, onBack = { screen = Screen.MAIN })
+                        Screen.MAP -> MapScreen(vm, onBack = { screen = Screen.MAIN })
                     }
                 }
             }
@@ -97,6 +99,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Screen { MAIN, SETTINGS, DEBUG, FEASIBILITY, HELPERS, GUIDE, CHAT }
+enum class Screen { MAIN, SETTINGS, DEBUG, FEASIBILITY, HELPERS, GUIDE, CHAT, MAP }
 
 const val ACTION_START_INCIDENT = "edu.aub.helpagent.START_INCIDENT"
