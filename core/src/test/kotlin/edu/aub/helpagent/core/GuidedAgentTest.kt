@@ -158,7 +158,7 @@ class GuidedAgentTest {
 
     @Test
     fun `polite requests and uncertain replies do not approve a suggested topic`() = runTest {
-        for (reply in listOf("please", "please tell me where I am", "okay, where am I?", "yes?")) {
+        for (reply in listOf("please", "please tell me where I am", "okay, where am I?", "yes?", "yes?!")) {
             val h = app(FakeLlmClient(listOf("burn")))
             h.start()
             h.send(Event.UserSpeech("we need help"))

@@ -66,6 +66,9 @@ class ScenarioSuiteTest {
         assertEquals(listOf(2, 2), placeComparison.map { it.dialAttempts })
         val restarted = results.filter { it.scenario == "03_restart_pending_retry" }
         assertEquals(listOf(2, 2), restarted.map { it.dialAttempts })
+        val restoredTrace = trace.last { it.controller == "guided" && it.scenario == "03_restart_pending_retry" }
+        assertEquals(listOf("att-1", "att-2"), restoredTrace.attemptIds)
+        assertEquals(listOf("NO_ANSWER", "ACCEPTED"), restoredTrace.attempts)
         val unknown = trace.single { it.controller == "guided" && it.scenario == "02_missing_call_log" && it.event.type == "call_ended" }
         assertEquals(listOf("INITIATED"), unknown.attempts)
         assertEquals("CALL_OUTCOME", unknown.pendingQuestion)

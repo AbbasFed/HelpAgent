@@ -31,8 +31,10 @@ jobs:
         with:
           packages: "platform-tools platforms;android-36 build-tools;36.0.0"
       - name: Run core regressions
+        id: core_tests
         run: bash gradlew --no-daemon :core:test
       - name: Run the guided controller comparison
+        if: success() || steps.core_tests.outcome == 'failure'
         run: bash gradlew --no-daemon :core:run --args="--suite guided"
       - name: Compile Android and run JVM tests
         run: bash gradlew --no-daemon :app:testDebugUnitTest

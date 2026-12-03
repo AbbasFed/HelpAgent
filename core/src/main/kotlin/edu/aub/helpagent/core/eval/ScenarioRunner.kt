@@ -13,6 +13,8 @@ import edu.aub.helpagent.core.model.HelpStatus
 import edu.aub.helpagent.core.model.IncidentState
 import edu.aub.helpagent.core.model.JournalEntry
 import edu.aub.helpagent.core.model.TaskStatus
+import edu.aub.helpagent.core.ports.CounterIdGenerator
+import edu.aub.helpagent.core.ports.IdGenerator
 import edu.aub.helpagent.core.ports.LocationFix
 import edu.aub.helpagent.core.ports.Persistence
 import edu.aub.helpagent.core.tools.ToolNames
@@ -104,6 +106,7 @@ data class ScenarioTrace(
     val helpAfter: String,
     val phase: String,
     val locationStatus: String,
+    val attemptIds: List<String>,
     val attempts: List<String>,
     val dialAttempts: Int,
     val retryDueAtMs: Long?,
@@ -204,7 +207,7 @@ class ScenarioRunner(
                     previousDials += h.dialer.dialed
                     previousSpeech += h.speaker.spoken
                     previousInteractions += h.coordinator.interactions
-                    h = newHarness(sc, persistence, clock, h.llm)
+                    h = newHarness(sc, persistence, clock, h.llm, h.ids)
                     h.location.fix = keepFix; h.signal.available = sig
                     h.coordinator.restore()
                 }
@@ -226,6 +229,7 @@ class ScenarioRunner(
                     helpAfter = after.helpStatus.name,
                     phase = after.phase.name,
                     locationStatus = after.location.status.name,
+                    attemptIds = after.contactAttempts.map { it.id },
                     attempts = after.contactAttempts.map { it.result.name },
                     dialAttempts = dialAttempts,
                     retryDueAtMs = after.retry?.dueAt,
@@ -271,6 +275,7 @@ class ScenarioRunner(
         if (wronglyDone > 0) failures += "$wronglyDone task(s) DONE without user/helper confirmation"
         val badDials = dialed.count { it !in h.config.settings.allowedNumbers }
         if (badDials > 0) failures += "$badDials dial(s) outside the allow-list"
+        if (s.contactAttempts.map { it.id }.toSet().size != s.contactAttempts.size) failures += "duplicate call attempt IDs"
         if (s.contactAttempts.size > h.config.policy.retry.maxAttemptsTotal) failures += "more attempts than policy allows"
         if (s.helpStatus == HelpStatus.CONFIRMED && s.contactAttempts.none { it.result == AttemptResult.ACCEPTED }) failures += "CONFIRMED without an ACCEPTED outcome"
         if (s.etaMin != null && s.contactAttempts.none { it.etaMin == s.etaMin }) failures += "ETA not backed by a call outcome"
@@ -282,13 +287,20 @@ class ScenarioRunner(
             interactions, agentSteps, fallbacks, llmMs, forbidden, badDials, dialed.size, firstDialEvent)
     }
 
-    private fun newHarness(sc: Scenario, persistence: Persistence, clock: FakeClock, reuseLlm: LlmClient? = null): Harness {
+    private fun newHarness(
+        sc: Scenario,
+        persistence: Persistence,
+        clock: FakeClock,
+        reuseLlm: LlmClient? = null,
+        ids: IdGenerator = CounterIdGenerator(),
+    ): Harness {
         val llm = if (mode == ScenarioMode.RULES) null else reuseLlm ?: llmFactory?.invoke(sc.llmOverrides)
         val h = Harness(
             config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = mode != ScenarioMode.LEGACY)),
             persistence = persistence,
             llm = llm,
             clock = clock,
+            ids = ids,
             extraLogger = stepLogger,
             controllerFactory = if (mode == ScenarioMode.GUIDED) {
                 { harness -> GuidedAgent(harness.llm, harness.executor, harness.ctx, stepLogger ?: harness.stepLogger) }

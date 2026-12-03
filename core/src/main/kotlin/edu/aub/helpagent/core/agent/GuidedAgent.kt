@@ -145,7 +145,7 @@ class GuidedAgent(
         ctx.store.update { it.copy(pendingQuestion = null, suggestedTopicId = null) }
         val reply = GuidanceMatcher.tokens(text).joinToString(" ")
         return when {
-            topic != null && reply in YES && !text.trimEnd().endsWith('?') -> outcome(say(topic.say))
+            topic != null && reply in YES && '?' !in text -> outcome(say(topic.say))
             reply in NO -> outcome(say("Okay. Tap First aid any time and pick what fits."))
             // Not a yes or no: it is a new sentence, handle it as one.
             else -> speech(Event.UserSpeech(text))
