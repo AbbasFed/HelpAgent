@@ -1,0 +1,9 @@
+run	original_results	original_fixtures	original_setup	model_and_context_ms	prefix_prep_ms	cached_prefix_tokens
+desktop_paired_uncached	paired-uncached.tsv	paired.tsv	paired-uncached-prep.txt	unrecorded	0	0
+desktop_paired_cached	paired-cached.tsv	paired.tsv	paired-cached-prep.txt	unrecorded	5019	662
+desktop_original_baseline	desktop-cached.tsv	cases.tsv	desktop-cached-prep.txt	unrecorded	5900	662
+desktop_fresh_baseline	new-validation-baseline.tsv	new-validation.tsv	new-validation-baseline-prep.txt	unrecorded	4984	662
+desktop_full_revised	contrast-cached.tsv	contrast-cases.tsv	contrast-cached-prep.txt	unrecorded	5622	811
+s21_paired_uncached	paired-uncached.tsv	paired.tsv	paired-uncached-prep.txt	502	0	0
+s21_paired_cached	paired-cached.tsv	paired.tsv	paired-cached-prep.txt	1170	49033	662
+s21_fresh_cached	fresh-cached.tsv	new-validation.tsv	fresh-cached-prep.txt	1118	50828	662

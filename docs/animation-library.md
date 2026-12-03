@@ -6,6 +6,8 @@ The list groups the visuals by topic. Typing a few words filters the titles, gro
 
 The four clips added to the original 14-clip dispatcher catalog are **Back blows**, **Abdominal thrusts**, **Final recovery position**, and **Cover a burn loosely**. The choking section is labeled **Adult choking**. These are existing training visuals; no new first-aid content is introduced.
 
+The [matching experiment record](animation-matching-experiments.md) covers the Android trials, benchmark results, and decision to use manual browsing.
+
 ## Phone checks
 
 Use airplane mode with Wi‑Fi off. From Home or from a synthetic incident, try these:
