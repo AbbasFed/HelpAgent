@@ -1,0 +1,21 @@
+{
+  "id": "05_cancelled_retry_after_restart",
+  "description": "Cancel automatic retries and restart. A late timer event must leave the dial count unchanged.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "my friend fell" },
+    { "type": "call_ended", "s": 23, "connectedS": 0 },
+    { "type": "button", "kind": "CANCEL" },
+    { "type": "kill" },
+    { "type": "retry_due" }
+  ],
+  "expect": {
+    "phase": "ACTIVE",
+    "minAttempts": 1,
+    "maxAttempts": 1,
+    "dialAttempts": 1,
+    "retryPending": false,
+    "spokenContains": ["I've stopped the automatic calls"]
+  }
+}

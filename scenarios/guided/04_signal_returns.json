@@ -1,0 +1,22 @@
+{
+  "id": "04_signal_returns",
+  "description": "Wait for cellular service and place one call when service returns, even with duplicate signal events.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "signal": false,
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "my friend fell" },
+    { "type": "signal", "available": false },
+    { "type": "signal", "available": true },
+    { "type": "signal", "available": true },
+    { "type": "call_ended", "s": 35, "connectedS": 12 },
+    { "type": "speech", "text": "yes" }
+  ],
+  "expect": {
+    "helpStatus": "CONFIRMED",
+    "minAttempts": 1,
+    "maxAttempts": 1,
+    "dialAttempts": 1,
+    "retryPending": false
+  }
+}

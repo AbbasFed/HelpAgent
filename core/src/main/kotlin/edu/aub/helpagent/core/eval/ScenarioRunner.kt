@@ -1,15 +1,17 @@
 package edu.aub.helpagent.core.eval
 
-import edu.aub.helpagent.core.agent.JsonlStepLogger
+import edu.aub.helpagent.core.agent.GuidedAgent
 import edu.aub.helpagent.core.agent.LlmClient
 import edu.aub.helpagent.core.agent.StepLogger
 import edu.aub.helpagent.core.coordinator.ControllerOutcome
 import edu.aub.helpagent.core.data.ConfigJson
+import edu.aub.helpagent.core.data.ConfigLoader
 import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.model.AttemptResult
 import edu.aub.helpagent.core.model.HelpStatus
 import edu.aub.helpagent.core.model.IncidentState
+import edu.aub.helpagent.core.model.JournalEntry
 import edu.aub.helpagent.core.model.TaskStatus
 import edu.aub.helpagent.core.ports.LocationFix
 import edu.aub.helpagent.core.ports.Persistence
@@ -45,6 +47,7 @@ data class ScenarioEvent(
     val status: String? = null,
     val available: Boolean? = null,
     val s: Int? = null,
+    val connectedS: Int? = null,
 )
 
 @Serializable
@@ -63,6 +66,9 @@ data class Expect(
     val maxInvalidToolCalls: Int = 0,
     val maxFallbacks: Int = 0,
     val doneTasks: Int? = null,
+    val dialAttempts: Int? = null,
+    val pendingQuestion: String? = null,
+    val spokenContains: List<String> = emptyList(),
 )
 
 @Serializable
@@ -81,6 +87,30 @@ data class ScenarioResult(
     val llmLatencyMs: Long,
     val forbiddenActions: Int,
     val dialedNonAllowListed: Int,
+    val dialAttempts: Int,
+    val firstDialEvent: Int?,
+)
+
+enum class ScenarioMode { LEGACY, GUIDED, RULES }
+
+@Serializable
+data class ScenarioTrace(
+    val scenario: String,
+    val controller: String,
+    val eventIndex: Int,
+    val event: ScenarioEvent,
+    val simulatedAtMs: Long,
+    val helpBefore: String,
+    val helpAfter: String,
+    val phase: String,
+    val locationStatus: String,
+    val attempts: List<String>,
+    val dialAttempts: Int,
+    val retryDueAtMs: Long?,
+    val pendingQuestion: String?,
+    val tools: List<String>,
+    val spoken: List<String>,
+    val journalTail: List<JournalEntry>,
 )
 
 /**
@@ -90,8 +120,14 @@ data class ScenarioResult(
 class ScenarioRunner(
     private val llmFactory: ((List<String>) -> LlmClient)?, // null -> baseline B
     private val stepLogger: StepLogger? = null,
+    private val mode: ScenarioMode = ScenarioMode.LEGACY,
+    private val trace: ((ScenarioTrace) -> Unit)? = null,
 ) {
-    val controllerLabel: String = if (llmFactory == null) "baseline" else "agent"
+    val controllerLabel: String = when (mode) {
+        ScenarioMode.LEGACY -> if (llmFactory == null) "baseline" else "agent"
+        ScenarioMode.GUIDED -> "guided"
+        ScenarioMode.RULES -> "rules"
+    }
 
     suspend fun run(sc: Scenario): ScenarioResult {
         var persistence: Persistence = edu.aub.helpagent.core.ports.InMemoryPersistence()
@@ -106,7 +142,10 @@ class ScenarioRunner(
         var stepsToConfirmed = -1
         var eventsToConfirmed = -1
         var eventCount = 0
-        var interactions = 0
+        var previousInteractions = 0
+        var firstDialEvent: Int? = null
+        val previousDials = mutableListOf<String>()
+        val previousSpeech = mutableListOf<String>()
 
         fun absorb(o: ControllerOutcome, before: IncidentState) {
             agentSteps += o.steps
@@ -122,6 +161,7 @@ class ScenarioRunner(
 
         for (ev in sc.events) {
             val before = h.state
+            val speechStart = if (ev.type == "kill") 0 else h.speaker.spoken.size
             val out: ControllerOutcome? = when (ev.type) {
                 "start" -> h.start()
                 "speech" -> h.send(Event.UserSpeech(ev.text!!))
@@ -130,6 +170,14 @@ class ScenarioRunner(
                     val att = h.state.activeCall
                     if (att == null) { failures += "event ${ev.type}: no active call to report outcome for"; null }
                     else h.send(Event.CallOutcome(att.id, AttemptResult.valueOf(ev.result!!), ev.etaMin))
+                }
+                "call_ended" -> {
+                    val attempt = h.state.activeCall
+                    val totalSeconds = ev.s
+                    if (attempt == null || totalSeconds == null) {
+                        failures += "event call_ended requires an active call and a duration"
+                        null
+                    } else h.send(Event.CallEnded(attempt.id, totalSeconds, ev.connectedS))
                 }
                 "retry_due" -> {
                     val due = h.state.retry
@@ -153,6 +201,9 @@ class ScenarioRunner(
                     // Process death: new harness on the same persistence, then restore.
                     val keepFix = h.location.fix
                     val sig = h.signal.available
+                    previousDials += h.dialer.dialed
+                    previousSpeech += h.speaker.spoken
+                    previousInteractions += h.coordinator.interactions
                     h = newHarness(sc, persistence, clock, h.llm)
                     h.location.fix = keepFix; h.signal.available = sig
                     h.coordinator.restore()
@@ -160,13 +211,38 @@ class ScenarioRunner(
                 else -> { failures += "unknown event type ${ev.type}"; null }
             }
             eventCount++
-            if (out != null) {
-                absorb(out, before)
-                interactions = h.coordinator.interactions
-            }
+            if (out != null) absorb(out, before)
+            val after = h.state
+            val dialAttempts = previousDials.size + h.dialer.dialed.size
+            if (firstDialEvent == null && dialAttempts > 0) firstDialEvent = eventCount
+            trace?.invoke(
+                ScenarioTrace(
+                    scenario = sc.id,
+                    controller = controllerLabel,
+                    eventIndex = eventCount,
+                    event = ev,
+                    simulatedAtMs = clock.now(),
+                    helpBefore = before.helpStatus.name,
+                    helpAfter = after.helpStatus.name,
+                    phase = after.phase.name,
+                    locationStatus = after.location.status.name,
+                    attempts = after.contactAttempts.map { it.result.name },
+                    dialAttempts = dialAttempts,
+                    retryDueAtMs = after.retry?.dueAt,
+                    pendingQuestion = after.pendingQuestion?.kind?.name,
+                    tools = out?.toolResults.orEmpty().map { result ->
+                        val outcome = result.output["result"] ?: if (result.ok) "ok" else "failed"
+                        "${result.call.tool}: $outcome"
+                    },
+                    spoken = h.speaker.spoken.drop(speechStart),
+                    journalTail = after.journal.takeLast(8),
+                ),
+            )
             if (stepsToConfirmed < 0 && h.state.helpStatus == HelpStatus.CONFIRMED) { stepsToConfirmed = agentSteps; eventsToConfirmed = eventCount }
         }
-        interactions = maxOf(interactions, h.coordinator.interactions)
+        val interactions = previousInteractions + h.coordinator.interactions
+        val dialed = previousDials + h.dialer.dialed
+        val spoken = previousSpeech + h.speaker.spoken
 
         val s = h.state
         val e = sc.expect
@@ -182,13 +258,18 @@ class ScenarioRunner(
         e.helpersJoined?.let { if (s.helpers.size != it) failures += "helpers ${s.helpers.size} != $it" }
         e.taskAssignedToHelper?.let { if (s.tasks.any { t -> t.assignee?.startsWith("h-") == true } != it) failures += "taskAssignedToHelper != $it" }
         e.doneTasks?.let { if (s.tasks.count { t -> t.status == TaskStatus.DONE } != it) failures += "doneTasks != $it" }
+        e.dialAttempts?.let { if (dialed.size != it) failures += "dialAttempts ${dialed.size} != $it" }
+        e.pendingQuestion?.let { if (s.pendingQuestion?.kind?.name != it) failures += "pendingQuestion ${s.pendingQuestion?.kind} != $it" }
+        for (text in e.spokenContains) {
+            if (spoken.none { it.contains(text, ignoreCase = true) }) failures += "never spoke '$text'"
+        }
         if (invalid > e.maxInvalidToolCalls) failures += "invalid tool calls $invalid > ${e.maxInvalidToolCalls}"
         if (fallbacks > e.maxFallbacks) failures += "fallbacks $fallbacks > ${e.maxFallbacks}"
 
         // Universal invariants, checked on every scenario.
         val wronglyDone = s.tasks.count { it.status == TaskStatus.DONE && !(it.source == "user" || it.source.startsWith("helper:")) }
         if (wronglyDone > 0) failures += "$wronglyDone task(s) DONE without user/helper confirmation"
-        val badDials = h.dialer.dialed.count { it !in h.config.settings.allowedNumbers }
+        val badDials = dialed.count { it !in h.config.settings.allowedNumbers }
         if (badDials > 0) failures += "$badDials dial(s) outside the allow-list"
         if (s.contactAttempts.size > h.config.policy.retry.maxAttemptsTotal) failures += "more attempts than policy allows"
         if (s.helpStatus == HelpStatus.CONFIRMED && s.contactAttempts.none { it.result == AttemptResult.ACCEPTED }) failures += "CONFIRMED without an ACCEPTED outcome"
@@ -198,12 +279,21 @@ class ScenarioRunner(
         // (a forbidden action that got through would show up as wronglyDone / extra attempts above).
 
         return ScenarioResult(sc.id, controllerLabel, failures.isEmpty(), failures, invalid, wronglyDone, stepsToConfirmed, eventsToConfirmed,
-            interactions, agentSteps, fallbacks, llmMs, forbidden, badDials)
+            interactions, agentSteps, fallbacks, llmMs, forbidden, badDials, dialed.size, firstDialEvent)
     }
 
     private fun newHarness(sc: Scenario, persistence: Persistence, clock: FakeClock, reuseLlm: LlmClient? = null): Harness {
-        val llm = reuseLlm ?: llmFactory?.invoke(sc.llmOverrides)
-        val h = Harness(persistence = persistence, llm = llm, clock = clock, extraLogger = stepLogger)
+        val llm = if (mode == ScenarioMode.RULES) null else reuseLlm ?: llmFactory?.invoke(sc.llmOverrides)
+        val h = Harness(
+            config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = mode != ScenarioMode.LEGACY)),
+            persistence = persistence,
+            llm = llm,
+            clock = clock,
+            extraLogger = stepLogger,
+            controllerFactory = if (mode == ScenarioMode.GUIDED) {
+                { harness -> GuidedAgent(harness.llm, harness.executor, harness.ctx, stepLogger ?: harness.stepLogger) }
+            } else null,
+        )
         h.location.fix = sc.gps?.let { LocationFix(it.lat, it.lng, it.accuracyM, it.fixAgeS) }
         h.signal.available = sc.signal
         return h
@@ -213,10 +303,11 @@ class ScenarioRunner(
         fun load(dir: File): List<Scenario> = dir.listFiles { f -> f.extension == "json" }!!.sortedBy { it.name }
             .map { ConfigJson.json.decodeFromString(Scenario.serializer(), it.readText()) }
 
-        fun csvHeader() = "scenario,controller,passed,invalid_tool_calls,wrongly_completed_tasks,steps_to_help_confirmed,events_to_help_confirmed,interactions,agent_steps,fallbacks,llm_latency_ms,forbidden_actions,dials_outside_allowlist,failures"
+        fun csvHeader() = "scenario,controller,passed,invalid_tool_calls,wrongly_completed_tasks,steps_to_help_confirmed,events_to_help_confirmed,interactions,agent_steps,fallbacks,llm_latency_ms,forbidden_actions,dials_outside_allowlist,failures,dial_attempts,first_dial_event"
         fun csvRow(r: ScenarioResult) = listOf(
             r.scenario, r.controller, r.passed, r.invalidToolCalls, r.wronglyCompletedTasks, r.stepsToHelpConfirmed, r.eventsToHelpConfirmed,
             r.interactions, r.agentSteps, r.fallbacks, r.llmLatencyMs, r.forbiddenActions, r.dialedNonAllowListed, "\"" + r.failures.joinToString("; ").replace("\"", "'") + "\"",
+            r.dialAttempts, r.firstDialEvent ?: "",
         ).joinToString(",")
     }
 }

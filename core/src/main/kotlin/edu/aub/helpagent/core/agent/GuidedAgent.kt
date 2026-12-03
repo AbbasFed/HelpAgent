@@ -143,10 +143,10 @@ class GuidedAgent(
     private suspend fun confirmTopic(text: String): ControllerOutcome {
         val topic = topics.firstOrNull { it.id == ctx.store.current.suggestedTopicId }
         ctx.store.update { it.copy(pendingQuestion = null, suggestedTopicId = null) }
-        val words = GuidanceMatcher.tokens(text)
+        val reply = GuidanceMatcher.tokens(text).joinToString(" ")
         return when {
-            topic != null && words.any { it in YES } && words.none { it in NO } -> outcome(say(topic.say))
-            words.any { it in NO } && words.size <= 3 -> outcome(say("Okay. Tap First aid any time and pick what fits."))
+            topic != null && reply in YES && !text.trimEnd().endsWith('?') -> outcome(say(topic.say))
+            reply in NO -> outcome(say("Okay. Tap First aid any time and pick what fits."))
             // Not a yes or no: it is a new sentence, handle it as one.
             else -> speech(Event.UserSpeech(text))
         }
@@ -177,8 +177,8 @@ class GuidedAgent(
     private fun outcome(spoken: String, invalid: Int = 0) = ControllerOutcome(spoken, steps = 1, invalidOutputs = invalid)
 
     companion object {
-        private val YES = setOf("yes", "yeah", "yep", "ok", "okay", "sure", "please")
-        private val NO = setOf("no", "nope", "not", "don't", "dont")
+        private val YES = setOf("yes", "yeah", "yep", "ok", "okay", "sure", "yes please")
+        private val NO = setOf("no", "nope", "not now", "not yet", "no thanks", "no thank you")
         const val PHOTO_PROMPT = "Describe only what is clearly visible in this photo, in one or two short plain sentences. Do not guess, do not give advice."
 
         fun classifyPrompt(text: String, topics: List<GuidanceTopic>): String = buildString {

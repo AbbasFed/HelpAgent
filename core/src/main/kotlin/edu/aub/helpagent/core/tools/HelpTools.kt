@@ -61,7 +61,12 @@ class CallDemoContactTool : Tool {
             NumberSafety.Verdict.Allowed -> Unit
         }
         val now = ctx.clock.now()
-        val attempt = ContactAttempt(id = ctx.ids.next("att"), contactId = contactId, startedAt = now)
+        val attempt = ContactAttempt(
+            id = ctx.ids.next("att"),
+            contactId = contactId,
+            startedAt = now,
+            dialedNumber = NumberSafety.normalize(number),
+        )
         // Cancel any pending retry: a call is being placed right now.
         ctx.scheduler.cancelRetry()
         ctx.store.update {

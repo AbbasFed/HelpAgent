@@ -1,7 +1,9 @@
 package edu.aub.helpagent.core
 
 import edu.aub.helpagent.core.eval.HeuristicLlmClient
+import edu.aub.helpagent.core.eval.ScenarioMode
 import edu.aub.helpagent.core.eval.ScenarioRunner
+import edu.aub.helpagent.core.eval.ScenarioTrace
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test
@@ -44,5 +46,29 @@ class ScenarioSuiteTest {
             .flatMap { r -> scenarios.map { ScenarioRunner.csvRow(r.run(it)) } }
         assertEquals(6, rows.size)
         assertEquals(ScenarioRunner.csvHeader().split(",").size, rows.first().split(",").size)
+    }
+
+    @Test
+    fun `guided and rules use the same cases and preserve dial counts across restart`() = runBlocking {
+        val scenarios = ScenarioRunner.load(File(dir, "guided"))
+        val trace = mutableListOf<ScenarioTrace>()
+        val runners = listOf(
+            ScenarioRunner(null, mode = ScenarioMode.GUIDED, trace = { trace += it }),
+            ScenarioRunner(null, mode = ScenarioMode.RULES, trace = { trace += it }),
+        )
+        assertEquals(6, scenarios.size)
+        val results = runners.flatMap { runner -> scenarios.map { runner.run(it) } }
+        for (result in results) {
+            assertTrue(result.passed, "${result.controller}/${result.scenario}: ${result.failures}")
+        }
+        val placeComparison = results.filter { it.scenario == "01_retry_and_handover" }
+        assertEquals(listOf(2, 3), placeComparison.map { it.firstDialEvent })
+        assertEquals(listOf(2, 2), placeComparison.map { it.dialAttempts })
+        val restarted = results.filter { it.scenario == "03_restart_pending_retry" }
+        assertEquals(listOf(2, 2), restarted.map { it.dialAttempts })
+        val unknown = trace.single { it.controller == "guided" && it.scenario == "02_missing_call_log" && it.event.type == "call_ended" }
+        assertEquals(listOf("INITIATED"), unknown.attempts)
+        assertEquals("CALL_OUTCOME", unknown.pendingQuestion)
+        assertEquals(null, unknown.retryDueAtMs)
     }
 }

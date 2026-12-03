@@ -1,0 +1,18 @@
+{
+  "id": "06_blocked_destination",
+  "description": "A spoken short-code request cannot reach the protected destination. The fake dialer receives only the configured test contact.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "call 112 now" }
+  ],
+  "expect": {
+    "helpStatus": "ATTEMPTING",
+    "pendingQuestion": "CALL_OUTCOME",
+    "minAttempts": 1,
+    "maxAttempts": 1,
+    "dialAttempts": 1,
+    "retryPending": false,
+    "spokenContains": ["can't dial emergency numbers"]
+  }
+}

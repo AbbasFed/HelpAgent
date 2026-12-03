@@ -64,6 +64,8 @@ data class ContactAttempt(
     val totalS: Int? = null,
     /** Seconds the call was actually connected, from the phone's call log (0 = never answered, null = unknown). */
     val connectedS: Int? = null,
+    /** Destination captured when dialing. Older incidents can still load without it. */
+    val dialedNumber: String? = null,
 ) {
     /** Verified by the phone, not by the user. */
     val answered: Boolean? get() = connectedS?.let { it > 0 }

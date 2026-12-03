@@ -4,6 +4,7 @@ import edu.aub.helpagent.core.agent.JsonlStepLogger
 import edu.aub.helpagent.core.agent.LlamaServerLlmClient
 import edu.aub.helpagent.core.agent.LlmClient
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import java.io.File
 
 /**
@@ -12,34 +13,54 @@ import java.io.File
  *   gradlew :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"
  *   gradlew :core:run --args="--scenarios ../scenarios --out ../eval-out --llm llama --url http://127.0.0.1:8080"
  *
- * Runs every scenario with the agent (fake/heuristic or llama.cpp server) AND with baseline B,
- * writes metrics.csv, results.json and agent-steps.jsonl.
+ * Use --suite guided for the Android guided controller and a rules comparator on simulated ports.
+ * Writes metrics.csv, results.json, events.jsonl and agent-steps.jsonl.
  */
 object ScenarioMain {
     @JvmStatic
     fun main(args: Array<String>) {
         val opts = args.toList().windowed(2, 2, partialWindows = true).associate { it[0] to it.getOrElse(1) { "" } }
-        val scenariosDir = File(opts["--scenarios"] ?: "../scenarios")
-        val outDir = File(opts["--out"] ?: "../eval-out").apply { mkdirs() }
+        val suite = opts["--suite"] ?: "legacy"
+        require(suite in setOf("legacy", "guided")) { "Use --suite legacy or --suite guided." }
+        val guided = suite == "guided"
+        val scenariosDir = File(opts["--scenarios"] ?: if (guided) "../scenarios/guided" else "../scenarios")
+        val outDir = File(opts["--out"] ?: if (guided) "../eval-out/guided" else "../eval-out").apply { mkdirs() }
         val llmKind = opts["--llm"] ?: "fake"
+        require(!guided || opts["--llm"] == null) { "The guided suite compares controllers on simulated ports with no model." }
         val url = opts["--url"] ?: "http://127.0.0.1:8080"
         val only = opts["--only"]
 
         val scenarios = ScenarioRunner.load(scenariosDir).filter { only == null || it.id == only }
+        require(scenarios.isNotEmpty()) { "No matching scenarios in ${scenariosDir.absolutePath}." }
         val stepLog = JsonlStepLogger(File(outDir, "agent-steps.jsonl").also { it.delete() })
 
         val agentFactory: (List<String>) -> LlmClient = when (llmKind) {
             "llama" -> { overrides -> OverridableLlm(LlamaServerLlmClient(url), ArrayDeque(overrides)) }
             else -> { overrides -> HeuristicLlmClient(ArrayDeque(overrides)) }
         }
-        val runners = listOf(ScenarioRunner(agentFactory, stepLog), ScenarioRunner(null, null))
-
-        val results = runBlocking {
-            runners.flatMap { runner ->
-                scenarios.map { sc ->
-                    val r = runner.run(sc)
-                    println("${if (r.passed) "PASS" else "FAIL"}  ${runner.controllerLabel.padEnd(8)} ${sc.id.padEnd(32)} invalid=${r.invalidToolCalls} steps=${r.agentSteps} toConfirmed=${r.stepsToHelpConfirmed} interactions=${r.interactions} llm=${r.llmLatencyMs}ms" + (if (r.failures.isNotEmpty()) "\n      " + r.failures.joinToString("\n      ") else ""))
-                    r
+        val results = File(outDir, "events.jsonl").bufferedWriter().use { writer ->
+            val traceJson = Json { encodeDefaults = true }
+            val trace: (ScenarioTrace) -> Unit = {
+                writer.appendLine(traceJson.encodeToString(ScenarioTrace.serializer(), it))
+            }
+            val runners = if (guided) {
+                listOf(
+                    ScenarioRunner(null, stepLog, mode = ScenarioMode.GUIDED, trace = trace),
+                    ScenarioRunner(null, mode = ScenarioMode.RULES, trace = trace),
+                )
+            } else {
+                listOf(ScenarioRunner(agentFactory, stepLog, trace = trace), ScenarioRunner(null, trace = trace))
+            }
+            runBlocking {
+                runners.flatMap { runner ->
+                    scenarios.map { sc ->
+                        val r = runner.run(sc)
+                        val status = if (r.passed) "PASS" else "FAIL"
+                        println("$status ${r.controller} ${sc.id} dials=${r.dialAttempts} firstDial=${r.firstDialEvent} " +
+                            "invalid=${r.invalidToolCalls} steps=${r.agentSteps} interactions=${r.interactions} llm=${r.llmLatencyMs}ms")
+                        if (r.failures.isNotEmpty()) println("      " + r.failures.joinToString("; "))
+                        r
+                    }
                 }
             }
         }
@@ -48,7 +69,7 @@ object ScenarioMain {
         val summary = results.groupBy { it.controller }.map { (c, rs) ->
             "$c: ${rs.count { it.passed }}/${rs.size} passed, invalid=${rs.sumOf { it.invalidToolCalls }}, wronglyDone=${rs.sumOf { it.wronglyCompletedTasks }}, " +
                 "avgStepsToConfirmed=${rs.filter { it.stepsToHelpConfirmed >= 0 }.map { it.stepsToHelpConfirmed }.average().let { "%.1f".format(it) }}, " +
-                "avgInteractions=${"%.1f".format(rs.map { it.interactions }.average())}, llmMs=${rs.sumOf { it.llmLatencyMs }}"
+                "avgInteractions=${"%.1f".format(rs.map { it.interactions }.average())}, dials=${rs.sumOf { it.dialAttempts }}, llmMs=${rs.sumOf { it.llmLatencyMs }}"
         }
         println(summary.joinToString("\n"))
         File(outDir, "summary.txt").writeText(summary.joinToString("\n") + "\n")
