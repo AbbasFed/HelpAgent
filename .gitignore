@@ -14,3 +14,6 @@ captures/
 *.gguf
 eval-out/
 .kotlin/
+
+# Offline map data (OpenStreetMap via Mapsforge, ~44 MB): downloaded locally, see README
+app/src/main/assets/maps/*.map

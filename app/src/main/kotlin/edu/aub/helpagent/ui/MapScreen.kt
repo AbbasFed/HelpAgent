@@ -25,8 +25,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -93,7 +95,18 @@ fun MapScreen(vm: MainViewModel, onBack: () -> Unit) {
 
             VSpace(12)
             val measurer = rememberTextMeasurer()
-            Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val streets = androidx.compose.runtime.remember { StreetMapData.available(context) }
+            if (streets) {
+                // The real street map (OpenStreetMap, on the phone). Pinch to zoom, drag to move.
+                var recenter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                StreetMap(lat, lng, loc.accuracyM, help.map { it.first }, Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(16.dp)), recenter) {
+                    Text("Opening the map…", fontSize = 15.sp, color = Palette.Muted, modifier = Modifier.padding(24.dp))
+                }
+                VSpace(6)
+                SmallButton("Back to me", Palette.Blue, filled = true) { recenter++ }
+                Text("Map data © OpenStreetMap contributors. Blue: you. Red: help points from the app's list.", fontSize = 11.sp, color = Palette.Muted, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp))
+            } else Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) {
                 val c = Offset(size.width / 2, size.height / 2)
                 val px = (size.minDimension / 2) / radiusM.toFloat()
                 fun at(la: Double, ln: Double) = Offset(
@@ -153,8 +166,8 @@ fun MapScreen(vm: MainViewModel, onBack: () -> Unit) {
             places.take(5).forEach { (l, d, dir) -> Text("${l.name} (${l.area}): ${PlaceTalk.friendlyDistance(d)} $dir", fontSize = 14.sp, modifier = Modifier.padding(vertical = 3.dp)) }
             VSpace(10)
             Text(
-                "Drawn offline from the app's own list of places and help points (demo data for this course project). " +
-                    "Distances are straight-line. Streets are not shown: that would need map data downloaded into the app.",
+                "Works offline: the map is stored on the phone. Help points and places come from the app's own list " +
+                    "(demo data for this course project); distances are straight-line.",
                 fontSize = 12.sp, color = Palette.Muted, lineHeight = 17.sp,
             )
             VSpace(20)

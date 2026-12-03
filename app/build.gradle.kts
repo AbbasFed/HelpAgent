@@ -42,7 +42,7 @@ android {
         resources.excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1", "META-INF/INDEX.LIST")
     }
     // The LLM model (.task) is NOT bundled; see README for adb push instructions.
-    androidResources { noCompress += "task" }
+    androidResources { noCompress += listOf("task", "map") }
 }
 
 dependencies {
@@ -67,6 +67,13 @@ dependencies {
     // Image classes (MPImage) for sending a photo to a vision-capable model.
     implementation(libs.mediapipe.tasks.core)
     implementation(libs.zxing.core)
+    // Offline street map (OpenStreetMap data in assets/maps/*.map, drawn on the phone; no network).
+    implementation("org.mapsforge:mapsforge-core:0.25.0")
+    implementation("org.mapsforge:mapsforge-map:0.25.0")
+    implementation("org.mapsforge:mapsforge-map-reader:0.25.0")
+    implementation("org.mapsforge:mapsforge-themes:0.25.0")
+    implementation("org.mapsforge:mapsforge-map-android:0.25.0")
+    implementation("com.caverock:androidsvg:1.4")
     implementation(libs.nanohttpd)
     implementation(libs.nanohttpd.websocket)
 
