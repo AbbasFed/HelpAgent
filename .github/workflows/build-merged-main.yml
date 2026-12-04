@@ -1,7 +1,7 @@
 name: Build merged HelpAgent app
 on:
   push:
-    branches: [habib/main-phone-test-ead3abf]
+    branches: [habib/main-apk-ead3abf]
 permissions:
   contents: read
 jobs:
