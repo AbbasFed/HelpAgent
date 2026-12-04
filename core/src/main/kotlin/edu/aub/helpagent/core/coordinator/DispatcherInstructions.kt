@@ -13,11 +13,16 @@ object DispatcherInstructions {
     private val NONE = setOf(
         "no", "nope", "nothing", "no instructions", "none", "not really", "no they didn't", "they didn't", "no nothing",
         "no they did not", "they did not", "no they didn't give me anything", "they didn't say anything", "nothing else",
-        "they gave me no instructions", "they didn't give me any instructions", "they did not give me any instructions",
+    )
+    private val NO_INSTRUCTIONS = Regex(
+        """^(?:no[, ]+)?they (?:gave (?:(?:me|us) )?no |(?:didn't|didnt|did not) give (?:(?:me|us) )?(?:any )?)instructions$""",
     )
     private val YES_ONLY = setOf("yes", "yeah", "yep", "they did", "yes they did", "yes they gave me instructions", "yes they told me what to do", "they gave me instructions")
 
-    fun isNone(w: String) = w.replace('’', '\'') in NONE
+    fun isNone(w: String): Boolean {
+        val words = w.replace('’', '\'')
+        return words in NONE || NO_INSTRUCTIONS.matches(words)
+    }
     fun isYesOnly(w: String) = w in YES_ONLY
 
     private const val VERBS = "do|keep|check|put|give|press|push|start|lay|lie|turn|roll|stay|call|cover|raise|lift|apply|open|tilt|remove|wait|watch|count|make|let|try|unlock|go|send|bring|hold|place|loosen|cool|run|wash|stop|look|listen|take|sit|move|don'?t|do not|never|tell|clear|support|use"

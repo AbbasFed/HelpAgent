@@ -5,6 +5,7 @@ import edu.aub.helpagent.core.coordinator.DispatcherInstructions
 import edu.aub.helpagent.core.data.ConfigLoader
 import edu.aub.helpagent.core.eval.Harness
 import edu.aub.helpagent.core.eval.TEST_SETTINGS
+import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.handover.HandoverBuilder
 import edu.aub.helpagent.core.model.AttemptResult
@@ -78,6 +79,38 @@ class DispatcherInstructionsTest {
 
         val handover = HandoverBuilder(h.config).build(h.state, h.clock.now()).fullText(moreDetail = true)
         assertTrue("On the call they were told to: do CPR; keep his head tilted back." in handover, handover)
+    }
+
+    @Test
+    fun `no instructions after a manual call asks for the missing first report`() = runTest {
+        val h = app()
+        h.send(Event.Start(findLocation = true))
+        h.send(Event.Button(ButtonKind.CALL_HELP))
+        assertEquals(1, h.dialer.dialed.size)
+        assertFalse(h.state.described)
+        h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.REACHED_NOT_CONFIRMED))
+        assertEquals(QuestionKind.DISPATCH_INSTRUCTIONS, h.state.pendingQuestion?.kind)
+        val before = h.state.observations
+
+        h.send(Event.UserSpeech("they did not give instructions"))
+        assertEquals(QuestionKind.DESCRIBE, h.state.pendingQuestion?.kind)
+        assertFalse(h.state.described)
+        assertEquals(before, h.state.observations)
+        assertTrue(h.state.dispatcherInstructions.isEmpty())
+        assertTrue(h.speaker.spoken.last().startsWith("Tell me what happened"))
+        assertTrue(HandoverBuilder(h.config).build(h.state, h.clock.now()).fullText().contains("No description of the event was recorded."))
+    }
+
+    @Test
+    fun `no instructions accepts ordinary variations in wording`() {
+        listOf(
+            "they gave me no instructions",
+            "they gave no instructions",
+            "they did not give instructions",
+            "they didn’t give us any instructions",
+            "they didnt give any instructions",
+        ).forEach { assertTrue(DispatcherInstructions.isNone(it), it) }
+        assertFalse(DispatcherInstructions.isNone("they did not give instructions but she fell"))
     }
 
     @Test
