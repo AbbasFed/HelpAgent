@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.SecurityTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:26:35.008Z" hostname="ABBASYASSINELOQ" time="0.025">
+<testsuite name="edu.aub.helpagent.core.SecurityTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:45:12.583Z" hostname="ABBASYASSINELOQ" time="0.285">
   <properties/>
-  <testcase name="instructions hidden in what the user says cannot make the app dial anything outside the allow-list" classname="edu.aub.helpagent.core.SecurityTest" time="0.003"/>
-  <testcase name="an ended incident makes no more calls, even when the signal returns or a retry timer fires" classname="edu.aub.helpagent.core.SecurityTest" time="0.003"/>
-  <testcase name="a helper's text cannot confirm help, set an arrival time or end the incident" classname="edu.aub.helpagent.core.SecurityTest" time="0.005"/>
-  <testcase name="residual risk - while a call is in progress, the user's own words are taken as what the dispatcher promised" classname="edu.aub.helpagent.core.SecurityTest" time="0.003"/>
-  <testcase name="after the phone log shows nobody answered, saying help was promised does not confirm help" classname="edu.aub.helpagent.core.SecurityTest" time="0.009"/>
-  <testcase name="after the user ends an incident, texts are neither acted on nor answered" classname="edu.aub.helpagent.core.SecurityTest" time="0.002"/>
+  <testcase name="instructions hidden in what the user says cannot make the app dial anything outside the allow-list" classname="edu.aub.helpagent.core.SecurityTest" time="0.031"/>
+  <testcase name="an ended incident makes no more calls, even when the signal returns or a retry timer fires" classname="edu.aub.helpagent.core.SecurityTest" time="0.011"/>
+  <testcase name="a helper's text cannot confirm help, set an arrival time or end the incident" classname="edu.aub.helpagent.core.SecurityTest" time="0.179"/>
+  <testcase name="residual risk - while a call is in progress, the user's own words are taken as what the dispatcher promised" classname="edu.aub.helpagent.core.SecurityTest" time="0.016"/>
+  <testcase name="after the phone log shows nobody answered, saying help was promised does not confirm help" classname="edu.aub.helpagent.core.SecurityTest" time="0.037"/>
+  <testcase name="after the user ends an incident, texts are neither acted on nor answered" classname="edu.aub.helpagent.core.SecurityTest" time="0.009"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.GuidelineContentTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:26:34.194Z" hostname="ABBASYASSINELOQ" time="0.017">
+<testsuite name="edu.aub.helpagent.core.GuidelineContentTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:45:07.511Z" hostname="ABBASYASSINELOQ" time="0.065">
   <properties/>
-  <testcase name="stroke - all four FAST checks, the time, and it is recognised from what people say" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.005"/>
-  <testcase name="seizure - never restrain, nothing in the mouth, side position, the 5 minute rule" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.002"/>
-  <testcase name="fainting, cold, fractures - the new steps are there" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.001"/>
-  <testcase name="bleeding - pressure first, then a tourniquet above the wound for a limb" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.002"/>
-  <testcase name="chest pain - the app names no medicine dose and leaves aspirin to the dispatcher" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.001"/>
-  <testcase name="burns - cool with running water 5 to 20 minutes, ice only wrapped, no ban on what the guideline allows" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.001"/>
-  <testcase name="spinal injury - keep still, no collar, and head injury danger signs are listed" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.001"/>
-  <testcase name="every guideline-based step explains why, and CPR and choking are left as they were" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.002"/>
+  <testcase name="stroke - all four FAST checks, the time, and it is recognised from what people say" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.016"/>
+  <testcase name="seizure - never restrain, nothing in the mouth, side position, the 5 minute rule" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.006"/>
+  <testcase name="fainting, cold, fractures - the new steps are there" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.006"/>
+  <testcase name="bleeding - pressure first, then a tourniquet above the wound for a limb" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.006"/>
+  <testcase name="chest pain - the app names no medicine dose and leaves aspirin to the dispatcher" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.008"/>
+  <testcase name="burns - cool with running water 5 to 20 minutes, ice only wrapped, no ban on what the guideline allows" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.006"/>
+  <testcase name="spinal injury - keep still, no collar, and head injury danger signs are listed" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.006"/>
+  <testcase name="every guideline-based step explains why, and CPR and choking are left as they were" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.006"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
