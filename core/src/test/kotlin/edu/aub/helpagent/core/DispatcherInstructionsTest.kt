@@ -99,4 +99,46 @@ class DispatcherInstructionsTest {
         assertTrue(h.speaker.spoken.any { "side" in it.lowercase() }, "vomiting steps not given: ${h.speaker.spoken.takeLast(3)}")
         assertNull(h.state.guideRequest)
     }
+
+    @Test
+    fun `after an answered call the dispatcher comes first - the app's own steps wait until there were no instructions`() = runTest {
+        val h = app(); h.start(); h.send(Event.UserSpeech("my friend collapsed"))
+        val call = h.state.activeCall!!
+        val before = h.speaker.spoken.size
+        h.send(Event.CallEnded(call.id, totalS = 26, connectedS = 10))
+        val afterCall = h.speaker.spoken.drop(before)
+        assertTrue(afterCall.none { "Tap both shoulders" in it }, "general steps read before asking about the call: $afterCall")
+        assertTrue(afterCall.last().contains("Did they confirm that help is coming?"), "$afterCall")
+
+        h.send(Event.UserSpeech("yes they're coming in 10 minutes"))
+        assertEquals(QuestionKind.DISPATCH_INSTRUCTIONS, h.state.pendingQuestion?.kind)
+        assertTrue(h.speaker.spoken.none { "Tap both shoulders" in it })
+
+        val beforeNo = h.speaker.spoken.size
+        h.send(Event.UserSpeech("no"))
+        val afterNo = h.speaker.spoken.drop(beforeNo)
+        assertTrue(afterNo.first().startsWith("Tap both shoulders"), "$afterNo")
+        assertNull(h.state.deferredSpeech)
+    }
+
+    @Test
+    fun `instructions from the call replace the app's general steps`() = runTest {
+        val h = app(); h.start(); h.send(Event.UserSpeech("my friend collapsed"))
+        h.send(Event.CallEnded(h.state.activeCall!!.id, totalS = 30, connectedS = 12))
+        h.send(Event.UserSpeech("they accepted"))
+        h.send(Event.UserSpeech("they told me to put him in the recovery position"))
+        assertTrue(h.speaker.spoken.none { "Tap both shoulders" in it }, "${h.speaker.spoken}")
+        assertNull(h.state.deferredSpeech)
+        assertEquals("unresponsive", h.state.guideRequest?.topicId)
+    }
+
+    @Test
+    fun `an unanswered call still reads the held steps first`() = runTest {
+        val h = app(); h.start(); h.send(Event.UserSpeech("my friend collapsed"))
+        val before = h.speaker.spoken.size
+        h.send(Event.CallEnded(h.state.activeCall!!.id, totalS = 25, connectedS = 0))
+        val said = h.speaker.spoken.drop(before)
+        assertTrue(said.first().startsWith("Tap both shoulders"), "$said")
+        assertTrue(said.any { it.startsWith("Nobody picked up") }, "$said")
+    }
 }

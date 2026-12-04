@@ -421,15 +421,17 @@ class IncidentCoordinator(
             AttemptResult.REACHED_NOT_CONFIRMED -> speak("Okay, they answered but didn't confirm help. " + retryMessage(s))
             AttemptResult.INITIATED -> Unit
         }
-        // No call-log result came (the user reported it): the held steps follow the result.
-        speakHeldSteps(now)
         // Somebody answered: they may have told the user what to do. Asked, so it can be repeated back clearly.
+        // Their instructions come first; the app's own held steps wait until the user says there were none.
         val answered = result == AttemptResult.ACCEPTED || result == AttemptResult.REACHED_NOT_CONFIRMED ||
             (result == AttemptResult.UNSURE && store.current.contactAttempts.firstOrNull { it.id == attemptId }?.let { (it.connectedS ?: 0) > 0 } == true)
         if (answered && store.current.pendingQuestion == null && store.current.phase == IncidentPhase.ACTIVE) {
             val ask = "Did they give you any instructions? If they did, tell me what they said."
             store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.DISPATCH_INSTRUCTIONS, ask, listOf("Yes", "No"))) }
             speak(ask)
+        } else {
+            // Nobody answered (or nobody to ask): the held steps follow the result.
+            speakHeldSteps(now)
         }
     }
 
@@ -447,6 +449,8 @@ class IncidentCoordinator(
                 pendingQuestion = null,
                 dispatcherInstructions = it.dispatcherInstructions + steps,
                 guideRequest = guide?.let { g -> edu.aub.helpagent.core.model.GuideRequest(g.id, now) } ?: it.guideRequest,
+                // Their instructions replace the app's general steps, which stay on screen as tiles.
+                deferredSpeech = null,
             ).withJournal(now, "dispatcher", "instructions: " + steps.joinToString("; ") + (guide?.let { g -> " (guide: ${g.id})" } ?: ""))
         }
         speak(list + show)
@@ -471,8 +475,9 @@ class IncidentCoordinator(
         }
         if (!attempt.isActive || store.current.phase != IncidentPhase.ACTIVE) return
         ctx.speaker.stop()
-        // Call first: the steps held back while this call was placed come before its result.
-        speakHeldSteps(now)
+        // Call first: the steps held back while this call was placed come before its result when nobody
+        // answered. After an answered call they wait: the person on the line may have said what to do.
+        if (event.connectedS == 0) speakHeldSteps(now)
         when {
             event.connectedS == 0 -> {
                 applyOutcome(event.attemptId, AttemptResult.NO_ANSWER, null, now, lead = "Nobody picked up at $name. It rang for $total. ")
@@ -628,7 +633,8 @@ class IncidentCoordinator(
             when {
                 DispatcherInstructions.isNone(w) -> {
                     store.update { it.copy(pendingQuestion = null).withJournal(now, "dispatcher", "no instructions given") }
-                    speak("Okay.")
+                    // No instructions from the call: now the app's own steps, held since the call started.
+                    if (store.current.deferredSpeech != null) speakHeldSteps(now) else speak("Okay.")
                 }
                 DispatcherInstructions.isYesOnly(w) -> {
                     val ask = "What did they tell you to do?"
@@ -639,6 +645,7 @@ class IncidentCoordinator(
                 DispatcherInstructions.looksLikeInstructions(text) -> giveInstructions(text, now)
                 else -> {
                     store.update { it.copy(pendingQuestion = null).withJournal(now, "dispatcher", "no instructions reported") }
+                    speakHeldSteps(now)
                     return interpretSpeech(said, now)
                 }
             }
