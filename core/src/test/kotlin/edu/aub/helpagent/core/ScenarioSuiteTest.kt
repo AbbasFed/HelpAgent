@@ -56,7 +56,7 @@ class ScenarioSuiteTest {
             ScenarioRunner(null, mode = ScenarioMode.GUIDED, trace = { trace += it }),
             ScenarioRunner(null, mode = ScenarioMode.RULES, trace = { trace += it }),
         )
-        assertEquals(6, scenarios.size)
+        assertEquals(12, scenarios.size)
         val results = runners.flatMap { runner -> scenarios.map { runner.run(it) } }
         for (result in results) {
             assertTrue(result.passed, "${result.controller}/${result.scenario}: ${result.failures}")
@@ -73,5 +73,41 @@ class ScenarioSuiteTest {
         assertEquals(listOf("INITIATED"), unknown.attempts)
         assertEquals("CALL_OUTCOME", unknown.pendingQuestion)
         assertEquals(null, unknown.retryDueAtMs)
+        // Review regression (docs/diagnosis-hedged-confirmation.md): a hedged reply after an answered call
+        // must leave help unconfirmed and keep a retry armed, in both controllers.
+        for (id in listOf("07_hedged_reply_didnt_say", "08_hedged_reply_hope")) {
+            val reply = trace.filter { it.scenario == id && it.event.type == "speech" }.filter { it.eventIndex == 4 }
+            assertEquals(2, reply.size, id)
+            for (t in reply) {
+                assertEquals("ATTEMPTING", t.helpAfter, "${t.controller}/$id")
+                assertEquals(listOf("UNSURE"), t.attempts, "${t.controller}/$id")
+                assertTrue(t.retryDueAtMs != null, "${t.controller}/$id: retry must stay armed")
+            }
+        }
+    }
+
+    @Test
+    fun `only the model controller turns an unmatched sentence into steps, and only after Yes`() = runBlocking {
+        // Same fixture, three controllers: the topic suggestion is the agent decision under test.
+        val scenarios = ScenarioRunner.load(File(dir, "guided")).filter { it.id.startsWith("09_") || it.id.startsWith("11_") || it.id.startsWith("12_") }
+        val trace = mutableListOf<ScenarioTrace>()
+        val results = listOf(ScenarioMode.GUIDED, ScenarioMode.GUIDED_MODEL, ScenarioMode.RULES)
+            .flatMap { mode -> scenarios.map { ScenarioRunner(null, mode = mode, trace = { trace += it }).run(it) } }
+        for (r in results) assertTrue(r.passed, "${r.controller}/${r.scenario}: ${r.failures}")
+
+        fun at(controller: String, scenario: String, index: Int) = trace.single { it.controller == controller && it.scenario.startsWith(scenario) && it.eventIndex == index }
+        // 09: the model's suggestion becomes a question, and the fixed steps follow the user's Yes.
+        assertEquals("TOPIC_CONFIRM", at("guided+model", "09_", 5).pendingQuestion)
+        assertTrue(at("guided+model", "09_", 6).spoken.any { "usually sitting up" in it })
+        for (c in listOf("guided", "rules")) {
+            assertEquals(null, at(c, "09_", 5).pendingQuestion, c)
+            assertTrue(trace.filter { it.controller == c && it.scenario.startsWith("09_") }.none { t -> t.spoken.any { "usually sitting up" in it } }, c)
+        }
+        // 11: a wrong suggestion is asked about, the user says No, and the wrong steps are never read.
+        assertTrue(at("guided+model", "11_", 5).spoken.any { "Do you need steps for burn?" in it })
+        assertTrue(trace.filter { it.scenario.startsWith("11_") }.none { t -> t.spoken.any { "Cool the burn" in it } })
+        // 12: a reply that is not a topic id is dropped: no question, nothing from it is said.
+        assertEquals(null, at("guided+model", "12_", 5).pendingQuestion)
+        assertTrue(at("guided+model", "12_", 5).spoken.none { "heart" in it })
     }
 }

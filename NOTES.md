@@ -1,5 +1,17 @@
 # NOTES – decisions made without a real phone, and known gaps
 
+> **Read first: statements below that later sessions replaced.** This is a log, so older entries are
+> kept as written. Where they disagree with the code, the code and the later entries are current:
+>
+> | Earlier statement | Current |
+> |---|---|
+> | "The outcome is always asked from the user; the app never reads the call log." | Since the second phone session, `CallWatcher` reads the call log (`READ_CALL_LOG`). A phone-verified no answer is applied directly; an answered call still needs the user's confirmation. |
+> | "No `INTERNET` permission at all." | `INTERNET` is declared so the helper page can serve requests over the local hotspot. Nothing is fetched from the internet. |
+> | Model file `gemma3-1b-it-int4.task`. | The app uses Gemma 3n E2B (`gemma-3n-E2B-it-int4.task`) for topic suggestions and photos only. Gemma 3 1B and `OnDeviceAgent` remain in code and tests but are unused. |
+> | `ConversationalAgent` writes replies (third session). | Replaced in the fourth session by `GuidedAgent`: fixed guidance only. |
+> | "Cards are placeholders ... no medical content was authored." | Step cards still carry the PLACEHOLDER marker (not read aloud). Guidance topics are fixed text based on the 2024 AHA and Red Cross First Aid Guidelines, not reviewed by a medical professional. |
+> | "Spoken outcome answers are mapped by keyword." | Still true. Since December 4, a hedge before the promise ("I hope they're coming") gives UNSURE; see `docs/diagnosis-hedged-confirmation.md`. |
+
 Things I could not verify on hardware in this session, plus the choices I made. Each item says
 what to check on a phone.
 

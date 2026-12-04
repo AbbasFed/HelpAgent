@@ -1,0 +1,22 @@
+{
+  "id": "10_model_suggestion_declined",
+  "description": "The same unmatched sentence, but the user answers No to the suggested topic. No first-aid steps are read; the user is pointed to the First aid screen.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "llmOverrides": ["clutching his chest=>chest_pain"],
+  "events": [
+    {"type": "start"},
+    {"type": "speech", "text": "my grandfather fell in the street"},
+    {"type": "call_ended", "s": 40, "connectedS": 25},
+    {"type": "speech", "text": "they said an ambulance is on its way"},
+    {"type": "speech", "text": "he is clutching his chest now"},
+    {"type": "speech", "text": "no"}
+  ],
+  "expect": {
+    "helpStatus": "CONFIRMED",
+    "dialAttempts": 1,
+    "spokenExcludes": ["usually sitting up"],
+    "byController": {
+      "guided+model": { "spokenContains": ["Do you need steps for chest pain?", "Tap First aid any time"] }
+    }
+  }
+}

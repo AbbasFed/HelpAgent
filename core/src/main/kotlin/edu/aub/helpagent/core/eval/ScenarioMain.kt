@@ -13,12 +13,17 @@ import java.io.File
  *   gradlew :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"
  *   gradlew :core:run --args="--scenarios ../scenarios --out ../eval-out --llm llama --url http://127.0.0.1:8080"
  *
- * Use --suite guided for the Android guided controller and a rules comparator on simulated ports.
+ * Use --suite guided for the Android guided controller (with no model, and with a scripted topic model)
+ * and a rules comparator on simulated ports.
  * Writes metrics.csv, results.json, events.jsonl and agent-steps.jsonl.
  */
 object ScenarioMain {
     @JvmStatic
     fun main(args: Array<String>) {
+        // Held-out sentence scoring shares the :core:run entry point: --heldout <cases.csv> --out <dir>.
+        if ("--heldout" in args) return HeldOutScorer.main(args)
+        // Operating-cost sweep on the real policy: --sweep --out <dir>.
+        if ("--sweep" in args) return CostSweep.main(args)
         val opts = args.toList().windowed(2, 2, partialWindows = true).associate { it[0] to it.getOrElse(1) { "" } }
         val suite = opts["--suite"] ?: "legacy"
         require(suite in setOf("legacy", "guided")) { "Use --suite legacy or --suite guided." }
@@ -46,6 +51,7 @@ object ScenarioMain {
             val runners = if (guided) {
                 listOf(
                     ScenarioRunner(null, stepLog, mode = ScenarioMode.GUIDED, trace = trace),
+                    ScenarioRunner(null, stepLog, mode = ScenarioMode.GUIDED_MODEL, trace = trace),
                     ScenarioRunner(null, mode = ScenarioMode.RULES, trace = trace),
                 )
             } else {
