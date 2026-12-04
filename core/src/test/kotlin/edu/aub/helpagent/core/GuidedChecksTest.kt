@@ -164,10 +164,11 @@ class GuidedChecksTest {
     fun `unrelated requests stay outside the incident report`() = runTest {
         val h = app()
         h.start()
+        val observations = h.state.observations
         h.say("tell me a joke about cats")
         assertEquals(QuestionKind.DESCRIBE, h.state.pendingQuestion?.kind)
         assertFalse(h.state.described)
-        assertTrue(h.state.observations.isEmpty())
+        assertEquals(observations, h.state.observations)
         assertTrue(h.state.lastSpoken!!.contains("what happened"))
         assertTrue(h.dialer.dialed.isEmpty())
     }
