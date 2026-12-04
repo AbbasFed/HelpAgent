@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.ScenarioSuiteTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:18:08.499Z" hostname="ABBASYASSINELOQ" time="0.854">
+<testsuite name="edu.aub.helpagent.core.ScenarioSuiteTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:26:34.708Z" hostname="ABBASYASSINELOQ" time="0.298">
   <properties/>
-  <testcase name="all scenarios pass with baseline B" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.28"/>
-  <testcase name="only the model controller turns an unmatched sentence into steps, and only after Yes" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.212"/>
+  <testcase name="all scenarios pass with baseline B" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.058"/>
+  <testcase name="only the model controller turns an unmatched sentence into steps, and only after Yes" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.06"/>
   <testcase name="scenario files load and there are at least 20" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.002"/>
-  <testcase name="metrics csv has one row per scenario and controller" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.115"/>
-  <testcase name="all scenarios pass with the agent loop" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.114"/>
-  <testcase name="guided and rules use the same cases and preserve dial counts across restart" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.131"/>
+  <testcase name="metrics csv has one row per scenario and controller" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.024"/>
+  <testcase name="all scenarios pass with the agent loop" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.068"/>
+  <testcase name="guided and rules use the same cases and preserve dial counts across restart" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.086"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

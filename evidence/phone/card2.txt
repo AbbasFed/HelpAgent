@@ -1,0 +1,38 @@
+Incident inc-a4f43b10  phase ENDED  help CONFIRMED  ETA None
+      0.0 s  [event] incident started; goal="Help me get help for this person."
+      0.0 s  [agent] call first: calling before asking what happened
+      0.0 s  [say] There's no signal right now. I'll call the moment it's back.
+      0.0 s  [ask] Tell me what happened, and I'll guide you.
+      0.1 s  [say] Tell me what happened, and I'll guide you.
+      0.2 s  [location] GPS fix ±11 m
+      4.5 s  [event] user said: "my friend fell off his bike and his arm looks broken"
+      4.5 s  [observation] what happened: my friend fell off his bike and his arm looks broken
+      4.5 s  [say] Ask them to keep as still as possible and don't move them unless they are in danger where they are. Don't put anything around their neck. Tell me at o
+      4.5 s  [guidance] head_neck,fracture
+     13.0 s  [event] GPS update (±100 m)
+     19.2 s  [event] GPS update (±9 m)
+     22.2 s  [event] GPS update (±9 m)
+     22.2 s  [location] GPS ±9 m
+     41.8 s  [event] cellular signal available again
+     41.8 s  [signal] signal back
+     41.8 s  [say] The signal is back.
+     41.8 s  [retry] trying Beirut Dispatch Center (demo) again
+     41.8 s  [call] calling Beirut Dispatch Center (demo) (<number>)
+     43.3 s  [ask] How did the call with Beirut Dispatch Center go?
+     96.7 s  [event] call att-32a2e2e0 ended after 51 s, answered, connected 15 s
+     96.7 s  [call] call to Beirut Dispatch Center ended after 51 seconds; answered, connected 15 seconds (phone log)
+     96.7 s  [ask] Beirut Dispatch Center picked up, and you were on the line for 15 seconds. Did they confirm that help is coming?
+    101.4 s  [event] user said: "yes, they are sending someone"
+    101.5 s  [outcome] Beirut Dispatch Center (demo): ACCEPTED
+    101.5 s  [say] Good, help is confirmed. They didn't give a time.
+    101.6 s  [card] showed card 'Help is on the way'
+    101.6 s  [say] Did they give you any instructions? If they did, tell me what they said.
+    106.0 s  [event] user said: "no"
+    106.0 s  [dispatcher] no instructions given
+    106.0 s  [say] Okay.
+    106.0 s  [say] Are there people near you? One of them could guide the responders in from the street. Tap "Show the code" and let them scan it; I'll text them the job
+    109.3 s  [event] user pressed END_INCIDENT
+    109.3 s  [retry] retries cancelled
+    109.3 s  [phase] incident ended by user
+
+SUMMARY {'label': 'card 2, simulated no signal, dca3e54', 's to description': 4.5, 's to first call': 41.8, 's signal back -> call': 0.0, 's to help confirmed': 101.5, 'calls': 1, 'best GPS (m)': 9, 'battery used (%)': None}

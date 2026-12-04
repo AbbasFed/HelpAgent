@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.NumberSafetyTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:18:06.495Z" hostname="ABBASYASSINELOQ" time="0.108">
+<testsuite name="edu.aub.helpagent.core.NumberSafetyTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:26:34.414Z" hostname="ABBASYASSINELOQ" time="0.012">
   <properties/>
-  <testcase name="call_demo_contact refuses to dial an emergency number placed in the directory" classname="edu.aub.helpagent.core.NumberSafetyTest" time="0.039"/>
-  <testcase name="allow-listed number passes" classname="edu.aub.helpagent.core.NumberSafetyTest" time="0.006"/>
-  <testcase name="short codes and non-allow-listed numbers are rejected" classname="edu.aub.helpagent.core.NumberSafetyTest" time="0.006"/>
-  <testcase name="contact without configured slot is not eligible and cannot be dialled" classname="edu.aub.helpagent.core.NumberSafetyTest" time="0.049"/>
-  <testcase name="emergency numbers are rejected even when allow-listed" classname="edu.aub.helpagent.core.NumberSafetyTest" time="0.007"/>
+  <testcase name="call_demo_contact refuses to dial an emergency number placed in the directory" classname="edu.aub.helpagent.core.NumberSafetyTest" time="0.005"/>
+  <testcase name="allow-listed number passes" classname="edu.aub.helpagent.core.NumberSafetyTest" time="0.001"/>
+  <testcase name="short codes and non-allow-listed numbers are rejected" classname="edu.aub.helpagent.core.NumberSafetyTest" time="0.001"/>
+  <testcase name="contact without configured slot is not eligible and cannot be dialled" classname="edu.aub.helpagent.core.NumberSafetyTest" time="0.003"/>
+  <testcase name="emergency numbers are rejected even when allow-listed" classname="edu.aub.helpagent.core.NumberSafetyTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

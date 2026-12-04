@@ -1,0 +1,44 @@
+Incident inc-a42a4595  phase ENDED  help CONFIRMED  ETA 15
+      0.1 s  [event] incident started; goal="Help me get help for this person."
+      0.1 s  [agent] call first: calling before asking what happened
+      0.1 s  [call] calling Beirut Dispatch Center (demo) (<number>)
+      0.2 s  [ask] How did the call with Beirut Dispatch Center go?
+      0.2 s  [location] GPS fix ±11 m
+     56.6 s  [event] call att-386e554e ended after 54 s, not answered
+     56.7 s  [call] call to Beirut Dispatch Center ended after 54 seconds; not answered (phone log)
+     56.7 s  [outcome] Beirut Dispatch Center (demo): NO_ANSWER
+     56.7 s  [say] Nobody picked up at Beirut Dispatch Center. It rang for 54 seconds. I'll try Beirut Dispatch Center in about 30 seconds.
+     56.7 s  [ask] Tell me what happened, and I'll guide you.
+     56.8 s  [say] Tell me what happened, and I'll guide you.
+     64.4 s  [event] user said: "my uncle says his chest hurts and he looks pale"
+     64.5 s  [observation] what happened: my uncle says his chest hurts and he looks pale
+     65.1 s  [say] Help them rest in the position that is most comfortable for them, usually sitting up, and keep them calm. Don't give medicine yourself; if they have a
+     65.2 s  [guidance] chest_pain
+     66.5 s  [event] GPS update (±100 m)
+     77.8 s  [event] GPS update (±13 m)
+     86.7 s  [event] retry due for c_dispatch_beirut
+     86.7 s  [retry] trying Beirut Dispatch Center (demo) again
+     86.7 s  [call] calling Beirut Dispatch Center (demo) (<number>)
+     86.9 s  [ask] How did the call with Beirut Dispatch Center go?
+    111.7 s  [event] call att-bd31cb5d ended after 22 s, answered, connected 13 s
+    111.7 s  [call] call to Beirut Dispatch Center ended after 22 seconds; answered, connected 13 seconds (phone log)
+    111.7 s  [ask] Beirut Dispatch Center picked up, and you were on the line for 13 seconds. Did they confirm that help is coming?
+    116.7 s  [event] user said: "they are sending an ambulance in about a quarter of an hour"
+    116.7 s  [outcome] Beirut Dispatch Center (demo): ACCEPTED, ETA 15 min
+    116.8 s  [say] Good, help is confirmed. They said about 15 minutes.
+    116.8 s  [card] showed card 'Help is on the way'
+    116.9 s  [say] Did they give you any instructions? If they did, tell me what they said.
+    121.1 s  [event] user said: "no"
+    121.2 s  [dispatcher] no instructions given
+    121.2 s  [say] Okay.
+    121.2 s  [say] Are there people near you? One of them could guide the responders in from the street. Tap "Show the code" and let them scan it; I'll text them the job
+    124.5 s  [event] user said: "is help coming?"
+    124.5 s  [say] They said about 15 minutes, and that was just now.
+    127.9 s  [event] user said: "call an ambulance"
+    127.9 s  [ask] user asked to call: call an ambulance
+    127.9 s  [say] Help is already on the way. They said about 15 minutes, and that was just now.
+    132.3 s  [event] user pressed END_INCIDENT
+    132.3 s  [retry] retries cancelled
+    132.3 s  [phase] incident ended by user
+
+SUMMARY {'label': 'card 4, dca3e54 (first call not answered by operator)', 's to description': 64.5, 's to first call': 0.1, 's signal back -> call': None, 's to help confirmed': 116.7, 'calls': 2, 'best GPS (m)': 11, 'battery used (%)': None}
