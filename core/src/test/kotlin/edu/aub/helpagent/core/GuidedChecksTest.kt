@@ -166,12 +166,14 @@ class GuidedChecksTest {
         val h = app()
         h.start()
         val observations = h.state.observations
-        h.say("tell me a joke about cats")
-        assertEquals(QuestionKind.DESCRIBE, h.state.pendingQuestion?.kind)
-        assertFalse(h.state.described)
-        assertEquals(observations, h.state.observations)
-        assertTrue(h.state.lastSpoken!!.contains("what happened"))
-        assertTrue(h.dialer.dialed.isEmpty())
+        for (request in listOf("tell me a joke about cats", "give me a pasta recipe", "could you write a short poem")) {
+            h.say(request)
+            assertEquals(QuestionKind.DESCRIBE, h.state.pendingQuestion?.kind, request)
+            assertFalse(h.state.described, request)
+            assertEquals(observations, h.state.observations, request)
+            assertTrue(h.state.lastSpoken!!.contains("what happened"), request)
+            assertTrue(h.dialer.dialed.isEmpty(), request)
+        }
     }
 
     @Test
