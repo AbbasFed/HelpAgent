@@ -1,4 +1,4 @@
-name: HelpAgent comparison APK
+name: HelpAgent call flow preview
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 6a21452c7746a8cfad9da10edc246da5ba564a9a
+          ref: e7f32c8f9ea1c52f7baf05ad76b5d02a4eb14cf2
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
@@ -34,7 +34,7 @@ jobs:
           app = Path("app")
           main = app / "src/main"
           original = "edu.aub.helpagent"
-          side_by_side = original + ".comparison"
+          side_by_side = original + ".callflow"
 
           def replace_once(path, old, new):
               text = path.read_text(encoding="utf-8")
@@ -49,7 +49,7 @@ jobs:
           replace_once(
               main / "res/values/strings.xml",
               '<string name="app_name">HelpAgent</string>',
-              '<string name="app_name">HelpAgent Comparison</string>',
+              '<string name="app_name">HelpAgent Call Flow</string>',
           )
           shortcut = main / "res/xml/shortcuts.xml"
           replace_once(
@@ -76,16 +76,122 @@ jobs:
         run: |
           bash gradlew --no-daemon :app:assembleDebug
           mkdir phone-test
-          apk=phone-test/HelpAgent-Comparison-6a21452.apk
+          apk=phone-test/HelpAgent-Call-Flow-e7f32c8.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > phone-test/apk-metadata.txt
-          grep -F "package: name='edu.aub.helpagent.comparison'" phone-test/apk-metadata.txt
-          grep -F "application-label:'HelpAgent Comparison'" phone-test/apk-metadata.txt
+          grep -F "package: name='edu.aub.helpagent.callflow'" phone-test/apk-metadata.txt
+          grep -F "application-label:'HelpAgent Call Flow'" phone-test/apk-metadata.txt
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
           sha256sum "$apk"
       - uses: actions/upload-artifact@v7
         with:
-          name: HelpAgent-Comparison-6a21452
-          path: phone-test/HelpAgent-Comparison-6a21452.apk
+          name: HelpAgent-Call-Flow-e7f32c8
+          path: phone-test/HelpAgent-Call-Flow-e7f32c8.apk
           archive: false
           if-no-files-found: error
+
+  preview:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: HelpAgent-Call-Flow-e7f32c8.apk
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prepare the call flow check
+        run: |
+          mkdir previews
+          cat > check.py <<'PY'
+          import pathlib
+          import re
+          import subprocess
+          import time
+          import xml.etree.ElementTree as ET
+
+          package = "edu.aub.helpagent.callflow"
+          activity = package + "/edu.aub.helpagent.ui.MainActivity"
+
+          def adb(*args):
+              return subprocess.check_output(["adb", *args], timeout=35)
+
+          def find(label):
+              for _ in range(6):
+                  raw = adb("exec-out", "uiautomator", "dump", "/dev/tty").decode("utf-8")
+                  if "<?xml" not in raw:
+                      time.sleep(.5)
+                      continue
+                  tree = ET.fromstring(raw[raw.index("<?xml"):raw.index("</hierarchy>") + 12])
+                  if any("permissioncontroller" in x.get("package", "") for x in tree.iter("node")):
+                      adb("shell", "input", "keyevent", "KEYCODE_BACK")
+                      continue
+                  for node in tree.iter("node"):
+                      if node.get("package") == package and label in (node.get("text"), node.get("content-desc")):
+                          return node
+                  time.sleep(.5)
+              raise AssertionError(f"Missing control: {label}")
+
+          def tap(label):
+              l, t, r, b = map(int, re.findall(r"\d+", find(label).get("bounds")))
+              adb("shell", "input", "tap", str((l+r)//2), str((t+b)//2))
+
+          def back():
+              adb("shell", "input", "keyevent", "KEYCODE_BACK")
+
+          def simulate_dialer_return():
+              adb("shell", "am", "start", "-n", activity, "--es", "button", "RED_CROSS_DIALER")
+              find("How did the call go?")
+
+          def capture(name):
+              pathlib.Path("previews", name + ".png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+          adb("shell", "wm", "size", "1080x2400")
+          adb("shell", "wm", "density", "480")
+          adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+          adb("shell", "wm", "dismiss-keyguard")
+          adb("install", "-g", "HelpAgent-Call-Flow-e7f32c8.apk")
+          adb("shell", "am", "start", "-W", "-n", activity)
+          tap("Settings")
+          find("Demo phone number")
+          capture("01-demo-number")
+          back()
+          tap("Start incident")
+          find("Call for help")
+          find("Take a photo")
+          capture("02-incident")
+          simulate_dialer_return()
+          capture("03-call-outcome")
+          tap("No answer")
+          find("Conversation")
+          capture("04-chat")
+          back()
+          simulate_dialer_return()
+          tap("Answered, but no help")
+          find("Conversation")
+          back()
+          simulate_dialer_return()
+          tap("Answered — show instructions")
+          find("Receiving instructions")
+          find("Filter by title or topic")
+          capture("05-instructions")
+          print("Camera, demo phone field, chatbot routes and instruction animations verified without placing calls.")
+          PY
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot-save -noaudio -no-boot-anim -camera-back none
+          script: python3 check.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: HelpAgent-call-flow-previews
+          path: previews/
+          if-no-files-found: warn
