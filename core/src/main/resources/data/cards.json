@@ -314,6 +314,36 @@
           "text": "Don't pull out anything stuck in the wound. Press around it instead.",
           "visual": "no_remove"
         }
+      ],
+      "weak": [
+        "wound",
+        "wounded"
+      ],
+      "unless": [
+        "infected",
+        "infection",
+        "infections",
+        "pus",
+        "swollen",
+        "swelling",
+        "old wound",
+        "old wounds",
+        "healing",
+        "heals",
+        "healed",
+        "scab",
+        "scar",
+        "itchy",
+        "itches",
+        "fever"
+      ],
+      "except": [
+        "blood sugar",
+        "blood pressure",
+        "blood test",
+        "blood tests",
+        "blood type",
+        "blood donation"
       ]
     },
     {
@@ -1023,6 +1053,55 @@
         "id": "stay_watch",
         "say": "Okay. Help them sit or lie down comfortably, stay with them, and don't give them anything to eat or drink for now. Tell me straight away if they get worse, stop responding, or anything changes."
       }
+    ]
+  },
+  "noTopic": {
+    "say": "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders.",
+    "keywords": [
+      "infection",
+      "infections",
+      "infected",
+      "fever",
+      "feverish",
+      "high temperature",
+      "temperature",
+      "rash",
+      "rashes",
+      "hives",
+      "itchy",
+      "itching",
+      "toothache",
+      "tooth ache",
+      "tooth hurts",
+      "diabetes",
+      "diabetic",
+      "blood sugar",
+      "sugar is high",
+      "sugar is low",
+      "allergy",
+      "allergies",
+      "allergic",
+      "flu",
+      "cough",
+      "coughing",
+      "sore throat",
+      "headache",
+      "migraine",
+      "stomach ache",
+      "stomachache",
+      "earache",
+      "diarrhea",
+      "diarrhoea"
+    ],
+    "mayBeUnresponsive": [
+      "drowsy",
+      "very sleepy",
+      "sleepy",
+      "confused",
+      "limp",
+      "not making sense",
+      "hard to wake",
+      "floppy"
     ]
   }
 }

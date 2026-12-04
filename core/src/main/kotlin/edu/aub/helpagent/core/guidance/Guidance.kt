@@ -21,6 +21,16 @@ data class GuideStep(
     val why: String? = null,
 )
 
+/**
+ * Conditions the app has no first-aid steps for (an infection, a fever, a rash): said honestly with [say] instead
+ * of guessing a topic or starting the checks. [mayBeUnresponsive] words ("drowsy") still start the checks.
+ */
+@Serializable
+data class NoTopic(val say: String, val keywords: List<String>, val mayBeUnresponsive: List<String> = emptyList()) {
+    fun names(text: String): Boolean = GuidanceMatcher.tokens(text).let { w -> keywords.any { GuidanceMatcher.states(w, it) } }
+    fun mayMeanUnresponsive(text: String): Boolean = GuidanceMatcher.tokens(text).let { w -> mayBeUnresponsive.any { GuidanceMatcher.states(w, it) } }
+}
+
 /** Every illustration the app can draw. A step naming anything else fails the data test. */
 object GuideVisuals {
     val KNOWN = setOf(
@@ -50,8 +60,15 @@ data class GuidanceTopic(
     /** Whole words or phrases that mean this topic. */
     val keywords: List<String>,
     val say: String,
-    /** Words that contradict the topic when present, e.g. "awake" for "not responding". */
+    /**
+     * Words that contradict the topic when present, e.g. "awake" for "not responding". With [weak] set, they cancel
+     * only the weak keywords: "infected" stops "wound" from meaning bleeding, but "infected and bleeding" still matches.
+     */
     val unless: List<String> = emptyList(),
+    /** Keywords that only hint at the topic ("wound"): they count only when no [unless] word is present. */
+    val weak: List<String> = emptyList(),
+    /** Longer phrases a keyword can be part of without meaning the topic: "blood sugar" is not "blood". */
+    val except: List<String> = emptyList(),
     /** The same guidance one action at a time, for the illustrated step-by-step screen. */
     val steps: List<GuideStep> = emptyList(),
     /**
@@ -83,12 +100,21 @@ object GuidanceMatcher {
         return -1
     }
 
-    /** True when [keyword] is stated, not denied, somewhere in [words]. */
-    fun states(words: List<String>, keyword: String): Boolean {
+    /**
+     * True when [keyword] is stated, not denied, somewhere in [words]. An occurrence that is part of one of the
+     * [except] phrases ("blood" in "blood sugar") does not count.
+     */
+    fun states(words: List<String>, keyword: String, except: List<String> = emptyList()): Boolean {
         val phrase = tokens(keyword)
         val selfNegated = phrase.any { it in NEGATORS || it.startsWith("can't") || it == "cant" || it == "cannot" || it == "won't" || it == "wont" }
+        val covered = except.flatMap { e ->
+            val ep = tokens(e)
+            generateSequence(indexOfPhrase(words, ep).takeIf { it >= 0 }) { i -> indexOfPhrase(words, ep, i + 1).takeIf { it >= 0 } }
+                .map { i -> i until i + ep.size }.toList()
+        }
         var at = indexOfPhrase(words, phrase)
         while (at >= 0) {
+            if (covered.any { r -> at in r && at + phrase.size - 1 in r }) { at = indexOfPhrase(words, phrase, at + 1); continue }
             val before = words.subList((at - 3).coerceAtLeast(0), at)
             val after = words.subList(at + phrase.size, (at + phrase.size + 2).coerceAtMost(words.size))
             val denied = !selfNegated && (before.any { it in NEGATORS } || after.any { it in ENDED })
@@ -102,9 +128,19 @@ object GuidanceMatcher {
     fun match(text: String, topics: List<GuidanceTopic>, max: Int = 2): List<GuidanceTopic> {
         val words = tokens(text)
         if (words.isEmpty()) return emptyList()
-        return topics.filter { t -> t.keywords.any { states(words, it) } && t.unless.none { states(words, it) } }
+        return topics.filter { t -> matches(words, t) }
             .sortedByDescending { it.urgent } // stable: keeps the file's priority order within each group
             .take(max)
+    }
+
+    /**
+     * Without weak keywords an [GuidanceTopic.unless] word cancels the topic (as before). With them, it cancels only
+     * the weak ones, so a clear word ("bleeding", "blood", "stabbed") still matches.
+     */
+    private fun matches(words: List<String>, t: GuidanceTopic): Boolean {
+        val contradicted = t.unless.any { states(words, it) }
+        if (t.weak.isEmpty()) return !contradicted && t.keywords.any { states(words, it, t.except) }
+        return t.keywords.any { k -> states(words, k, t.except) && (k !in t.weak || !contradicted) }
     }
 
     /** One spoken answer for the matched topics. */

@@ -87,6 +87,20 @@ object CheckEngine {
         }
     }
 
+    /**
+     * Reads the first question's answer from a report that was not a reply to it ("my brother is unconscious"):
+     * only this question's own yes/no words count. Hedges ("I think", "maybe") and a bare yes or no answer
+     * nothing here, because the question was never asked.
+     */
+    fun answerFromReport(node: CheckNode, text: String): CheckAnswer? {
+        val words = GuidanceMatcher.tokens(text)
+        return when {
+            node.noWords.any { GuidanceMatcher.states(words, it) } -> CheckAnswer.NO
+            node.yesWords.any { GuidanceMatcher.states(words, it) } -> CheckAnswer.YES
+            else -> null
+        }
+    }
+
     /** Where a branch leads. Unknown targets end the checks with nothing, which a data test forbids. */
     fun go(flow: CheckFlow, target: String?, topics: List<GuidanceTopic>): CheckStep? {
         if (target == null) return null

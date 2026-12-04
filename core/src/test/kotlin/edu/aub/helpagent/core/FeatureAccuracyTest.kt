@@ -77,6 +77,12 @@ class FeatureAccuracyTest {
             "he is bleeding from his arm" to setOf("heavy_bleeding"), "there is a lot of blood" to setOf("heavy_bleeding"), "she has a deep cut on her leg" to setOf("heavy_bleeding"),
             "he was stabbed" to setOf("heavy_bleeding"), "the wound is open" to setOf("heavy_bleeding"),
             "he is not bleeding" to setOf(), "there is no blood" to setOf(), "the bleeding stopped" to setOf(), "she isn't bleeding anymore" to setOf(),
+            // a wound that is not bleeding is not the bleeding topic; bleeding still wins when it is said
+            "his wound looks infected and he has a fever" to setOf(), "I think he has an infection" to setOf(),
+            "old wound" to setOf(), "the wound is healing" to setOf(), "cut is red and swollen" to setOf(),
+            "his wound is bleeding" to setOf("heavy_bleeding"), "infected wound and it's bleeding again" to setOf("heavy_bleeding"),
+            "blood everywhere" to setOf("heavy_bleeding"), "his blood sugar is low" to setOf(),
+            "infected and now he's not breathing" to setOf("not_breathing"),
             // choking
             "he is choking on food" to setOf("choking"), "something is stuck in her throat" to setOf("choking"), "she choked on a grape" to setOf("choking"),
             // seizure
