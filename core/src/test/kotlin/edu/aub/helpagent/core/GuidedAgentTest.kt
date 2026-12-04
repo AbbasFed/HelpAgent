@@ -62,7 +62,7 @@ class GuidedAgentTest {
         val h = app(); h.start()
         h.send(Event.Button(ButtonKind.CALL_HELP))
         assertEquals(1, h.dialer.dialed.size)
-        assertTrue(h.state.described)
+        assertFalse(h.state.described, "placing a call does not supply an incident description")
         assertTrue(h.state.pendingQuestion?.kind != QuestionKind.DESCRIBE)
     }
 

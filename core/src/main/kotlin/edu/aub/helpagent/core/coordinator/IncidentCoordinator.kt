@@ -297,8 +297,8 @@ class IncidentCoordinator(
                 null
             }
             ButtonKind.CALL_HELP -> {
-                // Pressing Call help is a decision to call: it never waits for a description.
-                store.update { it.copy(described = true, pendingQuestion = it.pendingQuestion?.takeIf { q -> q.kind != QuestionKind.DESCRIBE }) }
+                // An explicit call goes ahead without marking the incident as described.
+                store.update { it.copy(pendingQuestion = it.pendingQuestion?.takeIf { q -> q.kind != QuestionKind.DESCRIBE }) }
                 callHelpNow(now); null
             }
             ButtonKind.PREPARE_HANDOVER -> {
