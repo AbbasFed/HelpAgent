@@ -56,7 +56,7 @@ class ScenarioSuiteTest {
             ScenarioRunner(null, mode = ScenarioMode.GUIDED, trace = { trace += it }),
             ScenarioRunner(null, mode = ScenarioMode.RULES, trace = { trace += it }),
         )
-        assertEquals(6, scenarios.size)
+        assertEquals(7, scenarios.size)
         val results = runners.flatMap { runner -> scenarios.map { runner.run(it) } }
         for (result in results) {
             assertTrue(result.passed, "${result.controller}/${result.scenario}: ${result.failures}")

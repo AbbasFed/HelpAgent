@@ -123,6 +123,18 @@ class CallNumbersTest {
     }
 
     @Test
+    fun `the app as shipped holds no phone number and a fresh install cannot call anyone`() = runTest {
+        val shipped = ConfigLoader.fromResources()
+        assertTrue(shipped.settings.allowedNumbers.isEmpty(), "the shipped settings must not contain any number: ${shipped.settings.testNumbers}")
+        val h = Harness(config = shipped, llm = null, controllerFactory = { hh -> GuidedAgent(null, hh.executor, hh.ctx) })
+        h.location.fix = LocationFix(33.8995, 35.4810, 8.0, 2)
+        h.start(); h.send(Event.UserSpeech("my friend collapsed"))
+        h.send(Event.Button(ButtonKind.CALL_HELP))
+        assertEquals(0, h.dialer.dialed.size, "a fresh install dialled ${h.dialer.dialed}")
+        assertTrue(h.speaker.spoken.any { "No phone numbers are set" in it }, "${h.speaker.spoken}")
+    }
+
+    @Test
     fun `once the phone can dial again, Call help works`() = runTest {
         val h = app()
         h.dialer.fail = "no permission"

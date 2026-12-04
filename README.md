@@ -9,10 +9,64 @@ internet.
 > real emergency services. The first-aid steps are standard basic guidance written by the
 > developers and have **not** been reviewed by a medical professional.
 
+**What it is, and what it is not.** HelpAgent is an *emergency-coordination* agent: it decides when
+to call, whom, and when to retry; it waits for signal and keeps the incident record across restarts;
+it hands bystanders jobs by text message; and it briefs the responders. It does not diagnose and no
+model writes medical advice: the first-aid steps it reads are fixed text taken from the public
+2024 AHA/Red Cross First Aid Guidelines.
+
+### Where to start
+
+| You want | Read |
+|---|---|
+| The project in 10 minutes | [docs/REPORT.md](docs/REPORT.md): problem, design, results, failures, limits |
+| To run it on a phone | [Run it (for the grader)](#run-it-for-the-grader) below |
+| To reproduce the results on a computer | [docs/agentic-review.md](docs/agentic-review.md) (commands, failure matrix, traces) |
+| Architecture and who decides what | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Tool contracts, ports, protocols, file formats | [docs/API.md](docs/API.md) |
+| Cost, latency and residual risk | [docs/agentops-and-risk.md](docs/agentops-and-risk.md) |
+| App versus phoning directly | [docs/baseline-comparison.md](docs/baseline-comparison.md) |
+| Saved traces | [eval-out/](eval-out/): `guided/events.jsonl` (per-event trace), `agent-steps.jsonl` (model steps) |
+
 `NOTES.md` is the engineering log: every decision, measurement and bug found on a real phone.
 `PLAN.md` is the original plan.
 
-For a review of the current Android controller, start with the [guided evaluation](docs/agentic-review.md).
+## Run it (for the grader)
+
+**You need:** an Android phone with Android 10 or newer and about 200 MB free. A **second phone**
+you can answer (yours or a friend's) lets you see the calling and helper features; everything else
+works with one phone.
+
+1. **Install:** copy `HelpAgent-1.0.apk` (from the submission or the GitHub release) to the phone and
+   open it. Android asks to allow installing from this source once: allow it, then tap **Install**.
+2. **First start:** allow the permissions it asks for (calls, location, microphone, text messages,
+   notifications). Each one is explained in the app; nothing is sent to the internet.
+3. **Set who it may call:** ⚙ **Settings → Phones this app may call → Test phone 1**: enter the
+   **second phone's** number with country code (e.g. +961 70 123 456). The app ships with **no**
+   number, so until you do this it cannot call anyone. It never dials emergency numbers (112, 140,
+   911…); they are refused even if typed in.
+4. **Switch on airplane mode** (Wi‑Fi off too) to see it work with no network at all.
+
+**A five-minute walkthrough**
+
+| Do this | You should see / hear |
+|---|---|
+| Tap **Start incident** | "Tell me what happened." Nobody is called yet. |
+| Type or say "my friend fell and is bleeding from his arm" | The bleeding steps are spoken; tap **First aid** for the animated step-by-step guide. |
+| (Airplane mode) | "No phone signal": it will call the moment signal returns. Turn airplane mode off: it calls the second phone. |
+| Don't answer the second phone | "Nobody picked up", and it tries again in 30 seconds. |
+| Answer, then say "they accepted, 8 minutes" (or pick *They accepted* and enter 8) | "Help is confirmed", with the arrival time. The main button becomes **Responders are here**. |
+| Tap **Call help now** again, or ask "is help coming?" | It does not call twice: "Help is already on the way", with the time. |
+| **More → Open location map** | An offline street map with your position and nearby help points. |
+| Say or type "the ambulance is here", then "yes" | It reads the responders a timed summary of everything. |
+| Tap **Finish handover** (or **End incident** at the top, if nobody came) | The incident closes; no more calls or texts. |
+
+Optional: **More → Get someone nearby to help** (a second phone texts JOIN and receives a job), **Settings → Start
+by voice** ("Help me, agent" with the app closed), and the AI model below, which is not in the APK:
+without it the app runs its rule-based mode, which has the same calls, safety rules and guidance.
+
+**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 183 unit tests and both
+scenario suites (20 + 7) on any computer with JDK 17 (see Build below).
 
 ## What it does
 
@@ -66,7 +120,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools 36). The Gradle wrap
 ```powershell
 $env:JAVA_HOME = "C:\Users\<you>\.jdks\jdk-17.0.21+9"     # or any JDK 17
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat :core:test            # 91 JVM tests
+.\gradlew.bat :core:test            # 183 JVM tests
 .\gradlew.bat :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -119,20 +173,16 @@ are acted on.
 
 ## Tests and measured accuracy
 
-`.\gradlew.bat :core:test` runs 91 tests in 14 classes:
+`.\gradlew.bat :core:test` runs 183 tests in 27 classes (about 2 minutes). The main groups:
 
-| Class | Tests | Covers |
+| Group | Classes (tests) | Covers |
 |---|---|---|
-| `GuidedAgentTest` | 19 | explain-first flow, fixed guidance, model suggestions needing confirmation, photos, step data |
-| `EdgeCaseTest` | 14 | blank and oversized input, repeated taps, late and duplicate events, closed incidents, missing or dangerous numbers |
-| `PolicyTest` | 9 | retry timing and limits, contact ranking, no-signal handling |
-| `InvariantsTest` | 7 | only the user completes a task; a call returns "initiated" only; unknown stays unknown |
-| `ValidatorAndParserTest` | 7 | tool-call validation and model output parsing |
-| `OnDeviceAgentTest` | 6 | the earlier small-model agent |
-| `NumberSafetyTest`, `SmsHelperProtocolTest` | 5 + 5 | numbers that may be dialled or texted; helper text protocol |
-| `AgentFlowTest`, `CallTrackingTest`, `PlaceAndHandoverTest`, `ScenarioSuiteTest` | 4 each | ReAct loop, call log handling, landmarks and handover, the 20 scenarios |
-| `RestoreTest` | 2 | restart mid-incident |
-| `FeatureAccuracyTest` | 1 | measures the features below and writes `eval-out/feature-accuracy.md` |
+| Agent behaviour | `GuidedAgentTest` (20), `RealUserCasesTest` (13), `AgentFlowTest` (4), `OnDeviceAgentTest` (6) | explain-first flow, fixed guidance, model suggestions needing a yes, cases found by testing as a real user, the ReAct loop |
+| Calls and recovery | `PolicyTest` (9), `CallTrackingTest` (8), `CallNumbersTest` (5), `RecoveryAfterSuccessTest` (1), `EdgeCaseTest` (14) | retry timing and limits, call-log matching, refused dials, late and repeated events after success, blank and duplicate input |
+| Safety and security | `InvariantsTest` (7), `NumberSafetyTest` (5), `SecurityTest` (6), `ValidatorAndParserTest` (7) | only a person completes a task or confirms help; emergency numbers refused; injection-style input; texts after an incident ends |
+| Helpers | `SmsHelperRouterTest` (11), `HelperWorkflowTest` (9), `HelperAdviceTest` (6), `SmsHelperProtocolTest` (5) | who may text, task ownership, reassignment, nothing after close |
+| Record and handover | `PersistenceRestoreTest` (9), `RestoreTest` (2), `HandoverAccuracyTest` (8), `PlaceAndHandoverTest` (4), `LocationDetailTest` (6), `FullIncidentTest` (2) | restart mid-incident, summary wording, landmarks and GPS accuracy |
+| Content and evaluation | `GuidelineContentTest` (8), `WakePhraseTest` (2), `ScenarioSuiteTest` (5), `FeatureAccuracyTest` (1) | guideline text, wake phrase, both scenario suites, the accuracy table below |
 
 Accuracy on 240 labelled sentences. *Wrong* means the app would say or do something that does
 not fit; *missed* means it did not recognise the sentence and stays quiet or asks.
@@ -161,20 +211,22 @@ sentence; Gemma 3 1B was right 11 times, which is why only Gemma 3n is used.
 ```
 
 Runs the 20 scenarios with the ReAct agent (a scripted stand-in model) and with the rule-based
-baseline, and writes `eval-out/metrics.csv`. `--llm llama --url http://127.0.0.1:8080` uses a
+baseline, and writes `eval-out/metrics.csv`. `--suite guided` runs the 7 scenarios in
+`scenarios/guided` with the controller the app uses and writes `eval-out/guided/` (see
+[docs/agentic-review.md](docs/agentic-review.md)). `--llm llama --url http://127.0.0.1:8080` uses a
 local llama.cpp server instead.
 
 ## Trying it on a phone
 
 1. Put the phone in airplane mode with the SIM still active, to confirm nothing needs internet.
-2. Press **START**. Nothing is dialled. Say or tap what happened.
+2. Press **Start incident**. Nothing is dialled. Say or tap what happened.
 3. The app asks where you are if there is no GPS fix, then calls your first test phone.
 4. Do not answer: it reports "nobody answered" with the ring time and calls again after 30 s.
-5. Answer the next call for a few seconds: it asks whether help was confirmed. Tap **Yes, help is
-   coming** with the minutes they gave.
+5. Answer the next call for a few seconds: it asks whether help was confirmed. Say "they accepted"
+   with the minutes they gave.
 6. Open a first-aid tile and step through it. **Not breathing**, step 4, starts the beat.
-7. Tap **Responders are here** to hear the handover, then **Handed over, finish**.
-8. Optional: **Get people to help**, scan the code with another phone, reply `1` then `2`.
+7. Tap **Responders are here** to hear the handover, then **Finish handover**.
+8. Optional: **More → Get someone nearby to help**, scan the code with another phone, reply `1` then `2`.
 
 ## Known limits
 

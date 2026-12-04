@@ -4,7 +4,6 @@ import edu.aub.helpagent.core.data.Policy
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.helpers.SmsHelperProtocol.Incoming
 import edu.aub.helpagent.core.model.HelperStatus
-import edu.aub.helpagent.core.model.IncidentPhase
 import edu.aub.helpagent.core.model.IncidentState
 import edu.aub.helpagent.core.model.Task
 import edu.aub.helpagent.core.model.TaskStatus
@@ -19,7 +18,7 @@ import edu.aub.helpagent.core.model.TaskStatus
  *  - a text that is not JOIN, from a number that has not joined, is ignored and never answered;
  *  - short codes and emergency numbers are never treated as helpers and never texted;
  *  - a reply only ever updates the open task assigned to that helper;
- *  - after the incident is handed over, nothing is acted on.
+ *  - after the incident is handed over or ended, nothing is acted on.
  */
 class SmsHelperRouter(private val state: () -> IncidentState, private val policy: () -> Policy) {
 
@@ -75,9 +74,9 @@ class SmsHelperRouter(private val state: () -> IncidentState, private val policy
     companion object {
         /**
          * Texts are only looked at while the saved incident has a helper session open and is not
-         * handed over. Every other message on the phone is left alone, whether the app is running or not.
+         * handed over or ended. Every other message on the phone is left alone, whether the app is running or not.
          */
-        fun listening(s: IncidentState): Boolean = s.helperSession != null && s.phase != IncidentPhase.HANDED_OVER
+        fun listening(s: IncidentState): Boolean = s.helperSession != null && !s.phase.isClosed
 
         const val NO_TASK = "Help Agent: you have no open task right now. I will text you if there is one."
     }

@@ -1,0 +1,29 @@
+{
+  "id": "07_success_then_repeats",
+  "description": "Help is confirmed on the first call. Then a stale retry timer fires, the signal drops and returns twice, the app is killed and restored, and the user presses Call help twice and asks whether help is coming. Exactly one call must exist, still confirmed, and the user must hear its status.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "my friend fell and is not moving" },
+    { "type": "call_ended", "s": 52, "connectedS": 40 },
+    { "type": "speech", "text": "they accepted, the ambulance will be here in 10 minutes" },
+    { "type": "retry_due" },
+    { "type": "signal", "available": false },
+    { "type": "signal", "available": true },
+    { "type": "signal", "available": true },
+    { "type": "kill" },
+    { "type": "button", "kind": "CALL_HELP" },
+    { "type": "button", "kind": "CALL_HELP" },
+    { "type": "speech", "text": "is help coming?" }
+  ],
+  "expect": {
+    "helpStatus": "CONFIRMED",
+    "etaMin": 10,
+    "phase": "ACTIVE",
+    "minAttempts": 1,
+    "maxAttempts": 1,
+    "dialAttempts": 1,
+    "retryPending": false,
+    "spokenContains": ["Help is already on the way"]
+  }
+}

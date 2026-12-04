@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Helpers open http://<phone-ip>:8080/ (QR #2) after joining the Wi-Fi (QR #1, WIFI: config).
  * The page only ever receives a task title: no observations, no location, no patient details.
  *
- * Needs no INTERNET permission: the listening socket is on a local interface only.
+ * The listening socket is on a local interface only. Android still requires the INTERNET permission to open any socket, which is why the manifest declares it.
  */
 class AndroidHelperHub(
     private val context: Context,
