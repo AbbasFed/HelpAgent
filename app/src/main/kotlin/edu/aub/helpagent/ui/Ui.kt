@@ -181,10 +181,17 @@ fun helpStatusView(s: IncidentState, now: Long, config: AppConfig): StatusView =
     )
     HelpStatus.CONFIRMED -> StatusView(
         "Help is on the way",
-        s.etaMin?.let { "They said about $it minutes. Keep the person as they are and keep the way clear." }
-            ?: "Arrival time unknown. Keep the person as they are and keep the way clear.",
+        arrivalEstimate(s, now) + " Keep the person as they are and keep the way clear.",
         Palette.Green, Palette.GreenBg, Icons.Default.CheckCircle,
     )
+}
+
+private fun arrivalEstimate(state: IncidentState, now: Long): String {
+    val eta = state.etaMin ?: return "Arrival time unknown."
+    val reportedAt = state.contactAttempts.lastOrNull { it.result == edu.aub.helpagent.core.model.AttemptResult.ACCEPTED }?.endedAt
+        ?: return "They said about $eta minutes."
+    val remaining = secondsLeft(reportedAt + eta * 60_000L, now)
+    return if (remaining > 0) "Estimated arrival in ${fmtCountdown(remaining)}." else "Estimated arrival time reached."
 }
 
 fun locationText(s: IncidentState): String = when (s.location.status) {
