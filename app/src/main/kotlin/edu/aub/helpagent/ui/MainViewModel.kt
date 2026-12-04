@@ -74,11 +74,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun userSaid(text: String) { stopTalking(); submit(Event.UserSpeech(text)) }
     fun startListening() { stopTalking(); speech.start() }
 
-    fun startIncident() {
+    fun startIncident(findLocation: Boolean = false) {
         IncidentService.ensureRunning(getApplication())
         _restoredNotice.value = false
-        // Started on purpose: call for help first, ask what happened after.
-        graph.coordinator.startIncident(callNow = true)
+        // Started on purpose: call for help first, ask what happened after. Finding the place first calls nobody yet.
+        graph.coordinator.startIncident(callNow = !findLocation, findLocation = findLocation)
     }
 
     /** Opening the illustrated steps is recorded for the handover; the step screen does the talking. */

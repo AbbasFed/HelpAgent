@@ -57,7 +57,13 @@ class ToolContext(
     val signal: SignalMonitor,
     val scheduler: Scheduler,
     val helperHub: HelperHub,
-)
+    /** Offline map, for street / area / landmark names around a GPS fix. Null: Plus Code and accuracy only. */
+    val places: edu.aub.helpagent.core.location.PlaceLookup? = null,
+) {
+    /** The location card for a fix: map names when the offline map can be read, always the Plus Code. */
+    fun locationCard(lat: Double, lng: Double, accuracyM: Double): edu.aub.helpagent.core.location.LocationCard =
+        edu.aub.helpagent.core.location.LocationCards.make(places, lat, lng, accuracyM)
+}
 
 interface Tool {
     val name: String

@@ -79,6 +79,8 @@ class AndroidLocationProvider(private val context: Context) : LocationProvider {
 class GpsWatcher(
     private val context: Context,
     private val incidentId: () -> String,
+    /** Every position, incident or not: keeps the "where am I" card ready before anyone presses start. */
+    private val onFix: (lat: Double, lng: Double, accuracyM: Double) -> Unit = { _, _, _ -> },
     private val submit: (edu.aub.helpagent.core.events.Event) -> Unit,
 ) {
     private var listener: android.location.LocationListener? = null
@@ -90,13 +92,20 @@ class GpsWatcher(
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val l = android.location.LocationListener { loc ->
+            onFix(loc.latitude, loc.longitude, loc.accuracy.toDouble())
             if (sentFor != incidentId()) { sent = null; sentFor = incidentId() } // a new incident starts from scratch
             val prev = sent
             val better = prev == null || loc.accuracy < prev.accuracy * 0.8f - 2f || loc.distanceTo(prev) > maxOf(30f, loc.accuracy)
             if (better) { sent = loc; submit(edu.aub.helpagent.core.events.Event.GpsUpdate(loc.latitude, loc.longitude, loc.accuracy.toDouble())) }
         }
+        // Show the last known position at once while a fresh fix warms up.
+        AndroidLocationProvider.providers(lm).mapNotNull { p -> runCatching { @Suppress("MissingPermission") lm.getLastKnownLocation(p) }.getOrNull() }
+            .filter { android.os.SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < 10 * 60 * 1_000_000_000L }
+            .minByOrNull { it.accuracy }?.let { onFix(it.latitude, it.longitude, it.accuracy.toDouble()) }
         // GPS outdoors; the fused position indoors. The watcher keeps whichever is better.
-        for (p in AndroidLocationProvider.providers(lm).filter { it != LocationManager.PASSIVE_PROVIDER && it != LocationManager.NETWORK_PROVIDER }) runCatching {
+        // Registered even while Location is switched off: positions start arriving as soon as it is turned on.
+        val wanted = listOfNotNull(LocationManager.GPS_PROVIDER, if (android.os.Build.VERSION.SDK_INT >= 31) LocationManager.FUSED_PROVIDER else null)
+        for (p in wanted.filter { p -> runCatching { lm.allProviders.contains(p) }.getOrDefault(false) }) runCatching {
             @Suppress("MissingPermission")
             lm.requestLocationUpdates(p, 3_000L, 5f, l, android.os.Looper.getMainLooper())
             listener = l

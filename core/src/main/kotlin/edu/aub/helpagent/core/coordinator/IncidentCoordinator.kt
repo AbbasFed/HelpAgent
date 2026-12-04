@@ -90,10 +90,10 @@ class IncidentCoordinator(
         }
     }
 
-    fun startIncident(goal: String? = null, callNow: Boolean = false) {
+    fun startIncident(goal: String? = null, callNow: Boolean = false, findLocation: Boolean = false) {
         store.reset(goal)
         ctx.scheduler.cancelAll()
-        submit(Event.Start(goal ?: store.current.goal, callNow))
+        submit(Event.Start(goal ?: store.current.goal, callNow, findLocation))
     }
 
     /** Called once on app start when a persisted incident exists: re-arms timers/retries and tells the controller. */
@@ -125,6 +125,7 @@ class IncidentCoordinator(
             outcome = controllerProvider().handle(forController)
         }
         val current = store.current
+        val spokenByController = current.lastSpoken
         if (event is Event.UserSpeech && !initial.described && current.described && policy.automaticCalls &&
             current.phase == IncidentPhase.ACTIVE && !current.signalAvailable && current.helpStatus == HelpStatus.NOT_STARTED
         ) {
@@ -132,6 +133,14 @@ class IncidentCoordinator(
         }
         matchHelpers()
         askPlaceDetail()
+        // A guided-check or topic question ("Do they respond?") must be the last thing heard, not buried under notices said after it.
+        store.current.let { after ->
+            val q = after.pendingQuestion
+            if ((q?.kind == QuestionKind.CHECK || q?.kind == QuestionKind.TOPIC_CONFIRM) && after.lastSpoken != spokenByController) {
+                ctx.speaker.speak(q.text)
+                store.update { it.copy(lastSpoken = q.text) }
+            }
+        }
         interactions += countInteractions(outcome)
         listeners.forEach { it(event, outcome) }
         return outcome
@@ -149,6 +158,11 @@ class IncidentCoordinator(
         return when (event) {
             is Event.Start -> {
                 store.update { it.copy(goal = event.goal) }
+                if (event.findLocation) {
+                    // Handled completely here: the controller's own start sequence would ask or call.
+                    startFindingLocation(now)
+                    return null
+                }
                 if (event.callNow && policy.automaticCalls) {
                     // Call first: help is called before anything is asked. What happened is asked once there is
                     // no signal, nobody to call, or the call has ended (IncidentCoordinator.askWhatHappened).
@@ -314,6 +328,26 @@ class IncidentCoordinator(
     }
 
     /** The Call-help button never depends on the LLM or on location. */
+    /**
+     * Call-first start. CALL_NOW dials before anything is asked: the dispatcher is the expert, and the
+     * location card is read from GPS that was already warming up. FIND_LOCATION tells the user where
+     * the phone is first; nobody is called until they press Call help or say what happened.
+     */
+    /** "Help me find where I am": read the location card (or ask what they can see); nobody is called until asked. */
+    private suspend fun startFindingLocation(now: Long) {
+        runTool(ToolNames.GET_LOCATION)
+        handleSignal(ctx.signal.cellularAvailable(), now)
+        store.journal("start", "find location first")
+        val card = store.current.location.card
+        val q = if (card != null) {
+            "Here's where you are. ${card.text()} Check it against what you see. Tap Call help when you're ready, or tell me what happened."
+        } else {
+            "I'm still finding your position. Tell me anything you can see, like a shop, a mosque or a street sign. Tap Call help whenever you're ready."
+        }
+        store.update { it.copy(pendingQuestion = PendingQuestion(if (card != null) QuestionKind.DESCRIBE else QuestionKind.LOCATION, q)).withJournal(now, "ask", q) }
+        ctx.speaker.speak(q); interactions++
+    }
+
     suspend fun callHelpNow(now: Long) {
         val s = store.current
         if (s.activeCall != null) { runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to s.activeCall!!.id); return }
@@ -375,7 +409,8 @@ class IncidentCoordinator(
         if (!better) return null
         val wasUnknown = loc.status == LocationStatus.UNKNOWN
         store.update {
-            it.copy(location = it.location.copy(status = LocationStatus.GPS_FIX, lat = e.lat, lng = e.lng, accuracyM = e.accuracyM, fixAgeS = 0, candidates = emptyList()))
+            it.copy(location = it.location.copy(status = LocationStatus.GPS_FIX, lat = e.lat, lng = e.lng, accuracyM = e.accuracyM, fixAgeS = 0, candidates = emptyList(),
+                card = ctx.locationCard(e.lat, e.lng, e.accuracyM)))
                 .withJournal(now, "location", "GPS ±${e.accuracyM.toInt()} m")
         }
         // The user was being asked where they are because there was no GPS at all: GPS has answered.

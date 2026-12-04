@@ -55,6 +55,9 @@ fun Dashboard(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         NowCard(vm, state, now)
+        val here by vm.graph.here.collectAsState()
+        // The incident's own card once GPS is recorded; until then, the live one kept since the app opened.
+        LocationCardView(state.location.card ?: here)
         if (lastMessage != null) {
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenChat),
@@ -119,6 +122,7 @@ private fun NowCard(vm: MainViewModel, state: IncidentState, now: Long) {
         question?.kind == QuestionKind.PLACE_CLARIFY -> prompt(question.text)
         question?.kind == QuestionKind.FREE_TEXT -> prompt("What changed?")
         question?.kind == QuestionKind.TOPIC_CONFIRM -> prompt(question.text)
+        question?.kind == QuestionKind.CHECK -> prompt(question.text, if (question.options.isEmpty()) "Say or type what you see." else "Tap an answer, or just say it.")
         question?.kind == QuestionKind.RESPONDER_CONFIRM -> prompt(question.text)
         question?.kind == QuestionKind.DISPATCH_INSTRUCTIONS -> prompt(question.text, "Say or type what they told you to do. I'll repeat it as steps.")
         question?.kind == QuestionKind.HANDOVER_CORRECTION -> prompt(question.text)

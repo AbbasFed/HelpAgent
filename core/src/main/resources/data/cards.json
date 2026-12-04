@@ -1,5 +1,5 @@
 {
-  "notice": "The step-by-step guides follow the 2024 American Heart Association and American Red Cross Guidelines for First Aid (Circulation 2024;150(24), doi:10.1161/CIR.0000000000001281), paraphrased for lay rescuers. CPR and choking follow AHA basic life support and are not covered by that document. The cards are demo content. None of it has been reviewed by a medical professional. Have it reviewed before any real use.",
+  "notice": "The step-by-step guides follow the 2024 American Heart Association and American Red Cross Guidelines for First Aid (Circulation 2024;150(24), doi:10.1161/CIR.0000000000001281), paraphrased for lay rescuers. CPR and choking follow AHA basic life support and are not covered by that document. The cards are demo content. None of it has been reviewed by a medical professional. Have it reviewed before any real use. The guided checks (responding, breathing, stroke and chest-pain questions) follow the same sources: check responsiveness and normal breathing first, and when unsure whether someone breathes normally, start compressions.",
   "cards": [
     {
       "id": "scene_safety",
@@ -261,7 +261,8 @@
           "text": "Tilt the head back a little. Stay with them and keep watching their breathing.",
           "visual": "recovery_final"
         }
-      ]
+      ],
+      "check": "responding"
     },
     {
       "id": "heavy_bleeding",
@@ -861,5 +862,167 @@
         "unable to move"
       ]
     }
-  ]
+  ],
+  "checks": {
+    "start": "responding",
+    "maxReasks": 1,
+    "nodes": [
+      {
+        "id": "responding",
+        "lead": "Kneel next to them, tap both shoulders and shout their name.",
+        "ask": "Do they respond?",
+        "yes": "awake_problem",
+        "no": "breathing",
+        "unsure": "breathing",
+        "yesWords": [
+          "responding",
+          "responds",
+          "responded",
+          "awake",
+          "talking",
+          "talks",
+          "speaking",
+          "conscious",
+          "answering",
+          "answers",
+          "answered",
+          "opened his eyes",
+          "opened her eyes",
+          "opened their eyes",
+          "looked at me",
+          "moving",
+          "moved"
+        ],
+        "noWords": [
+          "not responding",
+          "unresponsive",
+          "unconscious",
+          "passed out",
+          "no response",
+          "nothing",
+          "not awake",
+          "won't wake",
+          "wont wake",
+          "not waking",
+          "doesn't respond",
+          "doesnt respond",
+          "didn't respond",
+          "didnt respond",
+          "not answering",
+          "not moving",
+          "isn't moving",
+          "isnt moving",
+          "not talking",
+          "isn't talking",
+          "isnt talking"
+        ],
+        "topicAnswers": {
+          "unresponsive": "no"
+        }
+      },
+      {
+        "id": "breathing",
+        "lead": "Tilt their head back a little and look at their chest for up to ten seconds.",
+        "ask": "Are they breathing normally?",
+        "yes": "recovery",
+        "no": "topic:not_breathing",
+        "unsure": "topic:not_breathing",
+        "yesWords": [
+          "breathing",
+          "breathes",
+          "breathing normally",
+          "chest is moving",
+          "chest moves",
+          "chest moving"
+        ],
+        "noWords": [
+          "not breathing",
+          "not normally",
+          "not normal",
+          "gasping",
+          "gasps",
+          "gasp",
+          "barely",
+          "only gasping",
+          "strange breathing",
+          "weird breathing",
+          "chest isn't moving",
+          "chest isnt moving",
+          "chest is not moving",
+          "chest not moving",
+          "weird",
+          "strange",
+          "odd",
+          "noisy"
+        ]
+      },
+      {
+        "id": "awake_problem",
+        "free": true,
+        "lead": "Good, they're awake. Keep them still and keep talking to them.",
+        "ask": "What's wrong with them? For example bleeding, chest pain, a fall, a burn, or something else.",
+        "fallback": "face_check"
+      },
+      {
+        "id": "face_check",
+        "ask": "Is one side of their face drooping, or is their speech slurred or strange?",
+        "yes": "topic:stroke",
+        "no": "chest_check",
+        "unsure": "topic:stroke",
+        "yesWords": [
+          "drooping",
+          "droops",
+          "droopy",
+          "slurred",
+          "slurring",
+          "strange",
+          "weird",
+          "one side",
+          "can't talk properly",
+          "cant talk properly"
+        ],
+        "noWords": [
+          "normal",
+          "normally",
+          "fine",
+          "looks fine",
+          "looks normal",
+          "talking fine",
+          "talking normally",
+          "same as usual"
+        ]
+      },
+      {
+        "id": "chest_check",
+        "ask": "Do they have pain or pressure in their chest?",
+        "yes": "topic:chest_pain",
+        "no": "stay_watch",
+        "unsure": "topic:chest_pain",
+        "yesWords": [
+          "chest pain",
+          "pain in the chest",
+          "pressure",
+          "chest hurts",
+          "tight chest",
+          "tightness"
+        ],
+        "noWords": [
+          "no pain",
+          "no chest pain",
+          "fine"
+        ]
+      }
+    ],
+    "leaves": [
+      {
+        "id": "recovery",
+        "topic": "unresponsive",
+        "say": "They're breathing. Roll them onto their side so their airway stays clear, and keep watching their breathing. If it stops or turns into gasping, tell me right away and start chest compressions."
+      },
+      {
+        "id": "stay_watch",
+        "say": "Okay. Help them sit or lie down comfortably, stay with them, and don't give them anything to eat or drink for now. Tell me straight away if they get worse, stop responding, or anything changes."
+      }
+    ]
+  }
 }

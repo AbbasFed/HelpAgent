@@ -12,6 +12,7 @@ import java.io.File
  *
  *   gradlew :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"
  *   gradlew :core:run --args="--scenarios ../scenarios --out ../eval-out --llm llama --url http://127.0.0.1:8080"
+ *   gradlew :core:run --args="--scenarios ../scenarios --out ../eval-out/gemma4-e2b --llm llama --url http://127.0.0.1:11434 --model gemma4:e2b"   (Ollama)
  *
  * Use --suite guided for the Android guided controller (with no model, and with a scripted topic model)
  * and a rules comparator on simulated ports.
@@ -33,6 +34,8 @@ object ScenarioMain {
         val llmKind = opts["--llm"] ?: "fake"
         require(!guided || opts["--llm"] == null) { "The guided suite compares controllers on simulated ports with no model." }
         val url = opts["--url"] ?: "http://127.0.0.1:8080"
+        // Model name sent to the server. llama-server ignores it; Ollama needs it (e.g. gemma4:e2b).
+        val model = opts["--model"] ?: "gemma"
         val only = opts["--only"]
 
         val scenarios = ScenarioRunner.load(scenariosDir).filter { only == null || it.id == only }
@@ -40,7 +43,7 @@ object ScenarioMain {
         val stepLog = JsonlStepLogger(File(outDir, "agent-steps.jsonl").also { it.delete() })
 
         val agentFactory: (List<String>) -> LlmClient = when (llmKind) {
-            "llama" -> { overrides -> OverridableLlm(LlamaServerLlmClient(url), ArrayDeque(overrides)) }
+            "llama" -> { overrides -> OverridableLlm(LlamaServerLlmClient(url, model),ArrayDeque(overrides)) }
             else -> { overrides -> HeuristicLlmClient(ArrayDeque(overrides)) }
         }
         val results = File(outDir, "events.jsonl").bufferedWriter().use { writer ->

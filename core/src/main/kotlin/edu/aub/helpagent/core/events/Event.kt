@@ -10,9 +10,16 @@ sealed class Event {
     /** Short human-readable description used in prompts and the journal. */
     abstract fun describe(): String
 
-    /** [callNow]: started on purpose (the button or the shortcut), so help is called before anything is asked. Not for the wake phrase. */
-    @Serializable data class Start(val goal: String = "Help me get help for this person.", val callNow: Boolean = false) : Event() {
-        override fun describe() = "incident started; goal=\"$goal\""
+    /**
+     * [callNow]: started on purpose (the button or the shortcut), so help is called before anything is asked. Not for the wake phrase.
+     * [findLocation]: "Help me find where I am": the location card is read first and nobody is called until asked.
+     */
+    @Serializable data class Start(
+        val goal: String = "Help me get help for this person.",
+        val callNow: Boolean = false,
+        val findLocation: Boolean = false,
+    ) : Event() {
+        override fun describe() = "incident started; goal=\"$goal\"" + (if (findLocation) "; find location" else "")
     }
 
     @Serializable data class UserSpeech(val text: String) : Event() {
@@ -92,3 +99,4 @@ sealed class Event {
 
 @Serializable
 enum class ButtonKind { REPEAT, DONE, NOT_DONE, SOMETHING_CHANGED, CALL_HELP, PREPARE_HANDOVER, RESPONDER_ARRIVED, HANDED_OVER, CANCEL, END_INCIDENT }
+

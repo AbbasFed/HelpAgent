@@ -96,18 +96,21 @@ class ScenarioSuiteTest {
         for (r in results) assertTrue(r.passed, "${r.controller}/${r.scenario}: ${r.failures}")
 
         fun at(controller: String, scenario: String, index: Int) = trace.single { it.controller == controller && it.scenario.startsWith(scenario) && it.eventIndex == index }
-        // 09: the model's suggestion becomes a question, and the fixed steps follow the user's Yes.
-        assertEquals("TOPIC_CONFIRM", at("guided+model", "09_", 5).pendingQuestion)
-        assertTrue(at("guided+model", "09_", 6).spoken.any { "usually sitting up" in it })
+        // 09: the checks ask first (5: Do they respond?, 6: yes -> What's wrong?). The model's suggestion for the
+        //     answer becomes a question (7), and the fixed steps follow the user's Yes (8).
+        assertEquals("CHECK", at("guided+model", "09_", 5).pendingQuestion)
+        assertEquals("TOPIC_CONFIRM", at("guided+model", "09_", 7).pendingQuestion)
+        assertTrue(at("guided+model", "09_", 8).spoken.any { "usually sitting up" in it })
         for (c in listOf("guided", "rules")) {
-            assertEquals(null, at(c, "09_", 5).pendingQuestion, c)
+            // Without a model the checks carry on (stroke question); the rule baseline has no checks.
+            assertEquals(if (c == "guided") "CHECK" else null, at(c, "09_", 7).pendingQuestion, c)
             assertTrue(trace.filter { it.controller == c && it.scenario.startsWith("09_") }.none { t -> t.spoken.any { "usually sitting up" in it } }, c)
         }
         // 11: a wrong suggestion is asked about, the user says No, and the wrong steps are never read.
-        assertTrue(at("guided+model", "11_", 5).spoken.any { "Do you need steps for burn?" in it })
+        assertTrue(at("guided+model", "11_", 7).spoken.any { "Do you need steps for burn?" in it })
         assertTrue(trace.filter { it.scenario.startsWith("11_") }.none { t -> t.spoken.any { "Cool the burn" in it } })
-        // 12: a reply that is not a topic id is dropped: no question, nothing from it is said.
-        assertEquals(null, at("guided+model", "12_", 5).pendingQuestion)
-        assertTrue(at("guided+model", "12_", 5).spoken.none { "heart" in it })
+        // 12: a reply that is not a topic id is dropped: nothing from it is said, and the checks carry on.
+        assertEquals("CHECK", at("guided+model", "12_", 7).pendingQuestion)
+        assertTrue(at("guided+model", "12_", 7).spoken.none { "heart" in it })
     }
 }

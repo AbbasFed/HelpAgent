@@ -25,8 +25,9 @@ import kotlin.test.assertTrue
 
 /** The app as the user meets it: explain first, fixed guidance only, the model may only suggest. */
 class GuidedAgentTest {
-    private fun app(llm: LlmClient? = null, gps: Boolean = true, vision: Boolean = false): Harness =
-        Harness(config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = true)), llm = null, controllerFactory = { h -> GuidedAgent(llm, h.executor, h.ctx, vision = vision) })
+    /** [checks] = false: no guided checks, to test the model's topic suggestion on its own. */
+    private fun app(llm: LlmClient? = null, gps: Boolean = true, vision: Boolean = false, checks: Boolean = true): Harness =
+        Harness(config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = true)).let { c -> if (checks) c else c.copy(cards = c.cards.copy(checks = null)) }, llm = null, controllerFactory = { h -> GuidedAgent(llm, h.executor, h.ctx, vision = vision) })
             .also { it.location.fix = if (gps) LocationFix(33.8995, 35.4810, 8.0, 2) else null }
 
     private val Harness.said get() = speaker.spoken.joinToString(" | ")
@@ -151,7 +152,7 @@ class GuidedAgentTest {
     @Test
     fun `model suggestion is asked, not acted on, and yes gives the fixed text`() = runTest {
         val llm = FakeLlmClient(listOf("none", "burn"))
-        val h = app(llm); h.start(); h.send(Event.UserSpeech("we need help"))
+        val h = app(llm, checks = false); h.start(); h.send(Event.UserSpeech("we need help"))
         h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))
         h.send(Event.UserSpeech("she touched the stove"))
         assertEquals(QuestionKind.TOPIC_CONFIRM, h.state.pendingQuestion?.kind)
@@ -164,7 +165,8 @@ class GuidedAgentTest {
     @Test
     fun `the first description gets a model suggestion even though it starts the call`() = runTest {
         // Found on the phone: the call opened "how did the call go?" first, so the model was never asked.
-        val h = app(FakeLlmClient(listOf("not_breathing")))
+        // With the guided checks on, a vague report goes to the checks first (GuidedChecksTest), so this runs without them.
+        val h = app(FakeLlmClient(listOf("not_breathing")), checks = false)
         h.start(); h.send(Event.UserSpeech("his face looks grey and he will not wake up properly"))
         assertEquals(1, h.dialer.dialed.size, "the call is not delayed or skipped")
         assertEquals(QuestionKind.TOPIC_CONFIRM, h.state.pendingQuestion?.kind)
@@ -174,7 +176,7 @@ class GuidedAgentTest {
     @Test
     fun `polite requests and uncertain replies do not approve a suggested topic`() = runTest {
         for (reply in listOf("please", "please tell me where I am", "okay, where am I?", "yes?", "yes?!")) {
-            val h = app(FakeLlmClient(listOf("none", "burn")))
+            val h = app(FakeLlmClient(listOf("none", "burn")), checks = false)
             h.start()
             h.send(Event.UserSpeech("we need help"))
             h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))
@@ -192,7 +194,7 @@ class GuidedAgentTest {
     @Test
     fun `no to a suggestion, a made-up topic, and a model failure all say no guidance`() = runTest {
         for (reply in listOf("burn", "amputation", "Sure! I think the best topic is: surgery.", "")) {
-            val h = app(FakeLlmClient(listOf(reply))); h.start(); h.send(Event.UserSpeech("we need help"))
+            val h = app(FakeLlmClient(listOf(reply)), checks = false); h.start(); h.send(Event.UserSpeech("we need help"))
             h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))
             h.send(Event.UserSpeech("something odd is going on with her hand"))
             if (h.state.pendingQuestion?.kind == QuestionKind.TOPIC_CONFIRM) h.send(Event.UserSpeech("no"))
@@ -202,7 +204,8 @@ class GuidedAgentTest {
         val h = app(broken); h.start(); h.send(Event.UserSpeech("we need help"))
         h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))
         h.send(Event.UserSpeech("something odd is going on with her hand"))
-        assertNull(h.state.pendingQuestion)
+        // With no usable model the guided checks ask instead; a question, never guidance on a guess.
+        assertEquals(QuestionKind.CHECK, h.state.pendingQuestion?.kind)
         assertTrue(h.state.observations.any { "her hand" in it.text })
     }
 

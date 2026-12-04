@@ -47,6 +47,8 @@ data class Location(
     val candidates: List<String> = emptyList(),
     /** What the user said about where they are ("next to the pharmacy on Bliss Street"); reported, kept with any GPS fix. */
     val userNote: String? = null,
+    /** Street, area, landmarks and Plus Code for the latest GPS fix, ready to read to the dispatcher. */
+    val card: edu.aub.helpagent.core.location.LocationCard? = null,
 )
 
 @Serializable
@@ -109,7 +111,7 @@ data class TimerState(
 
 /** What the app is currently waiting for from the user. */
 @Serializable
-enum class QuestionKind { NONE, LOCATION, PLACE_CLARIFY, CALL_OUTCOME, FREE_TEXT, HANDOVER_CORRECTION, DESCRIBE, TOPIC_CONFIRM, RESPONDER_CONFIRM, DISPATCH_INSTRUCTIONS }
+enum class QuestionKind { NONE, LOCATION, PLACE_CLARIFY, CALL_OUTCOME, FREE_TEXT, HANDOVER_CORRECTION, DESCRIBE, TOPIC_CONFIRM, RESPONDER_CONFIRM, CHECK, DISPATCH_INSTRUCTIONS }
 
 @Serializable
 data class GuideRequest(val topicId: String, val at: Long)
@@ -163,6 +165,12 @@ data class IncidentState(
     val described: Boolean = false,
     /** A guidance topic the model suggested and the user has not confirmed yet. */
     val suggestedTopicId: String? = null,
+    /** The guided-check question being asked (a node id in cards.json `checks`), while [pendingQuestion] is CHECK. */
+    val checkNodeId: String? = null,
+    /** How many times the current check question was asked again after an unclear reply. */
+    val checkReasks: Int = 0,
+    /** The guided checks reached an answer once in this incident; later unmatched sentences are not checked again. */
+    val checksDone: Boolean = false,
     /** Call first: first-aid steps held back while the first call was placed, said when it ends. */
     val deferredSpeech: String? = null,
     /** What the person on an answered call told the user to do, as the user reported it (for the handover). */

@@ -47,7 +47,8 @@ class HandoverBuilder(private val config: AppConfig) {
         // 2. Location
         val loc = s.location
         val locLine = when (loc.status) {
-            LocationStatus.GPS_FIX -> "Location verified by GPS: ${fmt(loc.lat)}, ${fmt(loc.lng)}, accuracy ${loc.accuracyM?.toInt() ?: "?"} meters."
+            LocationStatus.GPS_FIX -> loc.card?.let { "Location verified by GPS: ${it.text()}" }
+                ?: "Location verified by GPS: ${fmt(loc.lat)}, ${fmt(loc.lng)}, accuracy ${loc.accuracyM?.toInt() ?: "?"} meters."
             LocationStatus.RESOLVED -> "Location reported by the user and matched to ${loc.label ?: loc.placeId}."
             LocationStatus.USER_REPORTED -> "Location reported by the user as '${loc.label}', not matched to a known place."
             LocationStatus.AMBIGUOUS -> "Location unclear: user said '${loc.label}', which matches several places."

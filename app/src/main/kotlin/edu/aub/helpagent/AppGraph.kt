@@ -78,7 +78,19 @@ class AppGraph private constructor(val context: Context) {
     val dialer = AndroidDialer(context, { settings.allowedNumbers }, { config.policy }, speaker)
     val signal = AndroidSignalMonitor(context)
     /** Follows the GPS while the app is on screen (started and stopped by the activity). */
-    val gps by lazy { edu.aub.helpagent.platform.GpsWatcher(context, { store.current.incidentId }) { coordinator.submit(it) } }
+    val gps by lazy { edu.aub.helpagent.platform.GpsWatcher(context, { store.current.incidentId }, onFix = ::updateHere) { coordinator.submit(it) } }
+    /** Street, area and landmark names from the offline map (read on the phone, no network). */
+    val places = edu.aub.helpagent.platform.MapPlaceLookup(context)
+    private val _here = MutableStateFlow<edu.aub.helpagent.core.location.LocationCard?>(null)
+    /** Where the phone is right now, kept ready while the app is open so it is known before anyone calls. */
+    val here: StateFlow<edu.aub.helpagent.core.location.LocationCard?> = _here
+
+    private fun updateHere(lat: Double, lng: Double, accuracyM: Double) {
+        val old = _here.value
+        val moved = old?.let { edu.aub.helpagent.core.location.PlaceTalk.distanceAndDirection(it.lat, it.lng, lat, lng).first } ?: Int.MAX_VALUE
+        if (old != null && accuracyM >= old.accuracyM * 0.8 - 2 && moved < maxOf(25.0, accuracyM)) return
+        scope.launch(Dispatchers.IO) { _here.value = edu.aub.helpagent.core.location.LocationCards.make(places, lat, lng, accuracyM) }
+    }
     val scheduler = AndroidScheduler(context)
     val helperHub = AndroidHelperHub(context, { coordinator }, { settings.ownNumber.ifBlank { lineNumber() } }, { config.policy }, { store.current })
 
@@ -116,7 +128,7 @@ class AppGraph private constructor(val context: Context) {
     init {
         val (r, h) = ToolRegistry.standard(config, speaker)
         registry = r; handover = h
-        ctx = ToolContext(store, config, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub)
+        ctx = ToolContext(store, config, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub, places)
         executor = ToolExecutor(registry, ActionValidator(registry), ctx)
         prompts = PromptBuilder(config, registry)
         controller = buildController()
@@ -136,6 +148,7 @@ class AppGraph private constructor(val context: Context) {
             // Only the larger model is used. Measured on the phone on 30 sentences the word matcher
             // does not know: Gemma 3n suggested the right topic 27 times and never for a neutral
             // sentence; Gemma 1B was right 11 times and suggested topics for "his name is Sami".
+            // (Gemma 1B was tried again as a fallback for 8 GB phones during testing and left out.)
             val path = settings.chatModelPath
             if (!File(path).exists()) {
                 conversational = false
@@ -158,7 +171,7 @@ class AppGraph private constructor(val context: Context) {
         policy = PolicyEngine(cfg)
         val (r, h) = ToolRegistry.standard(cfg, speaker)
         registry = r; handover = h
-        ctx = ToolContext(store, cfg, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub)
+        ctx = ToolContext(store, cfg, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub, places)
         executor = ToolExecutor(registry, ActionValidator(registry), ctx)
         prompts = PromptBuilder(cfg, registry)
         controller = buildController()
