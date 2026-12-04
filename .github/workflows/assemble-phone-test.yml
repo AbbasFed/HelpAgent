@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: e7f32c8f9ea1c52f7baf05ad76b5d02a4eb14cf2
+          ref: fa81b0c43f6806823e4fb8ded7d3241b18c1f0a1
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
@@ -76,7 +76,7 @@ jobs:
         run: |
           bash gradlew --no-daemon :app:assembleDebug
           mkdir phone-test
-          apk=phone-test/HelpAgent-Call-Flow-e7f32c8.apk
+          apk=phone-test/HelpAgent-Call-Flow-fa81b0c.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > phone-test/apk-metadata.txt
           grep -F "package: name='edu.aub.helpagent.callflow'" phone-test/apk-metadata.txt
@@ -85,8 +85,8 @@ jobs:
           sha256sum "$apk"
       - uses: actions/upload-artifact@v7
         with:
-          name: HelpAgent-Call-Flow-e7f32c8
-          path: phone-test/HelpAgent-Call-Flow-e7f32c8.apk
+          name: HelpAgent-Call-Flow-fa81b0c
+          path: phone-test/HelpAgent-Call-Flow-fa81b0c.apk
           archive: false
           if-no-files-found: error
 
@@ -97,7 +97,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: HelpAgent-Call-Flow-e7f32c8.apk
+          name: HelpAgent-Call-Flow-fa81b0c.apk
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -153,7 +153,7 @@ jobs:
           adb("shell", "wm", "density", "480")
           adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
           adb("shell", "wm", "dismiss-keyguard")
-          adb("install", "-g", "HelpAgent-Call-Flow-e7f32c8.apk")
+          adb("install", "-g", "HelpAgent-Call-Flow-fa81b0c.apk")
           adb("shell", "am", "start", "-W", "-n", activity)
           tap("Settings")
           find("Demo phone number")
