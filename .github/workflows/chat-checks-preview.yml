@@ -1,0 +1,78 @@
+name: Chat checks preview
+
+on:
+  push:
+    branches: [habib/chat-guardrail-preview]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 04bebb949160ac2c05a3178fa826a16219610356
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+      - name: Build a side-by-side preview
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          
+          app = Path("app")
+          main = app / "src/main"
+          original = "edu.aub.helpagent"
+          side_by_side = original + ".chatchecks"
+          
+          def replace_once(path, old, new):
+              text = path.read_text(encoding="utf-8")
+              assert text.count(old) == 1, f"Expected one {old!r} in {path}"
+              path.write_text(text.replace(old, new), encoding="utf-8")
+          
+          replace_once(
+              app / "build.gradle.kts",
+              f'applicationId = "{original}"',
+              f'applicationId = "{side_by_side}"',
+          )
+          replace_once(
+              main / "res/values/strings.xml",
+              '<string name="app_name">HelpAgent</string>',
+              '<string name="app_name">HelpAgent Chat Checks</string>',
+          )
+          shortcut = main / "res/xml/shortcuts.xml"
+          replace_once(
+              shortcut,
+              f'android:targetPackage="{original}"',
+              f'android:targetPackage="{side_by_side}"',
+          )
+          replace_once(
+              main / "AndroidManifest.xml",
+              f'android:authorities="{original}.files"',
+              f'android:authorities="{side_by_side}.files"',
+          )
+          for path in (main / "kotlin").rglob("*.kt"):
+              text = path.read_text(encoding="utf-8")
+              if f'"{original}.files"' in text:
+                  path.write_text(
+                      text.replace(f'"{original}.files"', f'"{side_by_side}.files"'),
+                      encoding="utf-8",
+                  )
+          PY
+          bash gradlew --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk HelpAgent-Chat-Checks.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging HelpAgent-Chat-Checks.apk | grep -F "package: name='edu.aub.helpagent.chatchecks'"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HelpAgent-Chat-Checks.apk
+          path: HelpAgent-Chat-Checks.apk
+          archive: false
