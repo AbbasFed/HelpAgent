@@ -1,25 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.GuidedChecksTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:56:00.701Z" hostname="ABBASYASSINELOQ" time="0.726">
+<testsuite name="edu.aub.helpagent.core.GuidedChecksTest" tests="26" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:08:01.277Z" hostname="ABBASYASSINELOQ" time="0.157">
   <properties/>
-  <testcase name="the model never goes before the checks and never reads a reply" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.035"/>
-  <testcase name="a description that names the outcome skips the checks" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.026"/>
-  <testcase name="breathing normally but not responding gives the recovery position" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.083"/>
-  <testcase name="awake with no red flags ends with stay-and-watch" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.028"/>
-  <testcase name="what do I do before any step starts the checks" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.067"/>
-  <testcase name="at what's wrong the model may suggest a topic, and no carries on with the checks" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.084"/>
-  <testcase name="a question during the checks is answered and the check asked again" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.027"/>
-  <testcase name="collapsed asks instead of reading both branches" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.061"/>
-  <testcase name="unconscious already answers the first question" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.02"/>
-  <testcase name="an unclear reply is asked once more, then the safer branch is taken" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.028"/>
-  <testcase name="an unclear report starts the checks instead of just noting it" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.026"/>
-  <testcase name="not responding and gasping leads to compressions" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.026"/>
-  <testcase name="every branch leads somewhere and every question has a safe not-sure branch" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.008"/>
-  <testcase name="an urgent sign in any reply jumps straight to it" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.033"/>
-  <testcase name="a slurred answer to the face question gives the stroke steps" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.059"/>
-  <testcase name="with signal the call comes first, and the checks wait" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.022"/>
-  <testcase name="replies are read carefully" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.01"/>
-  <testcase name="the answers go in the record for the responders" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.023"/>
-  <testcase name="not sure about breathing leads to compressions" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.054"/>
+  <testcase name="an urgent sign with a no-topic condition goes straight to its steps" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.006"/>
+  <testcase name="the model never goes before the checks and never reads a reply" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.009"/>
+  <testcase name="a hedge never answers a check question that was not asked" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.007"/>
+  <testcase name="a description that names the outcome skips the checks" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.004"/>
+  <testcase name="breathing normally but not responding gives the recovery position" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.01"/>
+  <testcase name="no-topic conditions get the honest line" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.018"/>
+  <testcase name="awake with no red flags ends with stay-and-watch" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.008"/>
+  <testcase name="what do I do before any step starts the checks" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.005"/>
+  <testcase name="at what's wrong the model may suggest a topic, and no carries on with the checks" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.008"/>
+  <testcase name="a question during the checks is answered and the check asked again" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.005"/>
+  <testcase name="collapsed asks instead of reading both branches" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.005"/>
+  <testcase name="unconscious already answers the first question" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.003"/>
+  <testcase name="an unclear reply is asked once more, then the safer branch is taken" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.006"/>
+  <testcase name="an unclear report starts the checks instead of just noting it" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.003"/>
+  <testcase name="not responding and gasping leads to compressions" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.005"/>
+  <testcase name="every branch leads somewhere and every question has a safe not-sure branch" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.002"/>
+  <testcase name="an urgent sign in any reply jumps straight to it" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.008"/>
+  <testcase name="an infection gets an honest line, not a breathing question" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.004"/>
+  <testcase name="a slurred answer to the face question gives the stroke steps" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.005"/>
+  <testcase name="with signal the call comes first, and the checks wait" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.003"/>
+  <testcase name="replies are read carefully" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.002"/>
+  <testcase name="genuinely vague reports still start the checks" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.009"/>
+  <testcase name="an infected wound does not get the bleeding steps" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.004"/>
+  <testcase name="a no-topic report that may mean not responding still runs the checks" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.004"/>
+  <testcase name="the answers go in the record for the responders" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.005"/>
+  <testcase name="not sure about breathing leads to compressions" classname="edu.aub.helpagent.core.GuidedChecksTest" time="0.004"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
