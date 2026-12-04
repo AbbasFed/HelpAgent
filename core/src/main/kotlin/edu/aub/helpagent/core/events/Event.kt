@@ -10,7 +10,8 @@ sealed class Event {
     /** Short human-readable description used in prompts and the journal. */
     abstract fun describe(): String
 
-    @Serializable data class Start(val goal: String = "Help me get help for this person.") : Event() {
+    /** [callNow]: started on purpose (the button or the shortcut), so help is called before anything is asked. Not for the wake phrase. */
+    @Serializable data class Start(val goal: String = "Help me get help for this person.", val callNow: Boolean = false) : Event() {
         override fun describe() = "incident started; goal=\"$goal\""
     }
 

@@ -226,7 +226,7 @@ private fun HomeContent(vm: MainViewModel, hasContacts: Boolean, onOpenSettings:
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Someone needs help?", color = Palette.Ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
-        Text("Start an incident to tell Help Agent what happened.", color = Palette.Muted, fontSize = 16.sp, lineHeight = 22.sp)
+        Text("Start an incident: Help Agent calls for help at once, then asks what happened.", color = Palette.Muted, fontSize = 16.sp, lineHeight = 22.sp)
         BigButton("Start incident", Palette.Red) { vm.startIncident() }
         OutlinedButton(
             onClick = onOpenFirstAid,

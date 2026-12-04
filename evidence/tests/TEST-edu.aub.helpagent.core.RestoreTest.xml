@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.RestoreTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-04T19:29:49.639Z" hostname="ABBASYASSINELOQ" time="0.014">
+<testsuite name="edu.aub.helpagent.core.RestoreTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-04T19:46:55.378Z" hostname="ABBASYASSINELOQ" time="0.014">
   <properties/>
   <testcase name="incident survives app kill mid-incident and resumes retry" classname="edu.aub.helpagent.core.RestoreTest" time="0.008"/>
   <testcase name="overdue retry fires immediately after restore" classname="edu.aub.helpagent.core.RestoreTest" time="0.006"/>

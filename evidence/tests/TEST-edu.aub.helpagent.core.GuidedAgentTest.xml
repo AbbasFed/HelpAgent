@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.GuidedAgentTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-04T19:29:49.001Z" hostname="ABBASYASSINELOQ" time="0.146">
+<testsuite name="edu.aub.helpagent.core.GuidedAgentTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-04T19:46:54.715Z" hostname="ABBASYASSINELOQ" time="0.157">
   <properties/>
-  <testcase name="every topic has drawable, speakable steps and the timings are sane" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.006"/>
-  <testcase name="after the user explains, the report is kept and the call is placed" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.006"/>
-  <testcase name="topic picked from the list is said exactly, unknown topic does nothing" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.004"/>
-  <testcase name="not confirmed is never read as accepted, and yes only counts after an answered call" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.007"/>
+  <testcase name="every topic has drawable, speakable steps and the timings are sane" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.007"/>
+  <testcase name="after the user explains, the report is kept and the call is placed" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.007"/>
+  <testcase name="topic picked from the list is said exactly, unknown topic does nothing" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.005"/>
+  <testcase name="not confirmed is never read as accepted, and yes only counts after an answered call" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.008"/>
   <testcase name="description that also names the place does both in one go" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.004"/>
-  <testcase name="no to a suggestion, a made-up topic, and a model failure all say no guidance" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.027"/>
+  <testcase name="no to a suggestion, a made-up topic, and a model failure all say no guidance" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.024"/>
   <testcase name="polite requests and uncertain replies do not approve a suggested topic" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.026"/>
   <testcase name="restart keeps the explain-first state" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.003"/>
-  <testcase name="urgent sign is said first and unrelated words do not trigger guidance" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.006"/>
+  <testcase name="urgent sign is said first and unrelated words do not trigger guidance" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.007"/>
   <testcase name="negated and ended signs give no guidance" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.005"/>
-  <testcase name="arrival time is only attached to an acceptance" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.004"/>
+  <testcase name="arrival time is only attached to an acceptance" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.005"/>
   <testcase name="without GPS it explains, then asks where, then calls" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.004"/>
   <testcase name="the first description gets a model suggestion even though it starts the call" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.004"/>
-  <testcase name="starting an incident calls nobody and asks what happened" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.004"/>
-  <testcase name="question is answered from the record and help is never claimed before it is confirmed" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.004"/>
+  <testcase name="starting an incident calls nobody and asks what happened" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.003"/>
+  <testcase name="question is answered from the record and help is never claimed before it is confirmed" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.005"/>
   <testcase name="photo is only described, labelled as unverified, and gives no instructions" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.006"/>
   <testcase name="guidance is the fixed text, word for word" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.007"/>
   <testcase name="an answer from guidance carries a link to its steps" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.004"/>
   <testcase name="opening the steps is recorded for the handover as shown, never as done, and says nothing" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.006"/>
-  <testcase name="model suggestion is asked, not acted on, and yes gives the fixed text" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.006"/>
-  <testcase name="Call help calls at once without any explanation" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.003"/>
+  <testcase name="model suggestion is asked, not acted on, and yes gives the fixed text" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.009"/>
+  <testcase name="Call help calls at once without any explanation" classname="edu.aub.helpagent.core.GuidedAgentTest" time="0.004"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

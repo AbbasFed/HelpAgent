@@ -53,7 +53,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val t = graph.settings.testNumbers
         val one = SLOTS.firstNotNullOfOrNull { t[it]?.trim()?.takeIf(String::isNotBlank) }
         if (one != null && SLOTS.any { t[it]?.trim() != one }) setTestNumber(one)
-        if (graph.store.restored && graph.store.current.hasStarted && !graph.store.current.phase.isClosed) {
+        // Only once per process: a recreated screen is not an app restart.
+        val firstScreen = graph.restoreChecked.compareAndSet(false, true)
+        if (firstScreen && graph.store.restored && graph.store.current.hasStarted && !graph.store.current.phase.isClosed) {
             _restoredNotice.value = true
             IncidentService.ensureRunning(app)
             viewModelScope.launch { graph.coordinator.restore() }
@@ -75,7 +77,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun startIncident() {
         IncidentService.ensureRunning(getApplication())
         _restoredNotice.value = false
-        graph.coordinator.startIncident()
+        // Started on purpose: call for help first, ask what happened after.
+        graph.coordinator.startIncident(callNow = true)
     }
 
     /** Opening the illustrated steps is recorded for the handover; the step screen does the talking. */
