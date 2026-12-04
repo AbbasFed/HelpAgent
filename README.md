@@ -261,6 +261,8 @@ The full list, including the wake phrase (volume, the recogniser's beep, the loc
 - Security residual risks (anyone can text JOIN while a helper session is open, sender IDs can be
   spoofed, the record is not encrypted beyond Android's own protection) are in
   [docs/threat-model.md](docs/threat-model.md).
+- Helpers can be given only two jobs: guide the responders in from the street, or find signal or a landline.
+  Fetching a defibrillator, sharing CPR or crowd control are not offered.
 - Text-message helpers cannot be detected walking away; they leave by replying `0`.
 - With Gemma 3n loaded the app uses about 4.5 GB of memory, so the phone closes other apps.
 - `OnDeviceAgent` remains in the code and tests but is not used by the app; AI mode uses only Gemma 3n
