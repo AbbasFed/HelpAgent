@@ -1,0 +1,45 @@
+Incident inc-482d6d12  phase ENDED  help CONFIRMED  ETA 8
+      0.0 s  [event] incident started; goal="Help me get help for this person."
+      0.0 s  [agent] call first: calling before asking what happened
+      0.0 s  [call] calling Beirut Dispatch Center (demo) (<number>)
+      0.1 s  [ask] How did the call with Beirut Dispatch Center go?
+      0.2 s  [location] GPS fix ±6 m
+     49.2 s  [event] call att-961d0582 ended after 46 s, answered, connected 24 s
+     49.3 s  [call] call to Beirut Dispatch Center ended after 46 seconds; answered, connected 24 seconds (phone log)
+     49.3 s  [ask] Beirut Dispatch Center picked up, and you were on the line for 24 seconds. Did they confirm that help is coming?
+     52.7 s  [event] user said: "I hope they are coming"
+     52.8 s  [outcome] Beirut Dispatch Center (demo): UNSURE
+     52.9 s  [say] Okay, we're not sure about that one. I'll try Beirut Dispatch Center in about 30 seconds.
+     52.9 s  [say] Did they give you any instructions? If they did, tell me what they said.
+     53.6 s  [event] GPS update (±100 m)
+     57.8 s  [event] user said: "no"
+     57.8 s  [dispatcher] no instructions given
+     57.8 s  [ask] Tell me what happened, and I'll guide you.
+     57.8 s  [say] Tell me what happened, and I'll guide you.
+     61.1 s  [event] user said: "a woman is bleeding a lot from her leg"
+     61.1 s  [observation] what happened: a woman is bleeding a lot from her leg
+     61.3 s  [say] Press hard on the wound with a clean cloth, and keep pressing. If blood soaks through, add more cloth on top. If an arm or leg keeps bleeding heavily 
+     61.3 s  [guidance] heavy_bleeding
+     77.8 s  [event] GPS update (±13 m)
+     77.9 s  [location] GPS ±13 m
+     82.8 s  [event] retry due for c_dispatch_beirut
+     82.8 s  [retry] trying Beirut Dispatch Center (demo) again
+     82.8 s  [call] calling Beirut Dispatch Center (demo) (<number>)
+     85.1 s  [ask] How did the call with Beirut Dispatch Center go?
+    112.7 s  [event] call att-72ee9e96 ended after 25 s, answered, connected 15 s
+    112.8 s  [call] call to Beirut Dispatch Center ended after 25 seconds; answered, connected 15 seconds (phone log)
+    112.8 s  [ask] Beirut Dispatch Center picked up, and you were on the line for 15 seconds. Did they confirm that help is coming?
+    118.8 s  [event] user said: "they accepted, 8 minutes"
+    118.9 s  [outcome] Beirut Dispatch Center (demo): ACCEPTED, ETA 8 min
+    119.0 s  [say] Good, help is confirmed. They said about 8 minutes.
+    119.0 s  [card] showed card 'Help is on the way'
+    119.0 s  [say] Did they give you any instructions? If they did, tell me what they said.
+    123.6 s  [event] user said: "they told me to press hard on the wound"
+    123.7 s  [dispatcher] instructions: Press hard on the wound (guide: heavy_bleeding)
+    123.8 s  [say] They told you to: Press hard on the wound. I'm opening the bleeding steps with pictures so you can see how. If anything is different, do what they tol
+    123.8 s  [say] Are there people near you? One of them could guide the responders in from the street. Tap "Show the code" and let them scan it; I'll text them the job
+    133.0 s  [event] user pressed END_INCIDENT
+    133.0 s  [retry] retries cancelled
+    133.0 s  [phase] incident ended by user
+
+SUMMARY {'label': 'card 3, dca3e54', 's to description': 61.1, 's to first call': 0.0, 's signal back -> call': None, 's to help confirmed': 118.9, 'calls': 2, 'best GPS (m)': 6, 'battery used (%)': None}

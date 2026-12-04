@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.PolicyTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:18:07.518Z" hostname="ABBASYASSINELOQ" time="0.325">
+<testsuite name="edu.aub.helpagent.core.PolicyTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:26:34.572Z" hostname="ABBASYASSINELOQ" time="0.029">
   <properties/>
-  <testcase name="contact preference DISPATCH then AMBULANCE then HOSPITAL, nearest first" classname="edu.aub.helpagent.core.PolicyTest" time="0.007"/>
-  <testcase name="retry not eligible while call active, after confirmation, after cancel, or without signal" classname="edu.aub.helpagent.core.PolicyTest" time="0.078"/>
-  <testcase name="call help button re-asks outcome if call already active" classname="edu.aub.helpagent.core.PolicyTest" time="0.031"/>
-  <testcase name="no answer schedules a retry after 30s and max 3 attempts total" classname="edu.aub.helpagent.core.PolicyTest" time="0.047"/>
-  <testcase name="no signal sets PENDING_NO_SIGNAL and retries when signal returns" classname="edu.aub.helpagent.core.PolicyTest" time="0.014"/>
-  <testcase name="location collection never blocks the call button or cards" classname="edu.aub.helpagent.core.PolicyTest" time="0.013"/>
-  <testcase name="ACCEPTED confirms help and cancels retries" classname="edu.aub.helpagent.core.PolicyTest" time="0.072"/>
-  <testcase name="allowed actions follow state" classname="edu.aub.helpagent.core.PolicyTest" time="0.012"/>
-  <testcase name="skip contacts that already failed twice" classname="edu.aub.helpagent.core.PolicyTest" time="0.046"/>
+  <testcase name="contact preference DISPATCH then AMBULANCE then HOSPITAL, nearest first" classname="edu.aub.helpagent.core.PolicyTest" time="0.003"/>
+  <testcase name="retry not eligible while call active, after confirmation, after cancel, or without signal" classname="edu.aub.helpagent.core.PolicyTest" time="0.006"/>
+  <testcase name="call help button re-asks outcome if call already active" classname="edu.aub.helpagent.core.PolicyTest" time="0.002"/>
+  <testcase name="no answer schedules a retry after 30s and max 3 attempts total" classname="edu.aub.helpagent.core.PolicyTest" time="0.003"/>
+  <testcase name="no signal sets PENDING_NO_SIGNAL and retries when signal returns" classname="edu.aub.helpagent.core.PolicyTest" time="0.003"/>
+  <testcase name="location collection never blocks the call button or cards" classname="edu.aub.helpagent.core.PolicyTest" time="0.003"/>
+  <testcase name="ACCEPTED confirms help and cancels retries" classname="edu.aub.helpagent.core.PolicyTest" time="0.003"/>
+  <testcase name="allowed actions follow state" classname="edu.aub.helpagent.core.PolicyTest" time="0.003"/>
+  <testcase name="skip contacts that already failed twice" classname="edu.aub.helpagent.core.PolicyTest" time="0.003"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

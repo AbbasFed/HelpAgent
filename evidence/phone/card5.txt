@@ -1,0 +1,56 @@
+Incident inc-ce6fa9bb  phase ENDED  help ATTEMPTING  ETA None
+      0.0 s  [event] incident started; goal="Help me get help for this person."
+      0.0 s  [agent] call first: calling before asking what happened
+      0.0 s  [call] calling Beirut Dispatch Center (demo) (<number>)
+      0.1 s  [ask] How did the call with Beirut Dispatch Center go?
+      0.1 s  [location] GPS fix ±13 m
+     21.3 s  [event] call att-8749dae7 ended after 19 s, answered, connected 3 s
+     21.4 s  [call] call to Beirut Dispatch Center ended after 19 seconds; answered, connected 3 seconds (phone log)
+     21.4 s  [ask] Beirut Dispatch Center picked up, and you were on the line for 3 seconds. Did they confirm that help is coming?
+     22.5 s  [event] user said: "someone collapsed at the AUB main gate"
+     22.6 s  [observation] someone collapsed at the AUB main gate
+     22.7 s  [location] user says: at the AUB main gate
+     22.7 s  [agent] held until the call ends: Tap both shoulders and shout their name. Check if they're breathing. If they are breathing, roll them onto their side and ke
+     22.7 s  [guidance] unresponsive
+     27.3 s  [event] user said: "no"
+     27.4 s  [outcome] Beirut Dispatch Center (demo): REACHED_NOT_CONFIRMED
+     27.5 s  [say] Okay, they answered but didn't confirm help. I'll try Beirut Dispatch Center in about 30 seconds.
+     27.6 s  [say] Did they give you any instructions? If they did, tell me what they said.
+     28.0 s  [event] GPS update (±55 m)
+     30.6 s  [event] user said: "not sure"
+     30.6 s  [dispatcher] no instructions reported
+     30.6 s  [say] Tap both shoulders and shout their name. Check if they're breathing. If they are breathing, roll them onto their side and keep watching their breathin
+     30.6 s  [observation] what happened: not sure
+     30.7 s  [check] start at responding
+     30.7 s  [ask] Do they respond?
+     39.4 s  [event] GPS update (±13 m)
+     57.4 s  [event] retry due for c_dispatch_beirut
+     57.4 s  [retry] trying Beirut Dispatch Center (demo) again
+     57.4 s  [call] calling Beirut Dispatch Center (demo) (<number>)
+     57.5 s  [ask] How did the call with Beirut Dispatch Center go?
+    102.9 s  [event] call att-39b60e72 ended after 43 s, answered, connected 23 s
+    103.0 s  [call] call to Beirut Dispatch Center ended after 43 seconds; answered, connected 23 seconds (phone log)
+    103.0 s  [ask] Beirut Dispatch Center picked up, and you were on the line for 23 seconds. Did they confirm that help is coming?
+    104.6 s  [event] user said: "they said maybe, they would see"
+    104.6 s  [outcome] Beirut Dispatch Center (demo): UNSURE
+    104.8 s  [say] Okay, we're not sure about that one. I'll try Beirut Dispatch Center in about 30 seconds.
+    104.8 s  [say] Did they give you any instructions? If they did, tell me what they said.
+    115.3 s  [event] user said: "no"
+    115.3 s  [dispatcher] no instructions given
+    115.3 s  [say] Okay.
+    160.5 s  [event] retry due for c_dispatch_beirut
+    160.5 s  [event] app restarted mid-incident; state restored
+    160.5 s  [say] Resuming where we left off.
+    160.6 s  [retry] trying Beirut Dispatch Center (demo) again
+    160.6 s  [call] calling Beirut Dispatch Center (demo) (<number>)
+    160.7 s  [ask] How did the call with Beirut Dispatch Center go?
+    163.7 s  [event] cellular signal available again
+    191.1 s  [event] call att-3c687dc9 ended after 27 s, answered, connected 15 s
+    191.1 s  [call] call to Beirut Dispatch Center ended after 27 seconds; answered, connected 15 seconds (phone log)
+    191.1 s  [ask] Beirut Dispatch Center picked up, and you were on the line for 15 seconds. Did they confirm that help is coming?
+    193.0 s  [event] GPS update (±100 m)
+    193.2 s  [event] user pressed END_INCIDENT
+    193.2 s  [retry] retries cancelled
+    193.2 s  [phase] incident ended by user
+
+SUMMARY {'label': 'card 5 + C2 force-stop, dca3e54', 's to description': 30.6, 's to first call': 0.0, 's signal back -> call': None, 's to help confirmed': None, 'calls': 3, 'best GPS (m)': 13, 'battery used (%)': None}

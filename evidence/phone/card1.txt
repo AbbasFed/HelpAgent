@@ -1,0 +1,56 @@
+Incident inc-b3f4c783  phase HANDED_OVER  help CONFIRMED  ETA 10
+      0.0 s  [event] incident started; goal="Help me get help for this person."
+      0.0 s  [agent] call first: calling before asking what happened
+      0.1 s  [call] calling Beirut Dispatch Center (demo) (<number>)
+      0.1 s  [ask] How did the call with Beirut Dispatch Center go?
+      0.1 s  [location] GPS fix ±1 m
+     57.2 s  [event] call att-d9c91d3b ended after 55 s, not answered
+     57.2 s  [call] call to Beirut Dispatch Center ended after 55 seconds; not answered (phone log)
+     57.2 s  [outcome] Beirut Dispatch Center (demo): NO_ANSWER
+     57.5 s  [say] Nobody picked up at Beirut Dispatch Center. It rang for 55 seconds. I'll try Beirut Dispatch Center in about 30 seconds.
+     57.2 s  [ask] Tell me what happened, and I'll guide you.
+     57.5 s  [say] Tell me what happened, and I'll guide you.
+     60.9 s  [event] user said: "my colleague fainted near West Hall and he is not answering me"
+     61.0 s  [observation] what happened: my colleague fainted near West Hall and he is not answering me
+     61.1 s  [location] user says: near West Hall and he is not answering me
+     61.2 s  [check] start at responding
+     61.2 s  [check] responding: no (from what was said)
+     61.2 s  [ask] Are they breathing normally?
+     61.5 s  [event] GPS update (±88 m)
+     70.6 s  [event] user said: "no"
+     70.7 s  [observation] asked "Are they breathing normally?": no ("no")
+     70.7 s  [check] breathing: no -> guidance not_breathing
+     70.7 s  [say] If they are not breathing, start chest compressions now. Put both hands on the centre of the chest and push hard and fast, about two pushes every seco
+     70.7 s  [guidance] not_breathing
+     82.4 s  [event] GPS update (±12 m)
+     87.2 s  [event] retry due for c_dispatch_beirut
+     87.3 s  [retry] trying Beirut Dispatch Center (demo) again
+     87.3 s  [call] calling Beirut Dispatch Center (demo) (<number>)
+     87.6 s  [ask] How did the call with Beirut Dispatch Center go?
+    119.0 s  [event] call att-5b2e41bc ended after 30 s, answered, connected 15 s
+    119.1 s  [call] call to Beirut Dispatch Center ended after 30 seconds; answered, connected 15 seconds (phone log)
+    119.1 s  [ask] Beirut Dispatch Center picked up, and you were on the line for 15 seconds. Did they confirm that help is coming?
+    123.5 s  [event] user said: "they accepted, the ambulance will be here in 10 minutes"
+    123.5 s  [outcome] Beirut Dispatch Center (demo): ACCEPTED, ETA 10 min
+    123.7 s  [say] Good, help is confirmed. They said about 10 minutes.
+    123.7 s  [card] showed card 'Help is on the way'
+    123.8 s  [say] Did they give you any instructions? If they did, tell me what they said.
+    127.8 s  [event] user said: "no"
+    127.8 s  [dispatcher] no instructions given
+    127.9 s  [say] Okay.
+    127.9 s  [say] Are there people near you? One of them could guide the responders in from the street. Tap "Show the code" and let them scan it; I'll text them the job
+    131.1 s  [event] user said: "the ambulance is here"
+    131.1 s  [ask] Are the responders with you now?
+    131.1 s  [say] Are the responders with you now?
+    134.5 s  [event] user said: "yes"
+    134.5 s  [phase] responder arrived (user confirmed)
+    134.6 s  [handover] handover report built
+    134.6 s  [handover] spoke handover
+    134.6 s  [say] Incident started at 01:11, about 2 minutes ago. First report: my colleague fainted near West Hall and he is not answering me (reported).
+Location veri
+    143.3 s  [event] user pressed HANDED_OVER
+    143.3 s  [retry] retries cancelled
+    143.3 s  [phase] handed over (user confirmed)
+    143.3 s  [say] That's everything handed over. Thank you, you did well.
+
+SUMMARY {'label': 'card 1, v1.0.3+#18 (dca3e54)', 's to description': 61.0, 's to first call': 0.1, 's signal back -> call': None, 's to help confirmed': 123.5, 'calls': 2, 'best GPS (m)': 1, 'battery used (%)': None}

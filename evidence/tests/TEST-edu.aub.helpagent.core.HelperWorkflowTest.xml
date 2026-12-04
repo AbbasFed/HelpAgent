@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.HelperWorkflowTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:18:05.728Z" hostname="ABBASYASSINELOQ" time="0.337">
+<testsuite name="edu.aub.helpagent.core.HelperWorkflowTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:26:34.303Z" hostname="ABBASYASSINELOQ" time="0.04">
   <properties/>
-  <testcase name="handing over closes the helper session" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.057"/>
-  <testcase name="helpers never change the call, the help status, the place or the arrival time" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.049"/>
-  <testcase name="a helper's own answer is recorded, and the handover names them, never their phone number" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.053"/>
-  <testcase name="a task cannot go to a helper who left, and a done task cannot be handed out again" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.016"/>
-  <testcase name="a late or repeated reply cannot undo a finished task" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.032"/>
-  <testcase name="a helper cannot complete a task that belongs to another helper, to the user, or to nobody" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.011"/>
-  <testcase name="a helper who cannot do the task is reported as not done" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.012"/>
-  <testcase name="when a helper leaves, their unfinished task is freed and they cannot touch it any more" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.056"/>
-  <testcase name="a reassigned task can only be completed by the new helper" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.051"/>
+  <testcase name="handing over closes the helper session" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.006"/>
+  <testcase name="helpers never change the call, the help status, the place or the arrival time" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.005"/>
+  <testcase name="a helper's own answer is recorded, and the handover names them, never their phone number" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.004"/>
+  <testcase name="a task cannot go to a helper who left, and a done task cannot be handed out again" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.004"/>
+  <testcase name="a late or repeated reply cannot undo a finished task" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.005"/>
+  <testcase name="a helper cannot complete a task that belongs to another helper, to the user, or to nobody" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.004"/>
+  <testcase name="a helper who cannot do the task is reported as not done" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.004"/>
+  <testcase name="when a helper leaves, their unfinished task is freed and they cannot touch it any more" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.004"/>
+  <testcase name="a reassigned task can only be completed by the new helper" classname="edu.aub.helpagent.core.HelperWorkflowTest" time="0.004"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
