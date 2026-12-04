@@ -17,6 +17,7 @@ import edu.aub.helpagent.core.model.TaskStatus
 import edu.aub.helpagent.core.policy.PolicyEngine
 import edu.aub.helpagent.core.helpers.HelperAdvice
 import edu.aub.helpagent.core.tools.CallDemoContactTool
+import edu.aub.helpagent.core.tools.RequestCallOutcomeTool
 import edu.aub.helpagent.core.tools.HandoverSession
 import edu.aub.helpagent.core.tools.ToolCall
 import edu.aub.helpagent.core.tools.ToolContext
@@ -421,7 +422,7 @@ class IncidentCoordinator(
                     else -> "; answered, connected ${edu.aub.helpagent.core.agent.StatusAnswers.duration(event.connectedS)} (phone log)"
                 })
         }
-        if (!attempt.isActive) return
+        if (!attempt.isActive || store.current.phase != IncidentPhase.ACTIVE) return
         ctx.speaker.stop()
         when {
             event.connectedS == 0 -> {
@@ -434,8 +435,14 @@ class IncidentCoordinator(
                 interactions++
             }
             else -> {
-                val q = store.current.pendingQuestion?.takeIf { it.kind == QuestionKind.CALL_OUTCOME }?.text ?: "How did the call to $name go?"
-                ctx.speaker.speak("That call lasted $total. $q")
+                val options = RequestCallOutcomeTool.OUTCOME_OPTIONS
+                val existing = store.current.pendingQuestion?.takeIf { it.kind == QuestionKind.CALL_OUTCOME && it.options == options }
+                val question = existing ?: PendingQuestion(QuestionKind.CALL_OUTCOME, "How did the call to $name go?", options)
+                if (existing == null) {
+                    store.update { it.copy(pendingQuestion = question).withJournal(now, "ask", question.text) }
+                }
+                ctx.speaker.speak("That call lasted $total. ${question.text}")
+                interactions++
             }
         }
     }
