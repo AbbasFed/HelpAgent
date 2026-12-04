@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.CallOnStartTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:05:21.397Z" hostname="ABBASYASSINELOQ" time="0.057">
+<testsuite name="edu.aub.helpagent.core.CallOnStartTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:55:58.455Z" hostname="ABBASYASSINELOQ" time="0.178">
   <properties/>
-  <testcase name="nobody answers - it asks what happened, gives the steps at once, and keeps retrying" classname="edu.aub.helpagent.core.CallOnStartTest" time="0.014"/>
-  <testcase name="Start incident dials at once and says nothing over the call" classname="edu.aub.helpagent.core.CallOnStartTest" time="0.006"/>
-  <testcase name="answered - the call result and the instructions come first, then what happened" classname="edu.aub.helpagent.core.CallOnStartTest" time="0.021"/>
-  <testcase name="no signal - it asks what happened at once and calls when the signal returns" classname="edu.aub.helpagent.core.CallOnStartTest" time="0.01"/>
+  <testcase name="nobody answers - it asks what happened, gives the steps at once, and keeps retrying" classname="edu.aub.helpagent.core.CallOnStartTest" time="0.045"/>
+  <testcase name="Start incident dials at once and says nothing over the call" classname="edu.aub.helpagent.core.CallOnStartTest" time="0.043"/>
+  <testcase name="answered - the call result and the instructions come first, then what happened" classname="edu.aub.helpagent.core.CallOnStartTest" time="0.045"/>
+  <testcase name="no signal - it asks what happened at once and calls when the signal returns" classname="edu.aub.helpagent.core.CallOnStartTest" time="0.038"/>
   <testcase name="automatic calls off, or the wake phrase - nobody is called before the user speaks" classname="edu.aub.helpagent.core.CallOnStartTest" time="0.006"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
