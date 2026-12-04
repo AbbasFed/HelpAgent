@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 09cc143d22fc053e36960eed48adf098fa79a7be
+          ref: 0b9bb7d5454fcfdb2ddf8205a3ef27dba379226e
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
@@ -76,7 +76,7 @@ jobs:
         run: |
           bash gradlew --no-daemon :app:assembleDebug
           mkdir phone-test
-          apk=phone-test/HelpAgent-Review-Test-09cc143.apk
+          apk=phone-test/HelpAgent-Review-Test-0b9bb7d.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > phone-test/apk-metadata.txt
           grep -F "package: name='edu.aub.helpagent.reviewtest'" phone-test/apk-metadata.txt
@@ -85,7 +85,7 @@ jobs:
           sha256sum "$apk"
       - uses: actions/upload-artifact@v7
         with:
-          name: HelpAgent-Review-Test-09cc143
-          path: phone-test/HelpAgent-Review-Test-09cc143.apk
+          name: HelpAgent-Review-Test-0b9bb7d
+          path: phone-test/HelpAgent-Review-Test-0b9bb7d.apk
           archive: false
           if-no-files-found: error
