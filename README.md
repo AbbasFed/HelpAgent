@@ -74,7 +74,7 @@ Optional: **More → Get someone nearby to help** (a second phone texts JOIN and
 by voice** ("Help me, agent" with the app closed), and the AI model below, which is not in the APK:
 without it the app runs its rule-based mode, which has the same calls, safety rules and guidance.
 
-**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 216 unit tests and both
+**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 217 unit tests and both
 scenario suites (20 + 13) on any computer with JDK 17 (see Build below).
 
 ## What it does
@@ -130,7 +130,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools 36). The Gradle wrap
 ```powershell
 $env:JAVA_HOME = "C:\Users\<you>\.jdks\jdk-17.0.21+9"     # or any JDK 17
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat :core:test            # 216 JVM tests
+.\gradlew.bat :core:test            # 217 JVM tests
 .\gradlew.bat :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -190,7 +190,7 @@ are acted on.
 
 ## Tests and measured accuracy
 
-`.\gradlew.bat :core:test` runs 216 tests in 33 classes (about 2 minutes). The main groups:
+`.\gradlew.bat :core:test` runs 217 tests in 33 classes (about 2 minutes). The main groups:
 
 | Group | Classes (tests) | Covers |
 |---|---|---|
@@ -199,7 +199,7 @@ are acted on.
 | Safety and security | `InvariantsTest` (7), `NumberSafetyTest` (5), `SecurityTest` (6), `ValidatorAndParserTest` (7) | only a person completes a task or confirms help; emergency numbers refused; injection-style input; texts after an incident ends |
 | Helpers | `SmsHelperRouterTest` (11), `HelperWorkflowTest` (9), `HelperAdviceTest` (6), `SmsHelperProtocolTest` (5) | who may text, task ownership, reassignment, nothing after close |
 | Record and handover | `PersistenceRestoreTest` (9), `RestoreTest` (2), `HandoverAccuracyTest` (8), `PlaceAndHandoverTest` (4), `LocationDetailTest` (6), `FullIncidentTest` (2) | restart mid-incident, summary wording, landmarks and GPS accuracy |
-| Content and evaluation | `GuidelineContentTest` (8), `WakePhraseTest` (2), `ScenarioSuiteTest` (6), `FeatureAccuracyTest` (1), `HeldOutScorerTest` (4), `CostSweepTest` (3) | guideline text, wake phrase, both scenario suites with trace assertions, the accuracy table below, the held-out scorer, the cost sweep |
+| Content and evaluation | `GuidelineContentTest` (8), `WakePhraseTest` (2), `ScenarioSuiteTest` (6), `FeatureAccuracyTest` (1), `HeldOutScorerTest` (4), `CostSweepTest` (4) | guideline text, wake phrase, both scenario suites with trace assertions, the accuracy table below, the held-out scorer, the cost sweep |
 
 Accuracy on 248 labelled sentences. *Wrong* means the app would say or do something that does
 not fit; *missed* means it did not recognise the sentence and stays quiet or asks.

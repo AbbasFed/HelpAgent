@@ -12,7 +12,17 @@ bash gradlew :core:run --args="--sweep --out ../evidence/cost-sweep"
 
 Assumptions: an unanswered call rings 30 s, an answered call lasts 45 s, the user replies 5 s after the question, and 80% of answered calls end with help promised. Times are simulated, not phone times. The output is identical on every run.
 
-With retry after 30 s and a limit of 3 attempts (the policy shipped until December 4, 2026; the app now ships with no limit, so retries continue until help is confirmed or the user stops them, and the columns below become a lower bound on help confirmed and an upper bound on time):
+**The shipped policy:** retry after 30 s, **no call limit**. Each incident is followed for 10 simulated minutes; help not confirmed by then counts as not confirmed, and every dial in that time counts in the cost.
+
+| Contacts answer | Incidents with help confirmed within 10 min | Median time to confirmed | 90th percentile | Dials per confirmed help, failed ones included | User answers per confirmed help |
+|---|---|---|---|---|---|
+| 90% | 100.0% | 50 s | 130 s | 1.42 | 2.26 |
+| 70% | 100.0% | 50 s | 190 s | 1.80 | 2.24 |
+| 50% | 99.0% | 110 s | 310 s | 2.65 | 2.29 |
+| 30% | 92.7% | 170 s | 430 s | 4.33 | 2.33 |
+
+**Against a limit of 3 attempts** (the policy until December 4, 2026), on the same seeds:
+
 
 | Contacts answer | Incidents with help confirmed | Median time to confirmed | 90th percentile | Dials per confirmed help, failed ones included | User answers per confirmed help |
 |---|---|---|---|---|---|
@@ -21,7 +31,9 @@ With retry after 30 s and a limit of 3 attempts (the policy shipped until Decemb
 | 50% | 79.7% | 50 s | 170 s | 2.42 | 2.47 |
 | 30% | 55.9% | 110 s | 170 s | 4.22 | 3.02 |
 
-The harness checks itself: every simulated share sits inside its 95% interval around the closed form 1 − (1 − 0.8 × answer rate)^attempts, so the policy neither stops early nor calls extra.
+**What this changes in the recommendation.** When contacts answer often (70% or more), the limit hardly matters: both policies confirm almost every incident with under 2 dials each. When they rarely answer (30%), the limit decides the outcome: 3 attempts confirm 55.9% of incidents, no limit confirms 92.7% within 10 minutes, for about the same dials per confirmed help (4.33 against 4.22). The price is time and calls to the contact line: the 90th percentile rises from 170 s to 430 s, and an incident that never gets an answer dials about once a minute until the person stops it (`CostSweepTest`). That is why the shipped app has no limit but has **Stop automatic calls** and **Settings → Automatic calls** (threat T12). The sweep starts calling after the description, as in the explain-first flow; with call on start the first dial comes earlier by however long the person takes to start talking.
+
+The harness checks itself: in the limited conditions every simulated share sits inside its 95% interval around the closed form 1 − (1 − 0.8 × answer rate)^attempts, so the policy neither stops early nor calls extra.
 
 ## 2. Varying the limiting conditions
 

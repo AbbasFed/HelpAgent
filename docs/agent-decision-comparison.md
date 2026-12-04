@@ -11,12 +11,12 @@ HelpAgent makes one model decision: when a sentence about the person matches no 
 | The words read aloud for any topic | **Fixed text** in `cards.json`; no model writes or edits it | `GuidanceMatcher`, `cards.json` |
 | Topics for sentences the matcher knows | **Deterministic** whole-word matching with negation handling | `GuidanceMatcher` |
 | Whether a reply is a usable topic | **Deterministic check**: the first word must be one of the topic ids | `GuidedAgent.suggest` |
-| When and whom to call, retries, limits | **Policy** (`policy.json`) and the number allow-list | `PolicyEngine`, `NumberSafety` |
+| When and whom to call, retries (no call limit by default; the user or Settings stops them) | **Policy** (`policy.json`), the Automatic calls setting and the number allow-list | `PolicyEngine`, `NumberSafety` |
 | That help was promised, that responders arrived, that a task is done | **The user** | `IncidentCoordinator`, `InvariantsTest` |
 
 ## Why rules alone struggle
 
-The word matcher only knows the phrases listed for each topic. On the team's own 86 labelled sentences it missed 4 ("he is gasping", "his lips are turning blue"). The four sentences in fixtures 09 to 12 ("he keeps rubbing his chest and looks grey", "he says his chest feels heavy", "his left arm is numb and he is sweating") are also missed. A new phrasing can always appear. Adding keywords catches the ones already seen. A model can generalise to new wording, but on a phone it is slow and it makes mistakes, so its role has to be bounded.
+The word matcher only knows the phrases listed for each topic. On the team's own labelled sentences it first missed 4 of 86 ("he is gasping", "his lips are turning blue", both found again in a phone test on December 4); keywords were added, and it now misses 2 of 88 ("she touched the stove", "there is red liquid everywhere"). The four sentences in fixtures 09 to 12 ("he keeps rubbing his chest and looks grey", "he says his chest feels heavy", "his left arm is numb and he is sweating") are also missed. A new phrasing can always appear. Adding keywords catches the ones already seen. A model can generalise to new wording, but on a phone it is slow and it makes mistakes, so its role has to be bounded.
 
 ## Same cases, three designs
 
