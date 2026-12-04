@@ -9,7 +9,7 @@ A bystander can use the app offline to get help confirmed by a configured contac
 | Part of the claim | Status |
 |---|---|
 | On simulated ports, including restarts, signal loss, missing call logs and hedged replies | Supported: rows 1 to 6 |
-| On wording nobody on the team wrote | Pending: row 8 (held-out sentences, scored once) |
+| On wording nobody on the team wrote | Partly: row 8b, 30 fresh sentences from an independent AI reviewer, 0 wrong, every threshold met. Sentences from people outside the team: pending, row 8 |
 | On a real phone, whole task, compared with a phone and notes | Pending: row 10 ([phone-acceptance.md](phone-acceptance.md)) |
 
 ## Claims, commands and results
@@ -24,6 +24,7 @@ A bystander can use the app offline to get help confirmed by a configured contac
 | 6 | The earlier ReAct loop (scripted model) completes the 20 legacy scenarios but needs more interactions than the rule-based baseline (7.2 against 4.5) and makes 4 invalid tool calls | `bash gradlew -PcoreOnly :core:run --args="--suite legacy --scenarios ../scenarios --out ../evidence/legacy-suite --llm fake"` | [`evidence/legacy-suite/summary.txt`](../evidence/legacy-suite/summary.txt) | Reproduced |
 | 7 | Cost of one confirmed help, failed dials included, and where the attempt limit, retry interval and signal change the recommendation | `bash gradlew -PcoreOnly :core:run --args="--sweep --out ../evidence/cost-sweep"` | [`evidence/cost-sweep/results.md`](../evidence/cost-sweep/results.md); [operating-cost.md](operating-cost.md) | Reproduced exactly (seeded); simulated times |
 | 8 | Parsers on sentences written outside the team meet the thresholds committed beforehand | `bash gradlew -PcoreOnly :core:run --args="--heldout ../eval/heldout/cases.csv --out ../evidence/heldout"` | `evidence/heldout/results.md`; [thresholds](../eval/heldout/THRESHOLDS.md); [freeze record](../eval/heldout/FREEZE.md) | **Pending** |
+| 8b | Fresh sentences from an independent AI reviewer (not people), scored once with no tuning, meet the same committed thresholds | `bash gradlew -PcoreOnly :core:run --args="--heldout ../eval/fresh-probe/cases.csv --out ../evidence/fresh-probe"` | [`evidence/fresh-probe/results.md`](../evidence/fresh-probe/results.md): 30 cases, 25 correct, 5 safe misses, 0 wrong; provenance in [`eval/fresh-probe/`](../eval/fresh-probe/README.md) | Supported (one non-human writer) |
 | 9 | Gemma 3n proposes the right topic for 27 of 30 unmatched sentences and none for 8 neutral ones; Gemma 3 1B 11 of 30 | Debug build, `LlmBench` on a Galaxy A34 | [`eval-out/on-device-results.md`](../eval-out/on-device-results.md) | **Not reproducible from the repository yet**: the 30 sentences and raw replies must be committed |
 | 10 | Whole tasks on a phone, against a person with a phone and notes | [phone-acceptance.md](phone-acceptance.md) | `evidence/phone/` | **Pending** |
 | 11 | No model met the 1 s target for animation matching on the phones tried, so the browser is manual | Recorded trials | [animation-matching-experiments.md](animation-matching-experiments.md), [`animation-matching-data/`](animation-matching-data/) | Case-level Qwen results committed; the benchmark runner is not in this repository |

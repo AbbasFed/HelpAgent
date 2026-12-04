@@ -36,7 +36,7 @@ The stand-in (`ScenarioRunner.scriptedTopicModel`) replies with the text a fixtu
 | 11 | Model proposes the **wrong** topic (burn), user says No | no steps | no steps | asks about burn, reads nothing |
 | 12 | Model replies with a sentence instead of an id | no steps | no steps | proposal dropped: no question, nothing from the reply is said |
 
-All 36 runs pass. `ScenarioSuiteTest` asserts the 09, 11 and 12 rows from the traces on every pull request. Results: [`evidence/guided-suite/`](../evidence/guided-suite/).
+All 39 runs pass (13 fixtures × 3 controllers). `ScenarioSuiteTest` asserts the 09, 11 and 12 rows from the traces on every pull request. Results: [`evidence/guided-suite/`](../evidence/guided-suite/).
 
 ## A decision that changed the outcome
 

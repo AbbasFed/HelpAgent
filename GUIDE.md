@@ -293,7 +293,8 @@ rest after the call.
 **Testing and evidence**
 - Tested mainly on a Samsung Galaxy A34 (Android 16), and the guided checks on a Redmi Note 13 Pro+.
   Speech recognition, hotspot and background behaviour vary between phone makers.
-- The accuracy figures come from sentences the team wrote. Sentences from people outside the team
+- The accuracy figures come from sentences the team wrote. 30 fresh sentences from an independent AI reviewer
+  were scored once with no tuning: 0 wrong, 5 safe misses (`eval/fresh-probe`). Sentences from people outside the team
   (`eval/heldout`) are not scored yet, and the timed comparison with a person using a plain phone
   (`docs/phone-acceptance.md`, part B) has not been run.
 - The cost figures (calls and time per confirmed help) are simulated, not measured on a network.

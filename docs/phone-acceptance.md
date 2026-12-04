@@ -6,8 +6,8 @@ This is the run on a real phone that the simulator cannot replace. It checks who
 
 | Field | Value |
 |---|---|
-| Code commit (`git rev-parse --short HEAD`) | `c2fe149` (tag `v1.0`) |
-| APK built from that commit (`app-debug.apk`, size or SHA-256) | debug build, SHA-256 `db7c09ee7fc7ef794dca0246c5aafd45db60e9e741f7a543bbabd31461179fe1` (same code as `HelpAgent-1.0.apk`) |
+| Code commit (`git rev-parse --short HEAD`) | Fill in at the run. Planned against `c2fe149` (v1.0); the current release is `1b3f77f` (tag `v1.0.3`), which starts calling on **Call for help now**, so update the cards' first step before running |
+| APK built from that commit (`app-debug.apk`, size or SHA-256) | Fill in at the run (`HelpAgent-1.0.3.apk`: SHA-256 `30fd500fded16cd7dd9c85a77bab2af891979f32e81a5465799f2bd985f7c547`) |
 | Phone, Android version | Samsung Galaxy A34, Android 16 |
 | Contact phones (teammates who agreed, numbers not written here) | Test phone (one number for every demo contact): phone B, held by the operator |
 | Operator / second observer | Abbas / the app's own record, read with `scripts/phone_timeline.py` after each card (no second person was available: stated as a limit) |

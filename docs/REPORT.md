@@ -79,12 +79,14 @@ nothing added, and a negated action ("don't do CPR") never opens a guide. Closin
 | Unit and integration tests | 264 tests in 36 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
 | Legacy scenario suite (ReAct agent vs rules) | 20/20 each; agent: 4 invalid tool calls caught, 1 fallback | [`evidence/legacy-suite/`](../evidence/legacy-suite/) |
 | Guided scenario suite (no model, scripted topic model, rules) | 13/13 each, 0 dials outside the allow-list in 39 runs | [`evidence/guided-suite/`](../evidence/guided-suite/) |
+| Fresh sentences from an independent reviewer (not people) | 30 sentences scored once at `v1.0.3` with no tuning: 25 correct, 5 safe misses, **0 wrong**; every committed threshold met | [`eval/fresh-probe/`](../eval/fresh-probe/README.md), [`evidence/fresh-probe/`](../evidence/fresh-probe/results.md) |
 | Held-out sentences written outside the team | Protocol, thresholds and freeze record committed; scoring pending | [`eval/heldout/`](../eval/heldout/README.md) |
 | Feature accuracy on 258 labelled sentences | 0 wrong in every feature; 2/98 first-aid sentences missed | `eval-out/feature-accuracy.md` |
 | On the phone (Galaxy A34) | Gemma 3n 27/30 topic suggestions right, 0 false; Gemma 1B 11/30, 8/8 false | `eval-out/on-device-results.md` |
 | Cost per confirmed help (1,000 seeded incidents per condition) | Shipped policy (no limit, 10-minute window): 1.42 dials at a 90% answer rate, 4.33 at 30%. At 30% the limit decides the outcome: 92.7% confirmed with no limit against 55.9% with 3 attempts, at a 90th percentile of 430 s against 170 s; the retry interval changes only time | [operating-cost.md](operating-cost.md), [`evidence/cost-sweep/`](../evidence/cost-sweep/) |
 
-Limits of this evidence: the labelled sentences and scenarios were written by the team; the
+Limits of this evidence: the labelled sentences and scenarios were written by the team, and the only fresh
+sentences so far come from one AI reviewer, not people; the
 simulator uses a fake clock; the timed human comparison is specified but not yet run.
 
 ## 6. Depth: one decision traced from failure to change
