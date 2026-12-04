@@ -1,0 +1,37 @@
+name: Build merged HelpAgent app
+on:
+  push:
+    branches: [habib/main-phone-test-ead3abf]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ead3abf8ef4b24516b5c1e901d90eceb7e20e0cb
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+      - name: Build unmodified source and verify signature
+        run: |
+          test "$(git rev-parse HEAD)" = "ead3abf8ef4b24516b5c1e901d90eceb7e20e0cb"
+          git diff --exit-code
+          bash gradlew --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk HelpAgent-main-ead3abf.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs HelpAgent-main-ead3abf.apk
+          sha256sum HelpAgent-main-ead3abf.apk
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HelpAgent-main-ead3abf.apk
+          path: HelpAgent-main-ead3abf.apk
+          archive: false
