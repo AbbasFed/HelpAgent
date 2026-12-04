@@ -128,6 +128,14 @@ data class HelperSessionInfo(
 )
 
 @Serializable
+enum class RedCrossCallStatus(val summary: String) {
+    DIALER_OPENED("The phone dialer was opened. Call outcome unknown."),
+    NO_ANSWER("The user reported no answer."),
+    NO_HELP("The user reported that someone answered without providing help."),
+    INSTRUCTIONS("The user reported receiving instructions on the call."),
+}
+
+@Serializable
 data class IncidentState(
     val incidentId: String,
     val startedAt: Long,
@@ -160,6 +168,7 @@ data class IncidentState(
     val described: Boolean = false,
     /** A guidance topic the model suggested and the user has not confirmed yet. */
     val suggestedTopicId: String? = null,
+    val redCrossCall: RedCrossCallStatus? = null,
 ) {
     val hasStarted: Boolean
         get() = described || phase != IncidentPhase.ACTIVE || contactAttempts.isNotEmpty() ||

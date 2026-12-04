@@ -63,6 +63,7 @@ object StatusAnswers {
     }
 
     fun calls(s: IncidentState, config: AppConfig, now: Long): String {
+        s.redCrossCall?.let { return it.summary }
         if (s.contactAttempts.isEmpty()) return "I haven't called anyone yet. " + progress(s, config, now)
         val lines = s.contactAttempts.takeLast(3).map { describe(it, config) }
         return lines.joinToString(" ") + " " + progress(s, config, now)

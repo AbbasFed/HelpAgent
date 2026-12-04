@@ -69,7 +69,7 @@ class AppGraph private constructor(val context: Context) {
     val store = IncidentStore(persistence, clock, ids)
     val speaker = AndroidSpeaker(context) { settings.voice }
     val location = AndroidLocationProvider(context)
-    val dialer = AndroidDialer(context, { settings.allowedNumbers }, { config.policy }, speaker)
+    val dialer = AndroidDialer(context, { emptyList() }, { config.policy }, speaker)
     val signal = AndroidSignalMonitor(context)
     /** Follows the GPS while the app is on screen (started and stopped by the activity). */
     val gps by lazy { edu.aub.helpagent.platform.GpsWatcher(context, { store.current.incidentId }) { coordinator.submit(it) } }
@@ -83,7 +83,7 @@ class AppGraph private constructor(val context: Context) {
     }.getOrDefault("")
 
     // Everything below depends on config; it is rebuilt when settings change via rebuild().
-    @Volatile var policy = PolicyEngine(config); private set
+    @Volatile var policy = PolicyEngine(config, automatedCallsEnabled = false); private set
     @Volatile var registry: ToolRegistry; private set
     @Volatile var handover: edu.aub.helpagent.core.tools.HandoverSession; private set
     @Volatile var ctx: ToolContext; private set
@@ -116,7 +116,6 @@ class AppGraph private constructor(val context: Context) {
         controller = buildController()
         coordinator = IncidentCoordinator({ ctx }, { executor }, { handover }) { controller }
         coordinator.start(scope)
-        edu.aub.helpagent.platform.CallWatcher(context, store, scope) { coordinator.submit(it) }.start()
     }
 
     /**
@@ -149,7 +148,7 @@ class AppGraph private constructor(val context: Context) {
     /** Call after settings change. Store, scheduler and coordinator keep running. */
     fun rebuild() {
         val cfg = config
-        policy = PolicyEngine(cfg)
+        policy = PolicyEngine(cfg, automatedCallsEnabled = false)
         val (r, h) = ToolRegistry.standard(cfg, speaker)
         registry = r; handover = h
         ctx = ToolContext(store, cfg, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub)

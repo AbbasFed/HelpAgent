@@ -32,6 +32,7 @@ import edu.aub.helpagent.core.helpers.HelperAdvice
 import edu.aub.helpagent.core.model.IncidentPhase
 import edu.aub.helpagent.core.model.IncidentState
 import edu.aub.helpagent.core.model.QuestionKind
+import edu.aub.helpagent.core.model.RedCrossCallStatus
 import edu.aub.helpagent.core.tools.ToolCall
 import edu.aub.helpagent.core.tools.ToolNames
 import kotlinx.coroutines.launch
@@ -46,6 +47,7 @@ fun Dashboard(
     now: Long,
     onOpenHelpers: () -> Unit,
     onOpenChat: () -> Unit,
+    onRedCrossOutcome: (ButtonKind) -> Unit,
 ) {
     val speaking by vm.speaking.collectAsState()
     val busy by vm.busy.collectAsState()
@@ -54,7 +56,7 @@ fun Dashboard(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        NowCard(vm, state, now)
+        NowCard(vm, state, now, onRedCrossOutcome)
         if (lastMessage != null) {
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenChat),
@@ -103,14 +105,24 @@ fun Dashboard(
 }
 
 @Composable
-private fun NowCard(vm: MainViewModel, state: IncidentState, now: Long) {
+private fun NowCard(
+    vm: MainViewModel,
+    state: IncidentState,
+    now: Long,
+    onRedCrossOutcome: (ButtonKind) -> Unit,
+) {
     val status = helpStatusView(state, now, vm.graph.config)
-    val question = state.pendingQuestion?.takeUnless { state.phase.isClosed }
+    val call = state.redCrossCall
+    val question = state.pendingQuestion?.takeUnless { state.phase.isClosed || call == RedCrossCallStatus.DIALER_OPENED }
     val (title, detail, color, background) = when {
         state.phase.isClosed -> PanelText(status.title, status.detail, status.color, Color.White)
         state.phase == IncidentPhase.RESPONDER_ARRIVED -> PanelText(
             "Responders are here", "Review the summary, then finish the handover.", Palette.Teal, Palette.GreenBg,
         )
+        call == RedCrossCallStatus.DIALER_OPENED -> prompt("How did the call go?", "Choose what happened.")
+        call == RedCrossCallStatus.INSTRUCTIONS -> prompt("Receiving instructions", "Open the animations to follow along with the dispatcher.")
+        call == RedCrossCallStatus.NO_ANSWER || call == RedCrossCallStatus.NO_HELP ->
+            prompt("Continue in chat", "Tell HelpAgent what happened.")
         question?.kind == QuestionKind.CALL_OUTCOME -> PanelText(
             if (state.activeCall?.answered == true) "Did they confirm help?" else "How did the call go?",
             "Choose the outcome when the call ends.", Palette.Ink, Palette.BlueBg,
@@ -122,13 +134,19 @@ private fun NowCard(vm: MainViewModel, state: IncidentState, now: Long) {
         question?.kind == QuestionKind.RESPONDER_CONFIRM -> prompt(question.text)
         question?.kind == QuestionKind.HANDOVER_CORRECTION -> prompt(question.text)
         !state.described -> prompt("What happened?", "Speak, type or choose a quick answer.")
-        else -> PanelText(status.title, status.detail, Palette.Ink, status.bg)
+        else -> prompt("Call for help", "Open your phone dialer, then report how the call went.")
     }
     Surface(Modifier.fillMaxWidth(), color = background, shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, color = color)
             if (detail.isNotBlank()) Text(detail, fontSize = 15.sp, lineHeight = 21.sp, color = Palette.Ink)
-            question?.let { QuickReplies(vm, state, it.kind, it.options) }
+            if (state.phase == IncidentPhase.ACTIVE && call == RedCrossCallStatus.DIALER_OPENED) {
+                BigOutlinedButton("Answered — show instructions", Palette.Teal) { onRedCrossOutcome(ButtonKind.RED_CROSS_INSTRUCTIONS) }
+                BigOutlinedButton("Answered, but no help", Palette.Blue) { onRedCrossOutcome(ButtonKind.RED_CROSS_NO_HELP) }
+                BigOutlinedButton("No answer", Palette.Blue) { onRedCrossOutcome(ButtonKind.RED_CROSS_NO_ANSWER) }
+            } else if (call != RedCrossCallStatus.INSTRUCTIONS && call != RedCrossCallStatus.NO_ANSWER && call != RedCrossCallStatus.NO_HELP) {
+                question?.let { QuickReplies(vm, state, it.kind, it.options) }
+            }
             if (state.retry != null && !state.retryCancelledByUser && state.activeCall == null) {
                 TextButton(onClick = { vm.button(ButtonKind.CANCEL) }) {
                     Text("Stop automatic calls", color = Palette.Red)

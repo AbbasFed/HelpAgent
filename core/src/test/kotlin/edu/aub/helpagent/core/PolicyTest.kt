@@ -3,6 +3,7 @@ package edu.aub.helpagent.core
 import edu.aub.helpagent.core.data.ContactType
 import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.events.Event
+import edu.aub.helpagent.core.model.RedCrossCallStatus
 import edu.aub.helpagent.core.model.AttemptResult
 import edu.aub.helpagent.core.model.HelpStatus
 import edu.aub.helpagent.core.model.Location
@@ -23,6 +24,31 @@ import kotlin.test.assertTrue
 
 /** Section 5 policy rules. */
 class PolicyTest {
+    @Test
+    fun `manual Red Cross flow keeps automatic calls off and records user reports`() = runTest {
+        val h = Harness(llm = null, automatedCallsEnabled = false)
+        h.start()
+        h.send(Event.Button(ButtonKind.CALL_HELP))
+        h.send(Event.UserSpeech("call an ambulance"))
+        h.send(Event.SignalChanged(false))
+        h.send(Event.SignalChanged(true))
+        h.send(Event.RetryDue(null))
+        assertTrue(h.dialer.dialed.isEmpty())
+
+        h.send(Event.Button(ButtonKind.RED_CROSS_NO_ANSWER))
+        assertEquals(null, h.state.redCrossCall)
+        h.send(Event.Button(ButtonKind.RED_CROSS_DIALER))
+        assertEquals(RedCrossCallStatus.DIALER_OPENED, h.state.redCrossCall)
+        h.send(Event.Button(ButtonKind.RED_CROSS_NO_ANSWER))
+        assertEquals(RedCrossCallStatus.NO_ANSWER, h.state.redCrossCall)
+        h.send(Event.Button(ButtonKind.RED_CROSS_DIALER))
+        h.send(Event.Button(ButtonKind.RED_CROSS_INSTRUCTIONS))
+        assertEquals(RedCrossCallStatus.INSTRUCTIONS, h.state.redCrossCall)
+        assertTrue(h.state.helpStatus != HelpStatus.CONFIRMED)
+        assertTrue(h.state.contactAttempts.isEmpty())
+        assertEquals(null, h.state.retry)
+    }
+
 
     private fun call(tool: String, vararg args: Pair<String, String>) =
         ToolCall(tool, buildJsonObject { args.forEach { (k, v) -> put(k, JsonPrimitive(v)) } })

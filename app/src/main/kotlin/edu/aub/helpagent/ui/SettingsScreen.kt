@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -44,7 +45,6 @@ import java.io.File
 @Composable
 fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () -> Unit, onOpenDebug: () -> Unit) {
     val settings by vm.settings.collectAsState()
-    val defaults = vm.graph.settingsRepo.defaults
 
     Scaffold(
         topBar = {
@@ -57,29 +57,22 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
     ) { inner ->
         Column(Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
 
-            SectionLabel("Phones this app may call")
-            Panel(Palette.GreyBg) {
-                Text(
-                    "For safety the app can only dial the numbers below — use your own test phones. " +
-                        "Emergency numbers (112, 140, 911…) and short codes are always refused, even if typed here.",
-                    fontSize = 14.sp, lineHeight = 20.sp,
+            SectionLabel("Emergency call")
+            if (BuildConfig.DEBUG) {
+                val placeholder = vm.graph.settingsRepo.defaults.testNumbers["test1"]
+                var demoNumber by remember { mutableStateOf(settings.testNumbers["test1"]?.takeUnless { it == placeholder }.orEmpty()) }
+                OutlinedTextField(
+                    value = demoNumber,
+                    onValueChange = { demoNumber = it; vm.setDemoCallNumber(it) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Demo phone number") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    singleLine = true,
                 )
-                VSpace(8)
-                for ((slot, label) in listOf("test1" to "Test phone 1", "test2" to "Test phone 2", "test3" to "Test phone 3")) {
-                    var v by remember(slot) { mutableStateOf(settings.testNumbers[slot] ?: "") }
-                    val isPlaceholder = v.isNotBlank() && v == defaults.testNumbers[slot]
-                    // Save shortly after typing stops, so there is no Save button to forget.
-                    LaunchedEffect(v) { delay(700); if (v.trim() != (settings.testNumbers[slot] ?: "")) vm.setTestNumber(slot, v) }
-                    OutlinedTextField(
-                        v, { v = it }, Modifier.fillMaxWidth().padding(vertical = 4.dp), singleLine = true,
-                        label = { Text(label) },
-                        placeholder = { Text("+961 70 123 456") },
-                        supportingText = { Text(if (isPlaceholder) "Placeholder — replace with a real test phone" else "Saved automatically", fontSize = 12.sp) },
-                        isError = isPlaceholder,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    )
-                }
-                Text("Directory contacts map to these phones: dispatch → 1, ambulance → 3 / 1, hospital → 2 / 3.", fontSize = 12.sp, color = Palette.Muted)
+                Text("Call for help opens this number in the phone dialer.", fontSize = 14.sp, color = Palette.Muted)
+            } else {
+                Text("Lebanese Red Cross · 140", fontWeight = FontWeight.SemiBold)
+                Text("Call Red Cross opens your phone dialer.", fontSize = 14.sp, color = Palette.Muted)
             }
 
             SectionLabel("This phone's number")

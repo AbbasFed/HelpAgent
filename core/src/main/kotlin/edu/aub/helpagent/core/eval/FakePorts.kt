@@ -102,6 +102,7 @@ class Harness(
     /** Lets a test run the coordinator with a specific controller (e.g. the guided agent the app uses). */
     controllerFactory: ((Harness) -> Controller)? = null,
     val ids: IdGenerator = CounterIdGenerator(),
+    automatedCallsEnabled: Boolean = true,
 ) {
     val speaker = FakeSpeaker()
     val location = FakeLocationProvider()
@@ -110,7 +111,7 @@ class Harness(
     val scheduler = FakeScheduler()
     val helperHub = FakeHelperHub()
     val store = IncidentStore(persistence, clock, ids)
-    val policy = PolicyEngine(config)
+    val policy = PolicyEngine(config, automatedCallsEnabled)
     val registryAndSession = ToolRegistry.standard(config, speaker)
     val registry = registryAndSession.first
     val handover = registryAndSession.second

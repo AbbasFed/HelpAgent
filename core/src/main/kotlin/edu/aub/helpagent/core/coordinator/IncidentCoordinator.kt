@@ -14,6 +14,7 @@ import edu.aub.helpagent.core.model.LocationStatus
 import edu.aub.helpagent.core.model.PendingQuestion
 import edu.aub.helpagent.core.model.QuestionKind
 import edu.aub.helpagent.core.model.RetryPlan
+import edu.aub.helpagent.core.model.RedCrossCallStatus
 import edu.aub.helpagent.core.model.TaskStatus
 import edu.aub.helpagent.core.policy.PolicyEngine
 import edu.aub.helpagent.core.helpers.HelperAdvice
@@ -102,7 +103,12 @@ class IncidentCoordinator(
         if (s.phase.isClosed || !s.hasStarted) return ControllerOutcome()
         // Helpers who joined before the restart must still be able to reach the phone.
         if (s.helperSession != null && !ctx.helperHub.isRunning()) ctx.helperHub.start()
-        s.retry?.let { if (it.dueAt > ctx.clock.now()) ctx.scheduler.scheduleRetry(it.dueAt, it.contactId) else submit(Event.RetryDue(it.contactId)) }
+        if (policy.automatedCallsEnabled) {
+            s.retry?.let { if (it.dueAt > ctx.clock.now()) ctx.scheduler.scheduleRetry(it.dueAt, it.contactId) else submit(Event.RetryDue(it.contactId)) }
+        } else if (s.retry != null || s.pendingQuestion?.kind == QuestionKind.CALL_OUTCOME) {
+            ctx.scheduler.cancelRetry()
+            store.update { it.copy(retry = null, pendingQuestion = it.pendingQuestion?.takeUnless { q -> q.kind == QuestionKind.CALL_OUTCOME }) }
+        }
         s.timers.filter { !it.finished }.forEach { t ->
             if (t.endsAt > ctx.clock.now()) ctx.scheduler.scheduleTimer(t.timerId, t.endsAt) else submit(Event.TimerFinished(t.timerId))
         }
@@ -126,7 +132,7 @@ class IncidentCoordinator(
         }
         val current = store.current
         if (event is Event.UserSpeech && !initial.described && current.described &&
-            current.phase == IncidentPhase.ACTIVE && !current.signalAvailable && current.helpStatus == HelpStatus.NOT_STARTED
+            policy.automatedCallsEnabled && current.phase == IncidentPhase.ACTIVE && !current.signalAvailable && current.helpStatus == HelpStatus.NOT_STARTED
         ) {
             handleSignalLoss(ctx.clock.now())
         }
@@ -274,7 +280,25 @@ class IncidentCoordinator(
                 ctx.speaker.speak(q)
                 null
             }
+            ButtonKind.RED_CROSS_DIALER, ButtonKind.RED_CROSS_NO_ANSWER,
+            ButtonKind.RED_CROSS_NO_HELP, ButtonKind.RED_CROSS_INSTRUCTIONS -> {
+                if (s.phase != IncidentPhase.ACTIVE) return null
+                val status = when (kind) {
+                    ButtonKind.RED_CROSS_DIALER -> RedCrossCallStatus.DIALER_OPENED
+                    ButtonKind.RED_CROSS_NO_ANSWER -> RedCrossCallStatus.NO_ANSWER
+                    ButtonKind.RED_CROSS_NO_HELP -> RedCrossCallStatus.NO_HELP
+                    else -> RedCrossCallStatus.INSTRUCTIONS
+                }
+                if (status == RedCrossCallStatus.DIALER_OPENED || s.redCrossCall == RedCrossCallStatus.DIALER_OPENED) {
+                    store.update { it.copy(redCrossCall = status).withJournal(now, "call", status.summary) }
+                }
+                null
+            }
             ButtonKind.CALL_HELP -> {
+                if (!policy.automatedCallsEnabled) {
+                    speak("Tap the call button to open the phone dialer.")
+                    return null
+                }
                 // Pressing Call help is a decision to call: it never waits for a description.
                 store.update { it.copy(described = true, pendingQuestion = it.pendingQuestion?.takeIf { q -> q.kind != QuestionKind.DESCRIBE }) }
                 callHelpNow(now); null
@@ -496,7 +520,7 @@ class IncidentCoordinator(
 
     // Once help is confirmed no call will follow, so a signal change must not promise one.
     private fun canReactToSignal(state: IncidentState): Boolean =
-        state.phase == IncidentPhase.ACTIVE && !state.retryCancelledByUser && state.helpStatus != HelpStatus.CONFIRMED &&
+        policy.automatedCallsEnabled && state.phase == IncidentPhase.ACTIVE && !state.retryCancelledByUser && state.helpStatus != HelpStatus.CONFIRMED &&
             state.contactAttempts.size < policy.policy.retry.maxAttemptsTotal &&
             (state.described || (state.hasStarted && state.helpStatus == HelpStatus.PENDING_NO_SIGNAL))
 
@@ -586,6 +610,10 @@ class IncidentCoordinator(
         // never dials an emergency number; it says so and calls the help contacts, like the Call help button.
         if (SpeechParsers.asksToCall(lower) && !edu.aub.helpagent.core.agent.StatusAnswers.isQuestion(text) && q?.kind != QuestionKind.CALL_OUTCOME) {
             store.journal("ask", "user asked to call: $text")
+            if (!policy.automatedCallsEnabled) {
+                speak("Tap the call button to open the phone dialer.")
+                return null
+            }
             if (SpeechParsers.namesEmergencyNumber(lower)) speak("I can't dial emergency numbers from this app. I'll call your help contacts instead.")
             callHelpNow(now)
             if (!store.current.described && store.current.activeCall == null) speak("Tell me what happened.")

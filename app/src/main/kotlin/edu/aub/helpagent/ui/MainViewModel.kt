@@ -1,6 +1,9 @@
 package edu.aub.helpagent.ui
 
 import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import edu.aub.helpagent.AppGraph
@@ -97,16 +100,36 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         graph.rebuild()
     }
 
-    fun setTestNumber(slot: String, number: String) {
-        graph.settingsRepo.update { it.copy(testNumbers = it.testNumbers + (slot to number.trim())) }
-        graph.rebuild()
+    fun setDemoCallNumber(number: String) {
+        graph.settingsRepo.update { it.copy(testNumbers = it.testNumbers + ("test1" to number.trim())) }
     }
 
-    /** True once at least one test number differs from the shipped placeholders. */
-    fun testNumbersConfigured(): Boolean {
-        val s = settings.value
-        val d = graph.settingsRepo.defaults.testNumbers
-        return s.allowedNumbers.any { n -> n !in d.values }
+    fun openRedCrossDialer(): Boolean {
+        val context = getApplication<Application>()
+        stopTalking()
+        val destination = if (edu.aub.helpagent.BuildConfig.DEBUG) {
+            val number = graph.settings.testNumbers["test1"].orEmpty()
+            val verdict = edu.aub.helpagent.core.tools.NumberSafety.check(number, listOf(number), graph.config.policy)
+            if (number == graph.settingsRepo.defaults.testNumbers["test1"] ||
+                verdict != edu.aub.helpagent.core.tools.NumberSafety.Verdict.Allowed
+            ) {
+                Toast.makeText(context, "Set a valid demo phone number in Settings.", Toast.LENGTH_LONG).show()
+                return false
+            }
+            edu.aub.helpagent.core.tools.NumberSafety.normalize(number)
+        } else {
+            "140"
+        }
+        val dial = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", destination, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(dial)
+            submit(Event.Button(ButtonKind.RED_CROSS_DIALER))
+            true
+        } catch (_: android.content.ActivityNotFoundException) {
+            Toast.makeText(context, "Open your phone app and dial $destination.", Toast.LENGTH_LONG).show()
+            false
+        }
     }
 
     /** Turns the "Help me, agent" listener on or off. Returns false if the microphone is not allowed. */

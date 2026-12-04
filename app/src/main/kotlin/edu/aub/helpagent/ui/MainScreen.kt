@@ -75,6 +75,7 @@ import edu.aub.helpagent.core.model.HelpStatus
 import edu.aub.helpagent.core.model.IncidentPhase
 import edu.aub.helpagent.core.model.IncidentState
 import edu.aub.helpagent.core.model.QuestionKind
+import edu.aub.helpagent.core.model.RedCrossCallStatus
 import edu.aub.helpagent.platform.SpeechInput
 import java.io.File
 import java.text.SimpleDateFormat
@@ -94,9 +95,7 @@ fun MainScreen(
     onOpenAnimations: (fromIncident: Boolean) -> Unit,
 ) {
     val state by vm.state.collectAsState()
-    val settings by vm.settings.collectAsState()
     val now by vm.now.collectAsState()
-    val hasContacts = remember(settings) { vm.testNumbersConfigured() }
     val capturePhoto = rememberPhotoAction(vm)
     val openIncident = state.hasStarted && !state.phase.isClosed
     var sheet by rememberSaveable { mutableStateOf<IncidentSheet?>(null) }
@@ -158,16 +157,22 @@ fun MainScreen(
         },
         bottomBar = {
             if (state.hasStarted) {
-                IncidentControls(vm, state, onFirstAid = { sheet = IncidentSheet.FIRST_AID }, onStartNew = { confirmNew = true })
+                IncidentControls(
+                    vm, state, onOpenChat, { onOpenAnimations(true) },
+                    capturePhoto, onStartNew = { confirmNew = true },
+                )
             }
         },
         containerColor = Palette.GreyBg,
     ) { insets ->
         Surface(Modifier.fillMaxSize().padding(insets), color = Palette.GreyBg) {
             if (state.hasStarted) {
-                Dashboard(vm, state, now, onOpenHelpers, onOpenChat)
+                Dashboard(vm, state, now, onOpenHelpers, onOpenChat) { kind ->
+                    vm.button(kind)
+                    if (kind == ButtonKind.RED_CROSS_INSTRUCTIONS) onOpenAnimations(true) else onOpenChat()
+                }
             } else {
-                HomeContent(vm, hasContacts, onOpenSettings) { sheet = IncidentSheet.FIRST_AID }
+                HomeContent(vm) { sheet = IncidentSheet.FIRST_AID }
             }
         }
     }
@@ -200,9 +205,11 @@ fun MainScreen(
                             SheetAction("Read the handover summary") { sheet = null; vm.button(ButtonKind.PREPARE_HANDOVER) }
                             SheetAction("Get someone nearby to help") { sheet = null; onOpenHelpers() }
                             SheetAction("Repeat the last message") { sheet = null; vm.button(ButtonKind.REPEAT) }
-                            if (vm.canSendPhotos) SheetAction("Take a photo") { sheet = null; capturePhoto() }
+                            if (state.phase == IncidentPhase.ACTIVE && state.redCrossCall != null) {
+                                SheetAction("Open the dialer again") { sheet = null; vm.openRedCrossDialer() }
+                            }
                         }
-                        if (state.phase.isClosed) SheetAction("First aid") { sheet = IncidentSheet.FIRST_AID }
+                        SheetAction("Browse first-aid guides") { sheet = IncidentSheet.FIRST_AID }
                         SheetAction("Conversation") { sheet = null; onOpenChat() }
                         SheetAction("Call history and timers") { sheet = IncidentSheet.DETAILS }
                         SheetAction("Open location map") { sheet = null; onOpenMap() }
@@ -220,31 +227,19 @@ fun MainScreen(
 }
 
 @Composable
-private fun HomeContent(vm: MainViewModel, hasContacts: Boolean, onOpenSettings: () -> Unit, onOpenFirstAid: () -> Unit) {
+private fun HomeContent(vm: MainViewModel, onOpenFirstAid: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Someone needs help?", color = Palette.Ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
-        Text("Start an incident to tell Help Agent what happened.", color = Palette.Muted, fontSize = 16.sp, lineHeight = 22.sp)
+        Text("Start an incident to call for help or open chat.", color = Palette.Muted, fontSize = 16.sp, lineHeight = 22.sp)
         BigButton("Start incident", Palette.Red) { vm.startIncident() }
         OutlinedButton(
             onClick = onOpenFirstAid,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             shape = RoundedCornerShape(14.dp),
         ) { Text("Browse first aid", color = Palette.Teal, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
-
-        if (!hasContacts) {
-            Surface(shape = RoundedCornerShape(14.dp), color = Color.White) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
-                    Text("Set a test contact before calling.", color = Palette.Muted, fontSize = 14.sp,
-                        modifier = Modifier.padding(top = 10.dp))
-                    TextButton(onClick = onOpenSettings, contentPadding = PaddingValues(horizontal = 0.dp)) {
-                        Text("Add a test contact")
-                    }
-                }
-            }
-        }
 
         Text("University course demo. The first-aid guidance has not been medically reviewed.",
             fontSize = 12.sp, lineHeight = 17.sp, color = Palette.Muted)
@@ -289,43 +284,35 @@ private fun IncidentDetails(vm: MainViewModel, state: IncidentState, now: Long) 
 }
 
 @Composable
-private fun IncidentControls(vm: MainViewModel, state: IncidentState, onFirstAid: () -> Unit, onStartNew: () -> Unit) {
+private fun IncidentControls(
+    vm: MainViewModel,
+    state: IncidentState,
+    onOpenChat: () -> Unit,
+    onOpenInstructions: () -> Unit,
+    onPhoto: (() -> Unit)?,
+    onStartNew: () -> Unit,
+) {
     Surface(color = Color.White) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
             HorizontalDivider(color = Palette.GreyBg)
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (state.phase.isClosed) {
-                    BigButton("Start a new incident", Palette.Red, onClick = onStartNew)
-                } else {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        when {
-                            state.phase == IncidentPhase.RESPONDER_ARRIVED -> BigButton(
-                                "Finish handover", Palette.Teal, modifier = Modifier.weight(1.7f),
-                            ) { vm.button(ButtonKind.HANDED_OVER) }
-                            state.helpStatus == HelpStatus.CONFIRMED -> BigButton(
-                                "Responders are here", Palette.Teal, modifier = Modifier.weight(1.7f),
-                            ) { vm.button(ButtonKind.RESPONDER_ARRIVED) }
-                            else -> {
-                                val calling = state.activeCall != null
-                                val limit = state.contactAttempts.size >= vm.graph.config.policy.retry.maxAttemptsTotal
-                                val label = when {
-                                    calling -> "Call in progress"
-                                    limit -> "Call limit reached"
-                                    else -> "Call help now"
-                                }
-                                BigButton(label, Palette.Red, modifier = Modifier.weight(1.7f),
-                                    enabled = !calling && !limit) { vm.button(ButtonKind.CALL_HELP) }
-                            }
-                        }
-                        OutlinedButton(
-                            onClick = onFirstAid,
-                            modifier = Modifier.weight(1f).heightIn(min = 60.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                        ) { Text("First aid", color = Palette.Teal, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+                when {
+                    state.phase.isClosed -> BigButton("Start a new incident", Palette.Red, onClick = onStartNew)
+                    state.phase == IncidentPhase.RESPONDER_ARRIVED -> BigButton("Finish handover", Palette.Teal) {
+                        vm.button(ButtonKind.HANDED_OVER)
                     }
-                    TalkBar(vm, state)
+                    state.redCrossCall == RedCrossCallStatus.INSTRUCTIONS ->
+                        BigButton("Receiving instructions", Palette.Teal, onClick = onOpenInstructions)
+                    state.canCallForHelpAgain -> {
+                        BigButton("Open chat", Palette.Blue, onClick = onOpenChat)
+                        BigOutlinedButton("Call for help again", Palette.Red) { vm.openRedCrossDialer() }
+                    }
+                    else -> BigButton(
+                        if (edu.aub.helpagent.BuildConfig.DEBUG) "Call for help" else "Call Red Cross · 140",
+                        Palette.Red, icon = Icons.Default.Call, onClick = { vm.openRedCrossDialer() },
+                    )
                 }
+                if (!state.phase.isClosed) TalkBar(vm, state, onPhoto)
             }
         }
     }
@@ -401,11 +388,15 @@ private fun rememberPhotoAction(vm: MainViewModel): () -> Unit {
         pendingPath = null
     }
     return {
-        val file = vm.newPhotoFile()
-        pendingPath = file.absolutePath
-        runCatching {
-            camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
-        }.onFailure { pendingPath = null }
+        if (vm.canSendPhotos) {
+            val file = vm.newPhotoFile()
+            pendingPath = file.absolutePath
+            runCatching {
+                camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
+            }.onFailure { pendingPath = null }
+        } else {
+            android.widget.Toast.makeText(context, "Enable the photo-capable model in Settings.", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 }
 
@@ -457,6 +448,10 @@ private fun TalkBar(vm: MainViewModel, state: IncidentState, onPhoto: (() -> Uni
     }
 }
 
+private val IncidentState.canCallForHelpAgain: Boolean
+    get() = phase == IncidentPhase.ACTIVE &&
+        (redCrossCall == RedCrossCallStatus.NO_ANSWER || redCrossCall == RedCrossCallStatus.NO_HELP)
+
 /** The full transcript, which can also be reviewed after an incident ends. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -474,8 +469,16 @@ fun ChatScreen(vm: MainViewModel, onBack: () -> Unit, onOpenGuide: (String) -> U
         bottomBar = {
             if (!state.phase.isClosed) {
                 Surface(color = Color.White) {
-                    Column(Modifier.navigationBarsPadding().imePadding().padding(12.dp)) {
-                        TalkBar(vm, state, photo.takeIf { vm.canSendPhotos })
+                    Column(
+                        Modifier.navigationBarsPadding().imePadding().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (state.canCallForHelpAgain) {
+                            BigOutlinedButton("Call for help again", Palette.Red) {
+                                if (vm.openRedCrossDialer()) onBack()
+                            }
+                        }
+                        TalkBar(vm, state, photo)
                     }
                 }
             }
