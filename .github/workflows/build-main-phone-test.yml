@@ -1,0 +1,37 @@
+name: Build exact main for phone testing
+on:
+  push:
+    branches: [habib/main-phone-test-a3effdf]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: a3effdfd25eeaf5cf26851f038115ecb16e70fa2
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+      - name: Build unmodified source and verify signature
+        run: |
+          test "$(git rev-parse HEAD)" = "a3effdfd25eeaf5cf26851f038115ecb16e70fa2"
+          git diff --exit-code
+          bash gradlew --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk HelpAgent-main-a3effdf.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs HelpAgent-main-a3effdf.apk
+          sha256sum HelpAgent-main-a3effdf.apk
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HelpAgent-main-a3effdf.apk
+          path: HelpAgent-main-a3effdf.apk
+          archive: false
