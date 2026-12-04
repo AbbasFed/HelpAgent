@@ -76,9 +76,10 @@ class CallDemoContactTool : Tool {
                 retry = null,
             ).withJournal(now, "call", "calling ${contact.name} ($number)")
         }
-        // The call matters more than whatever is still being read out: cut it, announce briefly, dial.
-        ctx.speaker.stop()
-        ctx.speaker.speak("I'm calling ${contact.name.removeSuffix(" (demo)")} now.")
+        // Shown, not spoken. Found on the phone: cutting the speech to say "I'm calling X now" meant the
+        // first-aid steps for the first description were never heard, and the call itself cut the
+        // announcement after "I'm". The dialer lets the current sentence finish, then calls.
+        ctx.store.update { it.copy(lastSpoken = "Calling ${contact.name.removeSuffix(" (demo)")} now.") }
         return when (val r = ctx.dialer.dial(number)) {
             DialResult.Initiated -> buildJsonObject {
                 put("result", JsonPrimitive("INITIATED")); put("attempt_id", JsonPrimitive(attempt.id))

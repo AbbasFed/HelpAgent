@@ -58,8 +58,10 @@ class FakeDialer(var fail: String? = null) : Dialer {
 
 class FakeSpeaker : Speaker {
     val spoken = mutableListOf<String>()
+    /** Each stop() is recorded as the number of sentences spoken before it, so a test can see what it cut. */
+    val stops = mutableListOf<Int>()
     override fun speak(text: String) { spoken += text }
-    override fun stop() {}
+    override fun stop() { stops += spoken.size }
     val last: String? get() = spoken.lastOrNull()
 }
 

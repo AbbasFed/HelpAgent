@@ -41,6 +41,21 @@ class RealUserCasesTest {
     }
 
     @Test
+    fun `the first-aid steps for the first description are not cut by the call, and the call is shown, not spoken`() = runTest {
+        // Found on the phone: the call tool stopped the speech to say "I'm calling X now", so the steps were
+        // never heard, and the call itself cut the announcement after "I'm".
+        val h = app(); h.start()
+        h.send(Event.UserSpeech("my friend is lying on the floor and his lips are turning blue"))
+        assertEquals(1, h.dialer.dialed.size)
+        val steps = h.config.cards.topic("not_breathing")!!.say
+        val at = h.speaker.spoken.indexOfFirst { steps in it }
+        assertTrue(at >= 0, "the steps were not spoken: ${h.speaker.spoken}")
+        assertTrue(h.speaker.stops.none { it > at }, "speech was stopped after the steps started: stops ${h.speaker.stops}")
+        assertTrue(h.speaker.spoken.none { "I'm calling" in it }, "${h.speaker.spoken}")
+        assertTrue(h.state.lastSpoken.orEmpty().startsWith("Calling "), "the screen shows the call: ${h.state.lastSpoken}")
+    }
+
+    @Test
     fun `a spoken question with no question mark and a misheard word does not start the calls`() = runTest {
         // Found on the phone: "is help coming?" was heard as "Is health coming", taken as the report, and phone B was called.
         for (q in listOf("Is health coming", "are they coming", "when will someone come", "will the ambulance come", "how long")) {
