@@ -98,8 +98,7 @@ class IncidentCoordinator(
     /** Called once on app start when a persisted incident exists: re-arms timers/retries and tells the controller. */
     suspend fun restore(): ControllerOutcome {
         val s = store.current
-        // A closed incident is only kept for the record: no timers, no retries, no helpers, nothing said.
-        if (s.phase == IncidentPhase.HANDED_OVER) return ControllerOutcome()
+        if (s.phase.isClosed || !s.hasStarted) return ControllerOutcome()
         // Helpers who joined before the restart must still be able to reach the phone.
         if (s.helperSession != null && !ctx.helperHub.isRunning()) ctx.helperHub.start()
         s.retry?.let { if (it.dueAt > ctx.clock.now()) ctx.scheduler.scheduleRetry(it.dueAt, it.contactId) else submit(Event.RetryDue(it.contactId)) }
@@ -111,11 +110,24 @@ class IncidentCoordinator(
 
     /** Processes one event fully (deterministic effects, then controller). Sequential by design. */
     suspend fun process(event: Event): ControllerOutcome {
+        val initial = store.current
+        // A background connection event must not open an incident or start its guidance.
+        if (event is Event.SignalChanged && !canReactToSignal(initial)) {
+            handleSignal(event.available, ctx.clock.now())
+            return ControllerOutcome().also { outcome -> listeners.forEach { it(event, outcome) } }
+        }
+        if (initial.phase.isClosed && event !is Event.CallEnded && event !is Event.Start) return ControllerOutcome()
         store.journal("event", event.describe())
         val forController = preprocess(event)
         var outcome = ControllerOutcome()
         if (forController != null) {
             outcome = controllerProvider().handle(forController)
+        }
+        val current = store.current
+        if (event is Event.UserSpeech && !initial.described && current.described &&
+            current.phase == IncidentPhase.ACTIVE && !current.signalAvailable && current.helpStatus == HelpStatus.NOT_STARTED
+        ) {
+            handleSignalLoss(ctx.clock.now())
         }
         matchHelpers()
         askPlaceDetail()
@@ -148,9 +160,7 @@ class IncidentCoordinator(
                     speak("Okay, I'm with you. Let's get help.")
                     policy.cardFor("incident_start")?.let { runTool(ToolNames.SHOW_CARD, "card_id" to it) }
                 }
-                // A new incident starts with "signal available"; check the real state once so an
-                // incident begun without signal is PENDING_NO_SIGNAL from the first second.
-                if (store.current.signalAvailable && !ctx.signal.cellularAvailable()) handleSignal(false, now)
+                handleSignal(ctx.signal.cellularAvailable(), now)
                 event
             }
 
@@ -279,13 +289,16 @@ class IncidentCoordinator(
                 runTool(ToolNames.SPEAK_HANDOVER)
                 null
             }
-            ButtonKind.HANDED_OVER -> {
+            ButtonKind.HANDED_OVER, ButtonKind.END_INCIDENT -> {
+                val handedOver = kind == ButtonKind.HANDED_OVER
+                ctx.speaker.stop()
                 cancelRetries(now, byUser = false)
                 ctx.scheduler.cancelAll()
-                // The responders have taken over: stop listening to helpers too.
                 if (ctx.helperHub.isRunning()) ctx.helperHub.stop()
-                store.update { it.copy(phase = IncidentPhase.HANDED_OVER, pendingQuestion = null, retry = null).withJournal(now, "phase", "handed over (user confirmed)") }
-                speak("That's everything handed over. Thank you, you did well.")
+                val phase = if (handedOver) IncidentPhase.HANDED_OVER else IncidentPhase.ENDED
+                val record = if (handedOver) "handed over (user confirmed)" else "incident ended by user"
+                store.update { it.copy(phase = phase, pendingQuestion = null).withJournal(now, "phase", record) }
+                if (handedOver) speak("That's everything handed over. Thank you, you did well.")
                 null
             }
             ButtonKind.CANCEL -> { cancelRetries(now, byUser = true); speak("Okay, I've stopped the automatic calls. Tap Call help whenever you want me to try again."); null }
@@ -480,21 +493,18 @@ class IncidentCoordinator(
         }
     }
 
+    private fun canReactToSignal(state: IncidentState): Boolean =
+        state.phase == IncidentPhase.ACTIVE && (state.described ||
+            (state.hasStarted && state.helpStatus == HelpStatus.PENDING_NO_SIGNAL))
+
     private suspend fun handleSignal(available: Boolean, now: Long) {
         val before = store.current
         // Android can report the same state twice; saying "no signal" twice helps nobody.
         if (available == before.signalAvailable) return
         store.update { it.copy(signalAvailable = available) }
-        // A closed incident only remembers the signal state; it does not speak, show steps or retry.
-        if (before.phase == IncidentPhase.HANDED_OVER) return
+        if (!canReactToSignal(before)) return
         if (!available) {
-            ctx.scheduler.cancelRetry()
-            store.update { s ->
-                s.copy(helpStatus = if (s.helpStatus in setOf(HelpStatus.ATTEMPTING, HelpStatus.NOT_STARTED) && s.activeCall == null) HelpStatus.PENDING_NO_SIGNAL else s.helpStatus)
-                    .withJournal(now, "signal", "signal lost")
-            }
-            policy.cardFor("no_signal")?.let { runTool(ToolNames.SHOW_CARD, "card_id" to it) }
-            store.journal("signal", "no signal: calls will resume when it returns")
+            handleSignalLoss(now)
         } else {
             store.journal("signal", "signal back")
             // The "No signal" step no longer applies; go back to the standing instruction.
@@ -509,6 +519,16 @@ class IncidentCoordinator(
                 handleRetryDue(s.retry?.contactId, now)
             }
         }
+    }
+
+    private suspend fun handleSignalLoss(now: Long) {
+        ctx.scheduler.cancelRetry()
+        store.update { s ->
+            val waitingForSignal = s.helpStatus in setOf(HelpStatus.ATTEMPTING, HelpStatus.NOT_STARTED) && s.activeCall == null
+            s.copy(helpStatus = if (waitingForSignal) HelpStatus.PENDING_NO_SIGNAL else s.helpStatus)
+                .withJournal(now, "signal", "signal lost")
+        }
+        policy.cardFor("no_signal")?.let { runTool(ToolNames.SHOW_CARD, "card_id" to it) }
     }
 
     private fun cancelRetries(now: Long, byUser: Boolean) {

@@ -77,7 +77,6 @@ class MainActivity : ComponentActivity() {
                         Screen.MAIN -> MainScreen(
                             vm,
                             onOpenSettings = { screen = Screen.SETTINGS },
-                            onOpenDebug = { screen = Screen.DEBUG },
                             onOpenHelpers = { screen = Screen.HELPERS },
                             onOpenMap = { screen = Screen.MAP },
                             onOpenGuide = openGuide,

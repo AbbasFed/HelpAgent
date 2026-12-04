@@ -34,7 +34,7 @@ object Chat {
     private val buttonLabels = mapOf(
         "REPEAT" to "Say that again", "DONE" to "Yes, done", "NOT_DONE" to "Not yet", "SOMETHING_CHANGED" to "Something changed",
         "CALL_HELP" to "Call help", "PREPARE_HANDOVER" to "Read me the handover", "RESPONDER_ARRIVED" to "The responder is here",
-        "HANDED_OVER" to "Handed over", "CANCEL" to "Stop the automatic calls",
+        "HANDED_OVER" to "Handed over", "END_INCIDENT" to "Ended the incident", "CANCEL" to "Stop the automatic calls",
     )
     private val outcomeLabels = mapOf(
         "NO_ANSWER" to "Nobody answered", "ACCEPTED" to "They accepted — help is coming",

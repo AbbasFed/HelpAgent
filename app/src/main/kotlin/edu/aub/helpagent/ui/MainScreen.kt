@@ -25,9 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LocalHospital
@@ -40,6 +38,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,10 +66,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import edu.aub.helpagent.BuildConfig
 import edu.aub.helpagent.core.agent.StatusAnswers
 import edu.aub.helpagent.core.data.AgentMode
 import edu.aub.helpagent.core.events.ButtonKind
@@ -85,17 +82,12 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-/**
- * Section 7: one main screen. Top: where we are in four plain steps. Middle: the dashboard (what
- * is happening now with its buttons, the illustrated first-aid grid, the other actions). Bottom:
- * Call help and the talk bar. The conversation has its own screen.
- */
+/** Incident status and quick replies come first, with calling and input within reach. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     vm: MainViewModel,
     onOpenSettings: () -> Unit,
-    onOpenDebug: () -> Unit,
     onOpenHelpers: () -> Unit,
     onOpenGuide: (String) -> Unit,
     onOpenChat: () -> Unit,
@@ -105,7 +97,37 @@ fun MainScreen(
     val state by vm.state.collectAsState()
     val settings by vm.settings.collectAsState()
     val now by vm.now.collectAsState()
-    val started = state.journal.isNotEmpty()
+    val started = state.hasStarted
+    var confirmEnd by remember { mutableStateOf(false) }
+    var confirmNew by remember { mutableStateOf(false) }
+    if (confirmEnd && !state.phase.isClosed) {
+        AlertDialog(
+            onDismissRequest = { confirmEnd = false },
+            title = { Text("End this incident?") },
+            text = { Text("This stops future retries and timers. You can still review the incident on this phone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmEnd = false
+                    vm.button(ButtonKind.END_INCIDENT)
+                }) { Text("End incident", color = Palette.Red) }
+            },
+            dismissButton = { TextButton(onClick = { confirmEnd = false }) { Text("Keep open") } },
+        )
+    }
+    if (confirmNew && state.phase.isClosed) {
+        AlertDialog(
+            onDismissRequest = { confirmNew = false },
+            title = { Text("Start a new incident?") },
+            text = { Text("The new incident will replace the saved record for this one.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmNew = false
+                    vm.startIncident()
+                }) { Text("Start new incident") }
+            },
+            dismissButton = { TextButton(onClick = { confirmNew = false }) { Text("Keep record") } },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -122,15 +144,17 @@ fun MainScreen(
                     },
                     actions = {
                         IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, "Settings") }
-                        if (BuildConfig.DEBUG_DRAWER) IconButton(onClick = onOpenDebug) { Icon(Icons.Default.BugReport, "Debug") }
+                        if (started && !state.phase.isClosed) {
+                            TextButton(onClick = { confirmEnd = true }) { Text("End incident", color = Palette.Red) }
+                        }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
                 )
-                if (started) StepHeader(vm, state, now)
+                if (started) IncidentDetails(vm, state, now)
                 HorizontalDivider(color = Palette.GreyBg)
             }
         },
-        bottomBar = { if (started) BottomArea(vm, state, onOpenHelpers, onOpenGuide) },
+        bottomBar = { if (started) BottomArea(vm, state, onOpenHelpers) { confirmNew = true } },
         containerColor = Color.White,
     ) { inner ->
         Box(Modifier.fillMaxSize().padding(inner)) {
@@ -150,14 +174,9 @@ private fun HomeContent(vm: MainViewModel, mode: AgentMode, modelPath: String, c
     VSpace(24)
     Text("Someone needs help?", fontSize = 32.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
     VSpace(8)
-    Text("Press start. I will ask what happened, call for help, and stay with you until it arrives.", fontSize = 18.sp, lineHeight = 26.sp, color = Palette.Muted)
-    VSpace(24)
-    BigButton("START", Palette.Red, icon = Icons.Default.Call, subtitle = "Nobody is called until you tell me what happened") { vm.startIncident() }
-    VSpace(24)
-    HowStep("1", "Tell me what happened", "Speak or type, in your own words.")
-    HowStep("2", "I call for help", "I try your contacts one by one and call again if nobody answers.")
-    HowStep("3", "I guide you", "Illustrated first-aid steps, one at a time, read aloud.")
-    HowStep("4", "I brief the responders", "When they arrive, I read them a summary.")
+    Text("Tell me what happened by speaking, typing or tapping a quick reply.", fontSize = 17.sp, lineHeight = 24.sp, color = Palette.Muted)
+    VSpace(20)
+    BigButton("Start incident", Palette.Red, icon = Icons.Default.MedicalServices) { vm.startIncident() }
 
     // Things that would stop the app working when it matters; shown only when they apply.
     if (!vm.testNumbersConfigured()) {
@@ -177,7 +196,7 @@ private fun HomeContent(vm: MainViewModel, mode: AgentMode, modelPath: String, c
             Text("The optional AI model is not installed. Everything still works; the app just won't suggest a topic for unusual sentences or look at photos.", fontSize = 13.sp, lineHeight = 19.sp, color = Palette.Muted)
         }
     }
-    SectionLabel("Learn the steps now — no emergency needed")
+    SectionLabel("First aid")
     BigOutlinedButton("Browse animations", Palette.Teal, onClick = onOpenAnimations)
     VSpace(8)
     FirstAidGrid(vm.graph.config.cards.guidance, onOpenGuide)
@@ -186,56 +205,20 @@ private fun HomeContent(vm: MainViewModel, mode: AgentMode, modelPath: String, c
 }
 
 @Composable
-private fun HowStep(n: String, title: String, text: String) {
-    Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
-        Surface(color = Palette.GreyBg, shape = CircleShape, modifier = Modifier.size(36.dp)) {
-            Box(contentAlignment = Alignment.Center) { Text(n, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Palette.Ink) }
-        }
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(text, fontSize = 14.sp, lineHeight = 20.sp, color = Palette.Muted)
-        }
-    }
-}
-
-/* ---------------- header: four steps and what is happening now ---------------- */
-
-private fun currentStep(s: IncidentState): Int = when {
-    // Help has arrived: every step is done.
-    s.phase == IncidentPhase.HANDED_OVER || s.phase == IncidentPhase.RESPONDER_ARRIVED -> 5
-    !s.described -> 1
-    s.location.status == LocationStatus.UNKNOWN || s.location.status == LocationStatus.AMBIGUOUS -> if (s.contactAttempts.isEmpty()) 2 else 3
-    s.helpStatus != HelpStatus.CONFIRMED -> 3
-    else -> 4
-}
-
-@Composable
-private fun StepHeader(vm: MainViewModel, state: IncidentState, now: Long) {
+private fun IncidentDetails(vm: MainViewModel, state: IncidentState, now: Long) {
     val config = vm.graph.config
-    val step = currentStep(state)
     var expanded by remember { mutableStateOf(false) }
-    val sv = helpStatusView(state, now, config)
-    Column(Modifier.fillMaxWidth().background(Color.White).clickable { expanded = !expanded }.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            listOf("Explain", "Location", "Call", "Help coming").forEachIndexed { i, label ->
-                val n = i + 1
-                val done = step > n
-                val active = step == n
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Surface(color = if (done) Palette.Green else if (active) Palette.Red else Palette.GreyBg, shape = CircleShape, modifier = Modifier.size(26.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (done) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
-                            else Text("$n", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (active) Color.White else Palette.Muted)
-                        }
-                    }
-                    Text(label, fontSize = 12.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal, color = if (active) Palette.Ink else Palette.Muted, textAlign = TextAlign.Center)
-                }
-            }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Call history and timers", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (expanded) "Collapse details" else "Show details", tint = Palette.Muted)
         }
-        Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, "Call details", tint = Palette.Muted, modifier = Modifier.size(18.dp).align(Alignment.CenterHorizontally))
         AnimatedVisibility(expanded) {
-            Column(Modifier.padding(top = 6.dp)) {
+            Column(Modifier.padding(bottom = 12.dp)) {
                 InfoPill(Icons.Default.LocationOn, locationText(state), Palette.Blue)
                 state.timers.filter { !it.finished }.forEach { t -> VSpace(4); InfoPill(Icons.Default.Timer, "${t.label}: ${fmtCountdown(secondsLeft(t.endsAt, now))}", Palette.Blue) }
                 VSpace(8)
@@ -252,15 +235,13 @@ private fun StepHeader(vm: MainViewModel, state: IncidentState, now: Long) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BottomArea(vm: MainViewModel, state: IncidentState, onOpenHelpers: () -> Unit, onOpenGuide: (String) -> Unit) {
+private fun BottomArea(vm: MainViewModel, state: IncidentState, onOpenHelpers: () -> Unit, onStartNew: () -> Unit) {
     var showMore by remember { mutableStateOf(false) }
     Surface(color = Color.White, shadowElevation = 10.dp) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
-            if (state.phase == IncidentPhase.HANDED_OVER) {
+            if (state.phase.isClosed) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("This incident is closed. The record is kept on this phone.", fontSize = 14.sp, color = Palette.Muted)
-                    VSpace(8)
-                    BigButton("Start a new incident", Palette.Red) { vm.startIncident() }
+                    BigButton("Start a new incident", Palette.Red, onClick = onStartNew)
                 }
             } else if (state.phase == IncidentPhase.RESPONDER_ARRIVED) {
                 // No more calls once the responders are here: the one step left is to hand over.
@@ -269,19 +250,40 @@ private fun BottomArea(vm: MainViewModel, state: IncidentState, onOpenHelpers: (
                 }
                 TalkBar(vm, state) { showMore = true }
             } else {
-                val calling = state.activeCall != null
-                Button(
-                    { vm.button(ButtonKind.CALL_HELP) }, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp).height(58.dp), enabled = !calling, shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Red, disabledContainerColor = Palette.Red.copy(alpha = 0.4f)),
-                ) {
-                    Icon(Icons.Default.Call, null, Modifier.size(22.dp)); Spacer(Modifier.width(8.dp))
-                    Text(when { calling -> "Calling…"; state.helpStatus == HelpStatus.CONFIRMED -> "Call again"; else -> "Call help now" }, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                if (state.helpStatus != HelpStatus.CONFIRMED) {
+                    val calling = state.activeCall != null
+                    val limitReached = state.contactAttempts.size >= vm.graph.config.policy.retry.maxAttemptsTotal
+                    Button(
+                        onClick = { vm.button(ButtonKind.CALL_HELP) },
+                        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp).height(58.dp),
+                        enabled = !calling && !limitReached,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Palette.Red),
+                    ) {
+                        Icon(Icons.Default.Call, null, Modifier.size(22.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = when {
+                                calling -> "Calling…"
+                                limitReached -> "Call limit reached"
+                                else -> "Call help now"
+                            },
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
+                    if (state.retry != null && !state.retryCancelledByUser) {
+                        TextButton(onClick = { vm.button(ButtonKind.CANCEL) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                            Text("Stop automatic calls", color = Palette.Red)
+                        }
+                    }
                 }
                 TalkBar(vm, state) { showMore = true }
             }
         }
     }
-    if (showMore) ModalBottomSheet(onDismissRequest = { showMore = false }, containerColor = Color.White) {
+    if (showMore && !state.phase.isClosed) ModalBottomSheet(onDismissRequest = { showMore = false }, containerColor = Color.White) {
         MoreSheet(vm, state, onOpenHelpers) { showMore = false }
     }
 }
@@ -298,10 +300,9 @@ private fun MoreSheet(vm: MainViewModel, state: IncidentState, onOpenHelpers: ()
                 BigOutlinedButton("Read me the summary", Palette.Blue, subtitle = "Hear what I will tell the responders") { vm.button(ButtonKind.PREPARE_HANDOVER); close() }
             }
             IncidentPhase.RESPONDER_ARRIVED -> BigButton("Handed over — finish", Palette.Teal, subtitle = "Closes the incident. No more calls are made.") { vm.button(ButtonKind.HANDED_OVER); close() }
-            IncidentPhase.HANDED_OVER -> Unit
+            IncidentPhase.HANDED_OVER, IncidentPhase.ENDED -> Unit
         }
         BigOutlinedButton("Get people nearby to help", Palette.Grey, subtitle = "They scan a code and I text each one a task") { onOpenHelpers(); close() }
-        if (state.retry != null && !state.retryCancelledByUser) BigOutlinedButton("Stop calling automatically", Palette.Red, subtitle = "You can still press Call help yourself") { vm.button(ButtonKind.CANCEL); close() }
         BigOutlinedButton("Say that again", Palette.Grey, subtitle = "Repeats the last thing I said") { vm.button(ButtonKind.REPEAT); close() }
     }
 }

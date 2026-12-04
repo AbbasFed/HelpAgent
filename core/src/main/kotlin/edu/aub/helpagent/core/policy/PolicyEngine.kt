@@ -99,7 +99,7 @@ class PolicyEngine(private val config: AppConfig) {
             ToolNames.BUILD_HANDOVER,
             ToolNames.SPEAK_HANDOVER,
         )
-        if (state.phase == IncidentPhase.HANDED_OVER) return allowed
+        if (state.phase.isClosed) return allowed
 
         allowed += ToolNames.UPDATE_TASK
         allowed += ToolNames.SHOW_CARD

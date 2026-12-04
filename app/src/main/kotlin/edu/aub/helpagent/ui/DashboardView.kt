@@ -83,8 +83,8 @@ fun Dashboard(
         if (state.phase == IncidentPhase.ACTIVE) {
             VSpace(12)
             BigOutlinedButton(
-                "I’m receiving instructions", Palette.Teal,
-                subtitle = "Browse animations",
+                "Browse first-aid animations", Palette.Teal,
+                subtitle = "Follow the instructions you’re receiving",
                 onClick = onOpenAnimations,
             )
         }
@@ -149,11 +149,11 @@ fun Dashboard(
             }
         }
 
-        if (state.phase != IncidentPhase.HANDED_OVER) {
-            SectionLabel("First aid — tap for step-by-step help")
+        if (!state.phase.isClosed) {
+            SectionLabel("First-aid steps")
             FirstAidGrid(vm.graph.config.cards.guidance, onOpenGuide)
 
-            SectionLabel("More")
+            SectionLabel("Incident actions")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionTile("Something changed", Icons.Default.ChangeCircle, Palette.Purple, Modifier.weight(1f)) { vm.button(ButtonKind.SOMETHING_CHANGED) }
                 if (state.phase == IncidentPhase.ACTIVE) ActionTile("Responders are here", Icons.Default.LocalHospital, Palette.Teal, Modifier.weight(1f)) { vm.button(ButtonKind.RESPONDER_ARRIVED) }
@@ -183,7 +183,7 @@ private fun NowCard(vm: MainViewModel, state: IncidentState, now: Long) {
     val q = state.pendingQuestion
     val calling = state.activeCall != null
     val (title, detail, color, bg) = when {
-        state.phase == IncidentPhase.HANDED_OVER -> Quad("Handed over", "The responders have taken over. The record is kept on this phone.", Palette.Grey, Palette.GreyBg)
+        state.phase.isClosed -> Quad(sv.title, sv.detail, sv.color, sv.bg)
         state.phase == IncidentPhase.RESPONDER_ARRIVED -> Quad("The responders are here", "I'm reading them the summary. You can say “pause”, “repeat” or “more detail”.", Palette.Teal, Palette.GreenBg)
         !state.described -> Quad("What happened?", "Tell me in your own words, or tap one. I'll call for help as soon as you do.", Palette.Ink, Palette.BlueBg)
         q?.kind == QuestionKind.LOCATION -> Quad("Where are you?", "Say or type a place nearby, like a building, a street or a landmark.", Palette.Ink, Palette.BlueBg)

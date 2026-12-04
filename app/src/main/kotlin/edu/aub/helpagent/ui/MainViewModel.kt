@@ -49,7 +49,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val now: StateFlow<Long> = _now
 
     init {
-        if (graph.store.restored && graph.store.current.phase != edu.aub.helpagent.core.model.IncidentPhase.HANDED_OVER && graph.store.current.journal.isNotEmpty()) {
+        if (graph.store.restored && graph.store.current.hasStarted && !graph.store.current.phase.isClosed) {
             _restoredNotice.value = true
             IncidentService.ensureRunning(app)
             viewModelScope.launch { graph.coordinator.restore() }
@@ -78,7 +78,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun openGuide(id: String) {
         stopTalking()
         // Browsing the steps from the home screen, with no incident running, records nothing.
-        if (state.value.journal.isNotEmpty() && state.value.phase != edu.aub.helpagent.core.model.IncidentPhase.HANDED_OVER) submit(Event.GuideOpened(id))
+        if (state.value.hasStarted && !state.value.phase.isClosed) submit(Event.GuideOpened(id))
     }
     fun speakStep(text: String) { graph.speaker.stop(); graph.speaker.speak(text) }
 
