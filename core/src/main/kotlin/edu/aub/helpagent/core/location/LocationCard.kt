@@ -62,7 +62,8 @@ data class LocationCard(
         append("GPS accurate to about ").append(rounded()).append(" m (").append(grade.words).append(").")
     }
 
-    fun rounded(): Int = if (accuracyM < 10) accuracyM.toInt().coerceAtLeast(1) else (accuracyM.toInt() / 5) * 5
+    /** Phones report a few metres when they are really this good at best: never claim better than 10 m. */
+    fun rounded(): Int = if (accuracyM < 10) 10 else (accuracyM.toInt() / 5) * 5
 
     companion object {
         /** A card from the GPS alone (no map): still gives the Plus Code and the accuracy. */
@@ -126,6 +127,11 @@ object NearbyDescriber {
             .filter { it.second <= reach }
             .sortedBy { (f, d, _) -> d * (1.0 + 0.6 * LANDMARK_RANK.getValue(f.type)) }
             .distinctBy { it.first.name.lowercase() }
+            // The same shop is often in the map twice (English and Arabic name): one per kind within 30 m.
+            .fold(mutableListOf<Triple<MapFeature, Int, String>>()) { kept, c ->
+                if (kept.none { k -> k.first.type == c.first.type && PlaceTalk.distanceAndDirection(k.first.lat, k.first.lng, c.first.lat, c.first.lng).first < 30 }) kept += c
+                kept
+            }
             .take(3)
             .map { (f, d, dir) -> NearbyLandmark(f.name, f.type, d, dir) }
 

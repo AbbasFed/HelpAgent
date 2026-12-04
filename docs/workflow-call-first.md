@@ -51,8 +51,8 @@ START ──► [Call for help now]  (default, biggest)      [Help me find where
 | # | Phase | Status |
 |---|---|---|
 | 1 | Location engine + location card (Plus Code, accuracy grade, street/area/landmarks from the offline map, GPS warm-up, card on home + incident screens and in the handover) | done |
-| 2 | Call first: START dials at once; "Help me find where I am" as the second option | next |
-| 3 | Call outcome + calm retry ("Did they say help is coming?"; guidance as the main screen while waiting) | |
+| 2 | Call first: "Call for help now" dials at once; "Help me find where I am" reads the location card and opens the map, calling nobody until asked | done |
+| 3 | Call outcome + calm retry ("Did they say help is coming?"; guidance as the main screen while waiting) | next |
 | 4 | During the call: speaker, app back in front, quiet, location card + animation buttons | |
 | 5 | After the call: "What did they tell you?" → steps + animations; fix "what should I do", general fallback steps, spelling tolerance | |
 | 6 | No-signal path: guide, 112, queued SMS with the location, bystander screen | |

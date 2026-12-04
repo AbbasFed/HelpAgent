@@ -68,10 +68,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun userSaid(text: String) { stopTalking(); submit(Event.UserSpeech(text)) }
     fun startListening() { stopTalking(); speech.start() }
 
-    fun startIncident() {
+    fun startIncident(mode: edu.aub.helpagent.core.events.StartMode? = null) {
         IncidentService.ensureRunning(getApplication())
         _restoredNotice.value = false
-        graph.coordinator.startIncident()
+        graph.coordinator.startIncident(mode = mode)
     }
 
     /** Opening the illustrated steps is recorded for the handover; the step screen does the talking. */

@@ -90,10 +90,10 @@ class IncidentCoordinator(
         }
     }
 
-    fun startIncident(goal: String? = null) {
+    fun startIncident(goal: String? = null, mode: edu.aub.helpagent.core.events.StartMode? = null) {
         store.reset(goal)
         ctx.scheduler.cancelAll()
-        submit(Event.Start(goal ?: store.current.goal))
+        submit(Event.Start(goal ?: store.current.goal, mode))
     }
 
     /** Called once on app start when a persisted incident exists: re-arms timers/retries and tells the controller. */
@@ -149,6 +149,11 @@ class IncidentCoordinator(
         return when (event) {
             is Event.Start -> {
                 store.update { it.copy(goal = event.goal) }
+                if (event.mode != null) {
+                    // Handled completely here: the controller's own start sequence would ask or call again.
+                    startByChoice(event.mode, now)
+                    return null
+                }
                 if (ctx.config.settings.explainFirst) {
                     // Ask first; look for a GPS fix quietly meanwhile. Nobody is called until the user
                     // has said what happened, or presses Call help (which always calls at once).
@@ -307,6 +312,34 @@ class IncidentCoordinator(
     }
 
     /** The Call-help button never depends on the LLM or on location. */
+    /**
+     * Call-first start. CALL_NOW dials before anything is asked: the dispatcher is the expert, and the
+     * location card is read from GPS that was already warming up. FIND_LOCATION tells the user where
+     * the phone is first; nobody is called until they press Call help or say what happened.
+     */
+    private suspend fun startByChoice(mode: edu.aub.helpagent.core.events.StartMode, now: Long) {
+        runTool(ToolNames.GET_LOCATION)
+        handleSignal(ctx.signal.cellularAvailable(), now)
+        when (mode) {
+            edu.aub.helpagent.core.events.StartMode.CALL_NOW -> {
+                store.update { it.copy(described = true).withJournal(now, "start", "call now") }
+                if (store.current.signalAvailable) speak("Calling for help now. Your location is on the screen, ready to read to them.")
+                callHelpNow(now)
+            }
+            edu.aub.helpagent.core.events.StartMode.FIND_LOCATION -> {
+                store.journal("start", "find location first")
+                val card = store.current.location.card
+                val q = if (card != null) {
+                    "Here's where you are. ${card.text()} Check it against what you see. Tap Call help when you're ready, or tell me what happened."
+                } else {
+                    "I'm still finding your position. Tell me anything you can see, like a shop, a mosque or a street sign. Tap Call help whenever you're ready."
+                }
+                store.update { it.copy(pendingQuestion = PendingQuestion(if (card != null) QuestionKind.DESCRIBE else QuestionKind.LOCATION, q)).withJournal(now, "ask", q) }
+                ctx.speaker.speak(q); interactions++
+            }
+        }
+    }
+
     suspend fun callHelpNow(now: Long) {
         val s = store.current
         if (s.activeCall != null) { runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to s.activeCall!!.id); return }

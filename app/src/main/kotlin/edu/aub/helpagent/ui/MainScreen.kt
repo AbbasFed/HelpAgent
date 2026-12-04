@@ -167,7 +167,7 @@ fun MainScreen(
             if (state.hasStarted) {
                 Dashboard(vm, state, now, onOpenHelpers, onOpenChat)
             } else {
-                HomeContent(vm, hasContacts, onOpenSettings) { sheet = IncidentSheet.FIRST_AID }
+                HomeContent(vm, hasContacts, onOpenSettings, onOpenMap) { sheet = IncidentSheet.FIRST_AID }
             }
         }
     }
@@ -220,14 +220,20 @@ fun MainScreen(
 }
 
 @Composable
-private fun HomeContent(vm: MainViewModel, hasContacts: Boolean, onOpenSettings: () -> Unit, onOpenFirstAid: () -> Unit) {
+private fun HomeContent(vm: MainViewModel, hasContacts: Boolean, onOpenSettings: () -> Unit, onOpenMap: () -> Unit, onOpenFirstAid: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Someone needs help?", color = Palette.Ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
-        Text("Start an incident to tell Help Agent what happened.", color = Palette.Muted, fontSize = 16.sp, lineHeight = 22.sp)
-        BigButton("Start incident", Palette.Red) { vm.startIncident() }
+        Text("Call first. Your location is ready to read to them.", color = Palette.Muted, fontSize = 16.sp, lineHeight = 22.sp)
+        // Call-first workflow: calling is the default; finding the place is the second choice.
+        BigButton("Call for help now", Palette.Red, icon = Icons.Default.Call) { vm.startIncident(edu.aub.helpagent.core.events.StartMode.CALL_NOW) }
+        OutlinedButton(
+            onClick = { vm.startIncident(edu.aub.helpagent.core.events.StartMode.FIND_LOCATION); onOpenMap() },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            shape = RoundedCornerShape(14.dp),
+        ) { Text("Help me find where I am", color = Palette.Blue, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
         val here by vm.graph.here.collectAsState()
         LocationCardView(here)
         OutlinedButton(

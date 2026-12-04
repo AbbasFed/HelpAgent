@@ -98,6 +98,19 @@ class LocationCardTest {
     }
 
     @Test
+    fun `the same shop listed in two languages is named once`() {
+        val features = listOf(
+            MapFeature("Omar Bin Abdul Aziz Mosque", LANDMARK, "mosque", 33.8735, 35.5010),
+            MapFeature("Mhaidly", LANDMARK, "pharmacy", 33.8738, 35.5012),
+            MapFeature("محيدلة", LANDMARK, "pharmacy", 33.8739, 35.5011),
+            MapFeature("Jalloul", LANDMARK, "fuel", 33.8737, 35.4998),
+        )
+        val card = NearbyDescriber.describe(33.87300, 35.50050, 10.0, features)
+        assertEquals(setOf("Omar Bin Abdul Aziz Mosque", "Mhaidly", "Jalloul"), card.landmarks.map { it.name }.toSet())
+        assertTrue("about 10 m" in card.text(), "never claims better than 10 m: ${card.text()}")
+    }
+
+    @Test
     fun `steps and footpaths are not given as the street`() {
         val card = NearbyDescriber.describe(33.8992, 35.4795, 10.0, bliss)
         assertTrue(card.street != "Chemistry Stairs", card.street)
