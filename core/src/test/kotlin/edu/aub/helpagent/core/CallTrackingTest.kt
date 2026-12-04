@@ -1,10 +1,12 @@
 package edu.aub.helpagent.core
 
 import edu.aub.helpagent.core.agent.StatusAnswers
+import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.model.AttemptResult
 import edu.aub.helpagent.core.model.ContactAttempt
 import edu.aub.helpagent.core.model.HelpStatus
+import edu.aub.helpagent.core.model.IncidentPhase
 import edu.aub.helpagent.core.model.QuestionKind
 import edu.aub.helpagent.core.ports.LocationFix
 import edu.aub.helpagent.core.testing.Harness
@@ -56,6 +58,44 @@ class CallTrackingTest {
         assertNull(h.state.retry)
         assertEquals(1, h.dialer.dialed.size)
         assertEquals(QuestionKind.CALL_OUTCOME, h.state.pendingQuestion!!.kind)
+    }
+
+    @Test
+    fun `unknown call log restores outcome input when a different question was open`() = runTest {
+        val h = started()
+        h.start()
+        val attemptId = h.state.activeCall!!.id
+        h.send(Event.Button(ButtonKind.SOMETHING_CHANGED))
+        assertEquals(QuestionKind.FREE_TEXT, h.state.pendingQuestion?.kind)
+
+        h.send(Event.CallEnded(attemptId, totalS = 15, connectedS = null))
+        assertNull(h.state.retry)
+        val question = assertNotNull(h.state.pendingQuestion)
+        assertEquals(QuestionKind.CALL_OUTCOME, question.kind)
+        assertTrue("No answer" in question.options)
+        h.send(Event.UserSpeech("nobody answered"))
+
+        assertEquals(AttemptResult.NO_ANSWER, h.state.contactAttempts.single().result)
+        assertNotNull(h.state.retry)
+        assertEquals(1, h.dialer.dialed.size)
+    }
+
+    @Test
+    fun `late call end preserves a closed handover without speaking or arming a retry`() = runTest {
+        val h = started()
+        h.start()
+        val attemptId = h.state.activeCall!!.id
+        h.send(Event.Button(ButtonKind.HANDED_OVER))
+        val spokenBefore = h.speaker.spoken.toList()
+
+        h.send(Event.CallEnded(attemptId, totalS = 15, connectedS = 0))
+
+        assertEquals(IncidentPhase.HANDED_OVER, h.state.phase)
+        assertEquals(15, h.state.contactAttempts.single().totalS)
+        assertNull(h.state.pendingQuestion)
+        assertNull(h.state.retry)
+        assertEquals(spokenBefore, h.speaker.spoken)
+        assertEquals(1, h.dialer.dialed.size)
     }
 
     @Test
