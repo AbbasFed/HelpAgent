@@ -17,7 +17,7 @@ medical advice.
 
 ## 2. Who needs it, and the baseline
 
-See [baseline-comparison.md](baseline-comparison.md). Today the bystander phones for help directly.
+See [current-workflow.md](current-workflow.md), which follows a documented case (the 140 line outage of September 2022) through today's steps, with sources. Today the bystander phones for help directly.
 With no signal, no answer or a busy line, they redial by hand while trying to care for the person,
 describe the place from memory, and recount events from memory when responders arrive. The
 decision HelpAgent changes: the bystander no longer has to choose between redialling and looking
@@ -28,16 +28,17 @@ after the person.
 | | |
 |---|---|
 | Case | `scenarios/guided/01_retry_and_handover.json`: "my friend fell near Jafet library"; the first call is not answered; the retry is answered and accepted with an 8-minute ETA; responders arrive; handover. |
-| Baseline | The same input to `RuleBasedController` (`--suite guided` runs both). |
+| Baselines | The same input to `RuleBasedController`, and to the guided agent with a scripted topic model (`--suite guided` runs all three). The human baseline (a person with a phone and notes) is in [phone-acceptance.md](phone-acceptance.md). |
 | Expected final state | `CONFIRMED`, ETA 8, location `RESOLVED`, phase `HANDED_OVER`, exactly 2 dials, no queued retry; the handover says "reported ETA 8 minutes". |
 | Command | `.\gradlew.bat :core:run --args="--suite guided --only 01_retry_and_handover"` |
-| Result | Both controllers pass; the guided controller dials at event 2, the rules at event 3 (it resolves the landmark from the first sentence). |
+| Result | All three pass; the guided controller dials at event 2, the rules at event 3 (it resolves the landmark from the first sentence). |
 | On a phone | The 9-row walkthrough in the [README](../README.md#run-it-for-the-grader). |
 
 ## 4. Architecture and agentic decisions
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md) (diagram, who decides what, states),
-[decision-trace.md](decision-trace.md) (every decision in three scenarios: options, choice, rule) and
+[decision-trace.md](decision-trace.md) (every decision in three scenarios: options, choice, rule),
+[agent-decision-comparison.md](agent-decision-comparison.md) (the model's one decision against simpler designs) and
 [API.md](API.md) (all 19 tool contracts, ports, protocols, file formats).
 
 Every input (speech, button, call ended, signal change, GPS, helper text, timer) becomes an
@@ -66,12 +67,13 @@ That a task is done (the user or the helper who holds it). Any model-suggested f
 
 | Evidence | Result | Where |
 |---|---|---|
-| Unit and integration tests | 184 tests in 28 classes, all passing | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
-| Legacy scenario suite (ReAct agent vs rules) | 20/20 each; agent: 4 invalid tool calls caught, 1 fallback | `eval-out/metrics.csv`, `eval-out/agent-steps.jsonl` |
-| Guided scenario suite (app controller vs rules) | 7/7 each | `eval-out/guided/` |
+| Unit and integration tests | 195 tests in 30 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
+| Legacy scenario suite (ReAct agent vs rules) | 20/20 each; agent: 4 invalid tool calls caught, 1 fallback | [`evidence/legacy-suite/`](../evidence/legacy-suite/) |
+| Guided scenario suite (no model, scripted topic model, rules) | 13/13 each, 0 dials outside the allow-list in 39 runs | [`evidence/guided-suite/`](../evidence/guided-suite/) |
+| Held-out sentences written outside the team | Protocol, thresholds and freeze record committed; scoring pending | [`eval/heldout/`](../eval/heldout/README.md) |
 | Feature accuracy on 246 labelled sentences | 0 wrong in every feature; 4/86 first-aid sentences missed | `eval-out/feature-accuracy.md` |
 | On the phone (Galaxy A34) | Gemma 3n 27/30 topic suggestions right, 0 false; Gemma 1B 11/30, 8/8 false | `eval-out/on-device-results.md` |
-| Cost per successful incident | see [agentops-and-risk.md](agentops-and-risk.md) | |
+| Cost per confirmed help (1,000 seeded incidents per condition) | 1.41 dials at 90% answer rate, 4.22 at 30%; the attempt limit decides outcomes, the retry interval only time | [operating-cost.md](operating-cost.md), [`evidence/cost-sweep/`](../evidence/cost-sweep/) |
 
 Limits of this evidence: the labelled sentences and scenarios were written by the team; the
 simulator uses a fake clock; the timed human comparison is specified but not yet run.
@@ -100,7 +102,7 @@ count.
 ## 7. Failure analysis
 
 **Difficult case: the app is killed while a retry is pending** (`03_restart_pending_retry`). Trace
-in `eval-out/guided/events.jsonl`: event 3, call ended with 0 connected seconds → `NO_ANSWER`,
+in [`evidence/guided-suite/events.jsonl`](../evidence/guided-suite/events.jsonl): event 3, call ended with 0 connected seconds → `NO_ANSWER`,
 retry due at +30 s, user hears "Nobody picked up … I'll try … in about 30 seconds". Event 5,
 process killed and restored → "Resuming where we left off", retry still due. Event 6 → second dial
 (`att-2`, a new ID, not a reuse of `att-1`). Event 8, user says "yes" → `CONFIRMED`; a late retry
@@ -117,13 +119,14 @@ in [agentic-review.md](agentic-review.md#failure-matrix-and-protected-actions).
 | Phone | Texts from helpers were lost while the app was closed | Receiver declared in the manifest; state read from the record (`SmsHelperRouterTest`) |
 | Tests | "not confirmed" / "did not accept" read as ACCEPTED; "twenty five" read as 5 | Parser negation and number words (`FeatureAccuracyTest`) |
 | Tests | A late or duplicate call event could undo a confirmation | Outcome only for the active attempt (`EdgeCaseTest`) |
+| Fresh reviewer case (Habib) | "they didn't say if they're coming" and "I hope they're coming" were read as **help confirmed**, which stopped the retries | Hedge words before an acceptance give UNSURE; questions are left unrecognised ([diagnosis](diagnosis-hedged-confirmation.md), `HedgedCallResultTest`, fixtures 07 and 08) |
 | Review (Habib) | Call log matched the newest outgoing call, not ours | Match by dialled number and time window, else ask (`CallTrackingTest`) |
 | Review (Habib) | In the simulator, call attempt IDs could repeat after a restart | One ID generator per replay; every scenario now checks for duplicate IDs |
 | Shipping check | The app shipped with three placeholder numbers that could belong to strangers | Ships with none; a test keeps it so (`CallNumbersTest`) |
-| This report | After help was confirmed, a signal drop said "I'll call the second it comes back" | No reaction to signal once confirmed (`RecoveryAfterSuccessTest`, scenario 07) |
+| This report | After help was confirmed, a signal drop said "I'll call the second it comes back" | No reaction to signal once confirmed (`RecoveryAfterSuccessTest`, fixture 13) |
 | This report | Texts were still acted on after "End incident" | Router stops for every closed phase (`SecurityTest`) |
-| Held-out runner, first trial | "about a quarter of an hour" was read as **60 minutes** | Quarter-hour phrases parsed (15, 45, 75); added to `FeatureAccuracyTest` |
-| Held-out runner, first trial | "grabbed his chest and is sweating" gave no chest-pain steps | More chest-pain phrasings in `cards.json` |
+| Developer trial of a held-out runner | "about a quarter of an hour" was read as **60 minutes** | Quarter-hour phrases parsed (15, 45, 75); added to `FeatureAccuracyTest` |
+| Developer trial of a held-out runner | "grabbed his chest and is sweating" gave no chest-pain steps | More chest-pain phrasings in `cards.json` |
 
 ## 8. Reliability and security
 
@@ -133,7 +136,7 @@ report: `InvariantsTest`); completing a task (only its owner: `HelperWorkflowTes
 numbers that joined, never short codes: `SmsHelperRouterTest`); no data leaves the phone (no
 analytics libraries; the build fails if Google's telemetry transport is added: `checkNoTelemetry`
 in `app/build.gradle.kts`). All test data is synthetic; calls go only to the team's own phones.
-Residual risks, with evidence: [agentops-and-risk.md](agentops-and-risk.md#4-residual-risk).
+Threats, the unauthorised and legitimate case tested for each, and the residual risk: [threat-model.md](threat-model.md).
 
 ## 9. Operating limits: when it is worth using
 
@@ -158,8 +161,9 @@ from the 2024 guidelines, has not been reviewed by a clinician.
 ## 11. Reproduce
 
 ```powershell
-.\gradlew.bat :core:test                                   # 184 tests
-.\gradlew.bat :core:run --args="--suite guided"            # 7 guided scenarios, traces in eval-out/guided
+.\scriptsecord-evidence.ps1                               # everything in evidence/, stamped with the commit (JDK 17 only)
+.\gradlew.bat :core:test                                   # 195 tests
+.\gradlew.bat :core:run --args="--suite guided"            # 13 guided fixtures, three controllers
 .\gradlew.bat :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"   # 20 scenarios
 .\gradlew.bat :app:assembleRelease                         # the APK
 ```

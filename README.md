@@ -71,7 +71,7 @@ Optional: **More → Get someone nearby to help** (a second phone texts JOIN and
 by voice** ("Help me, agent" with the app closed), and the AI model below, which is not in the APK:
 without it the app runs its rule-based mode, which has the same calls, safety rules and guidance.
 
-**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 184 unit tests and both
+**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 195 unit tests and both
 scenario suites (20 + 13) on any computer with JDK 17 (see Build below).
 
 ## What it does
@@ -126,7 +126,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools 36). The Gradle wrap
 ```powershell
 $env:JAVA_HOME = "C:\Users\<you>\.jdks\jdk-17.0.21+9"     # or any JDK 17
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat :core:test            # 184 JVM tests
+.\gradlew.bat :core:test            # 195 JVM tests
 .\gradlew.bat :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -186,7 +186,7 @@ are acted on.
 
 ## Tests and measured accuracy
 
-`.\gradlew.bat :core:test` runs 184 tests in 28 classes (about 2 minutes). The main groups:
+`.\gradlew.bat :core:test` runs 195 tests in 30 classes (about 2 minutes). The main groups:
 
 | Group | Classes (tests) | Covers |
 |---|---|---|

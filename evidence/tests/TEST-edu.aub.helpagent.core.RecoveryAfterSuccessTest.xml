@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="edu.aub.helpagent.core.RecoveryAfterSuccessTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:20:18.193Z" hostname="ABBASYASSINELOQ" time="0.004">
+  <properties/>
+  <testcase name="after help is confirmed, stale timers, signal changes and repeated Call help leave exactly one call" classname="edu.aub.helpagent.core.RecoveryAfterSuccessTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
