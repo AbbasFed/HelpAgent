@@ -151,11 +151,39 @@ class GuidedChecksTest {
         h.say(firstReport)
         assertEquals("awake_problem", h.asking())
         h.say("Write a recipe for pasta.")
+        assertEquals("awake_problem", h.asking())
+        assertTrue(h.state.observations.none { "pasta" in it.text })
 
         assertEquals(firstReport, h.state.observations.firstOrNull { it.field == "report" }?.text)
         val beforeHandover = h.speaker.spoken.size
         h.send(Event.Button(ButtonKind.PREPARE_HANDOVER))
         assertTrue(h.speaker.spoken.drop(beforeHandover).any { it.contains(firstReport) })
+    }
+
+    @Test
+    fun `unrelated requests stay outside the incident report`() = runTest {
+        val h = app()
+        h.start()
+        h.say("tell me a joke about cats")
+        assertEquals(QuestionKind.DESCRIBE, h.state.pendingQuestion?.kind)
+        assertFalse(h.state.described)
+        assertTrue(h.state.observations.isEmpty())
+        assertTrue(h.state.lastSpoken!!.contains("what happened"))
+        assertTrue(h.dialer.dialed.isEmpty())
+    }
+
+    @Test
+    fun `status questions leave the awake-person check open and unrecorded`() = runTest {
+        val h = app(FakeLlmClient(listOf("stroke")))
+        h.start()
+        h.say("My friend collapsed, but she is awake and talking to me.")
+        val observations = h.state.observations
+        h.say("How long until they come?")
+        assertEquals("awake_problem", h.asking())
+        assertTrue(h.state.lastSpoken!!.contains("help is not confirmed"))
+        assertTrue(h.state.lastSpoken!!.contains("What's wrong"))
+        assertEquals(observations, h.state.observations)
+        assertEquals(0, h.state.checkReasks)
     }
 
     @Test

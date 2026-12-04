@@ -8,6 +8,7 @@ import edu.aub.helpagent.core.eval.TEST_SETTINGS
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.handover.HandoverBuilder
 import edu.aub.helpagent.core.model.AttemptResult
+import edu.aub.helpagent.core.model.HelpStatus
 import edu.aub.helpagent.core.model.QuestionKind
 import edu.aub.helpagent.core.ports.LocationFix
 import kotlinx.coroutines.test.runTest
@@ -77,6 +78,24 @@ class DispatcherInstructionsTest {
 
         val handover = HandoverBuilder(h.config).build(h.state, h.clock.now()).fullText(moreDetail = true)
         assertTrue("On the call they were told to: do CPR; keep his head tilted back." in handover, handover)
+    }
+
+    @Test
+    fun `uncertain arrival stays separate from dispatcher instructions`() = runTest {
+        val h = app()
+        h.start()
+        h.send(Event.UserSpeech("my friend fell"))
+        h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.REACHED_NOT_CONFIRMED))
+        val pending = h.state.pendingQuestion
+        val before = h.state.observations
+        assertEquals(QuestionKind.DISPATCH_INSTRUCTIONS, pending?.kind)
+        h.send(Event.UserSpeech("They didn't say if they're coming."))
+        assertEquals(pending, h.state.pendingQuestion)
+        assertTrue(h.state.helpStatus != HelpStatus.CONFIRMED)
+        assertNull(h.state.etaMin)
+        assertEquals(before, h.state.observations)
+        assertTrue(h.state.dispatcherInstructions.isEmpty())
+        assertTrue(h.speaker.spoken.last().contains("help is not confirmed"))
     }
 
     @Test
