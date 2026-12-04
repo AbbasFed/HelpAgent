@@ -47,6 +47,8 @@ data class Location(
     val candidates: List<String> = emptyList(),
     /** What the user said about where they are ("next to the pharmacy on Bliss Street"); reported, kept with any GPS fix. */
     val userNote: String? = null,
+    /** Street, area, landmarks and Plus Code for the latest GPS fix, ready to read to the dispatcher. */
+    val card: edu.aub.helpagent.core.location.LocationCard? = null,
 )
 
 @Serializable

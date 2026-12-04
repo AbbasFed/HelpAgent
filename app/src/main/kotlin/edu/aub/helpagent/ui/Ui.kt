@@ -196,7 +196,7 @@ private fun arrivalEstimate(state: IncidentState, now: Long): String {
 
 fun locationText(s: IncidentState): String = when (s.location.status) {
     LocationStatus.UNKNOWN -> "Location not known yet — tell me a nearby landmark"
-    LocationStatus.GPS_FIX -> "GPS position found" + (s.location.accuracyM?.let { " (±${it.toInt()} m)" } ?: "")
+    LocationStatus.GPS_FIX -> s.location.card?.text() ?: ("GPS position found" + (s.location.accuracyM?.let { " (±${it.toInt()} m)" } ?: ""))
     LocationStatus.USER_REPORTED -> "Near ${s.location.label ?: "the place you told me"}"
     LocationStatus.RESOLVED -> s.location.label ?: "Landmark found"
     LocationStatus.AMBIGUOUS -> "Which “${s.location.label ?: "place"}”? Please answer above"

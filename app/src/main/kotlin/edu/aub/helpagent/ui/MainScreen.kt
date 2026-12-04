@@ -228,6 +228,8 @@ private fun HomeContent(vm: MainViewModel, hasContacts: Boolean, onOpenSettings:
         Text("Someone needs help?", color = Palette.Ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
         Text("Start an incident to tell Help Agent what happened.", color = Palette.Muted, fontSize = 16.sp, lineHeight = 22.sp)
         BigButton("Start incident", Palette.Red) { vm.startIncident() }
+        val here by vm.graph.here.collectAsState()
+        LocationCardView(here)
         OutlinedButton(
             onClick = onOpenFirstAid,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),

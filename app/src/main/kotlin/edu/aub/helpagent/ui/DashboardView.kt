@@ -55,6 +55,9 @@ fun Dashboard(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         NowCard(vm, state, now)
+        val here by vm.graph.here.collectAsState()
+        // The incident's own card once GPS is recorded; until then, the live one kept since the app opened.
+        LocationCardView(state.location.card ?: here)
         if (lastMessage != null) {
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenChat),

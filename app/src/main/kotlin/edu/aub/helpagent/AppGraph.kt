@@ -72,7 +72,19 @@ class AppGraph private constructor(val context: Context) {
     val dialer = AndroidDialer(context, { settings.allowedNumbers }, { config.policy }, speaker)
     val signal = AndroidSignalMonitor(context)
     /** Follows the GPS while the app is on screen (started and stopped by the activity). */
-    val gps by lazy { edu.aub.helpagent.platform.GpsWatcher(context, { store.current.incidentId }) { coordinator.submit(it) } }
+    val gps by lazy { edu.aub.helpagent.platform.GpsWatcher(context, { store.current.incidentId }, onFix = ::updateHere) { coordinator.submit(it) } }
+    /** Street, area and landmark names from the offline map (read on the phone, no network). */
+    val places = edu.aub.helpagent.platform.MapPlaceLookup(context)
+    private val _here = MutableStateFlow<edu.aub.helpagent.core.location.LocationCard?>(null)
+    /** Where the phone is right now, kept ready while the app is open so it is known before anyone calls. */
+    val here: StateFlow<edu.aub.helpagent.core.location.LocationCard?> = _here
+
+    private fun updateHere(lat: Double, lng: Double, accuracyM: Double) {
+        val old = _here.value
+        val moved = old?.let { edu.aub.helpagent.core.location.PlaceTalk.distanceAndDirection(it.lat, it.lng, lat, lng).first } ?: Int.MAX_VALUE
+        if (old != null && accuracyM >= old.accuracyM * 0.8 - 2 && moved < maxOf(25.0, accuracyM)) return
+        scope.launch(Dispatchers.IO) { _here.value = edu.aub.helpagent.core.location.LocationCards.make(places, lat, lng, accuracyM) }
+    }
     val scheduler = AndroidScheduler(context)
     val helperHub = AndroidHelperHub(context, { coordinator }, { settings.ownNumber.ifBlank { lineNumber() } }, { config.policy }, { store.current })
 
@@ -110,7 +122,7 @@ class AppGraph private constructor(val context: Context) {
     init {
         val (r, h) = ToolRegistry.standard(config, speaker)
         registry = r; handover = h
-        ctx = ToolContext(store, config, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub)
+        ctx = ToolContext(store, config, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub, places)
         executor = ToolExecutor(registry, ActionValidator(registry), ctx)
         prompts = PromptBuilder(config, registry)
         controller = buildController()
@@ -127,21 +139,30 @@ class AppGraph private constructor(val context: Context) {
     private fun buildController(): Controller = when (settings.agentMode) {
         AgentMode.BASELINE -> { conversational = false; GuidedAgent(null, executor, ctx, stepLogger) }
         AgentMode.LLM -> {
-            // Only the larger model is used. Measured on the phone on 30 sentences the word matcher
+            // The larger model is preferred. Measured on the phone on 30 sentences the word matcher
             // does not know: Gemma 3n suggested the right topic 27 times and never for a neutral
             // sentence; Gemma 1B was right 11 times and suggested topics for "his name is Sami".
-            val path = settings.chatModelPath
-            if (!File(path).exists()) {
+            // When only the small model is on the phone it is used as a fallback (text only, no photos),
+            // so phones without room for Gemma 3n still get suggestions. Every suggestion is still
+            // confirmed by the user before any steps are said.
+            val chat = settings.chatModelPath
+            val small = settings.modelPath
+            val (path, vision) = when {
+                File(chat).exists() -> chat to true
+                File(small).exists() -> small to false
+                else -> null to false
+            }
+            if (path == null) {
                 conversational = false
                 GuidedAgent(null, executor, ctx, stepLogger)
             } else {
                 val client = llm?.takeIf { it.id.endsWith(File(path).name) }
-                    ?: MediaPipeLlmClient(context, path, maxTokens = 1024, vision = true).also { llm?.close(); llm = it }
+                    ?: MediaPipeLlmClient(context, path, maxTokens = 1024, vision = vision).also { llm?.close(); llm = it }
                 // Loaded when the app is on screen (preloadModel), not here: this graph is also built in the
                 // background (voice wake-up, helper texts), and a model of several GB there gets the whole app
                 // killed by Android for memory, listener included. It also loads on first use.
-                conversational = true
-                GuidedAgent(client, executor, ctx, stepLogger, vision = true)
+                conversational = vision
+                GuidedAgent(client, executor, ctx, stepLogger, vision = vision)
             }
         }
     }
@@ -152,7 +173,7 @@ class AppGraph private constructor(val context: Context) {
         policy = PolicyEngine(cfg)
         val (r, h) = ToolRegistry.standard(cfg, speaker)
         registry = r; handover = h
-        ctx = ToolContext(store, cfg, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub)
+        ctx = ToolContext(store, cfg, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub, places)
         executor = ToolExecutor(registry, ActionValidator(registry), ctx)
         prompts = PromptBuilder(cfg, registry)
         controller = buildController()

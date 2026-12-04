@@ -364,7 +364,8 @@ class IncidentCoordinator(
         if (!better) return null
         val wasUnknown = loc.status == LocationStatus.UNKNOWN
         store.update {
-            it.copy(location = it.location.copy(status = LocationStatus.GPS_FIX, lat = e.lat, lng = e.lng, accuracyM = e.accuracyM, fixAgeS = 0, candidates = emptyList()))
+            it.copy(location = it.location.copy(status = LocationStatus.GPS_FIX, lat = e.lat, lng = e.lng, accuracyM = e.accuracyM, fixAgeS = 0, candidates = emptyList(),
+                card = ctx.locationCard(e.lat, e.lng, e.accuracyM)))
                 .withJournal(now, "location", "GPS ±${e.accuracyM.toInt()} m")
         }
         // The user was being asked where they are because there was no GPS at all: GPS has answered.

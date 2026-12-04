@@ -34,7 +34,7 @@ class GetLocationTool : Tool {
         }
         ctx.store.update { s ->
             s.copy(
-                location = Location(LocationStatus.GPS_FIX, fix.lat, fix.lng, fix.accuracyM, fix.fixAgeS, label = s.location.label),
+                location = Location(LocationStatus.GPS_FIX, fix.lat, fix.lng, fix.accuracyM, fix.fixAgeS, label = s.location.label, card = ctx.locationCard(fix.lat, fix.lng, fix.accuracyM)),
                 observations = s.observations + Observation(
                     ctx.ids.next("obs"), "GPS fix ${"%.5f".format(fix.lat)}, ${"%.5f".format(fix.lng)} (±${fix.accuracyM.toInt()} m)",
                     "location", "${fix.lat},${fix.lng}", ObservationSource.GPS, confirmed = true, timestamp = now,
