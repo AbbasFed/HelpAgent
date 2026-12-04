@@ -6,8 +6,8 @@ one on the phone can.
 
 ## Principles
 - **Calling comes first** whenever there is signal; nobody has to describe the incident before the first
-  call. (Originally "the app dials automatically"; proposed change: open the dialer with the number ready,
-  as in Habib's branch, because Android needs the user's tap for emergency numbers.)
+  call. Main now does this (`Start(callNow = true)`). Open point: the dialer for emergency numbers, because
+  Android needs the user's tap for 140/112 (see "Contradictions to settle").
 - **The location is ready before the call connects**: computed in the background from the moment the app opens.
 - **During a call the app is quiet**: it shows, it does not talk over the dispatcher.
 - **When no call gets through, the app is the guide.**
@@ -48,7 +48,30 @@ START ──► [Call for help now]  (default, biggest)      [Help me find where
 - The offline Lebanon map (OpenStreetMap, Mapsforge) has street names and many landmarks (pharmacies,
   mosques, schools, banks, fuel stations) but few neighbourhood names (no "Hamra" or "Tariq el Jdideh").
 
-## Habib's `habib/red-cross-call-flow` (4 Dec 2026, not merged yet)
+## What main now has (Abbas's PRs #9 and #10, `fafb7f2`, 4 Dec 2026)
+Main already does a large part of this plan, in its own way:
+
+| Main now | Our plan | Fit |
+|---|---|---|
+| "Start incident" (button and app-icon shortcut) **calls at once** (`Event.Start(callNow = true)`), then asks "Tell me what happened" once the call ends, there is no signal or there is nobody to call. The wake phrase still asks first | Phase 2 "Call for help now" (`StartMode.CALL_NOW`) | **Same idea, two versions.** Use main's `callNow`; drop our `CALL_NOW`, including our spoken "Calling for help now…" (main shows the call without announcing it, which matches "quiet during the call") |
+| A description given while the phone rings: the steps are **held back** (`deferredSpeech`) and said when the call ends | Phase 4 "the app stays quiet during the call" | Done for speech. Still ours: bringing the app back to the front and showing the location card and animation buttons during the call |
+| After an answered call: **"Did they give you any instructions?"** (`DISPATCH_INSTRUCTIONS`). The answer is repeated as numbered steps (`DispatcherInstructions`), the matching guide with pictures opens ("do CPR" opens CPR), and the instructions go into the handover. The app's own steps come only if the dispatcher gave none | Phase 5 "What did they tell you?" → steps + animation | **Core of Phase 5 done.** Still ours: what happens with no instructions (our guided checks), "what should I do", spelling tolerance |
+| **Automatic calls switch** in Settings (on by default; off means only Call help dials). **No call limit**: the app keeps retrying until help is confirmed or the user stops it. **One test phone** for all demo contacts | Phase 3 retry; "retry quietly every 30 s" | Compatible |
+| Calls are still placed by the app (`ACTION_CALL`) | Habib: open the dialer (`ACTION_DIAL`) | **Open contradiction, see below** |
+
+Habib's `habib/red-cross-call-flow` is **not** in main. No `openRedCrossDialer` or `automatedCallsEnabled` code was merged. His outcome buttons and the dialer only exist on his branch.
+
+### Contradictions to settle
+1. **Dialer or automatic calls.** Main dials by itself. That works for the test phone, but Android will not let an app place a call to 140 or 112 by itself. Main's "Automatic calls off" switch is not Habib's dialer: with it off, Call help still dials directly. **Proposal:** keep automatic calls for ordinary numbers (the test phone, family) and open the dialer with the number filled in for emergency numbers (140, 112). After a dialer call the outcome comes from the call log as now, or from Habib's outcome buttons when the log can't be read. This needs a team decision, together with Habib.
+2. **Who speaks during the call.** Our guided checks (`adam/guided-checks`) start whenever no question is open. While the phone rings, main's flow leaves no question open, so a check question could be spoken over the call. When merging, the checks must wait while `activeCall != null`, like main's held steps. They already step aside for `DISPATCH_INSTRUCTIONS`, because that is an open question.
+3. **One start button or two.** Main has one "Start incident" button that calls. Our home screen has "Call for help now" and "Help me find where I am". Keep both: the first is main's `startIncident(callNow = true)`, and the second starts without calling and opens the location card or map.
+
+### Merging our branches onto the new main
+- `adam/call-first-workflow` conflicts in 4 files: `Event.kt`, `IncidentCoordinator.kt`, `MainScreen.kt` and `MainViewModel.kt`. All four conflicts are the two versions of "call first". The location card, Plus Code, map lookup, GPS warm-up and handover merge cleanly.
+- `adam/guided-checks` (built on top of the first branch) additionally conflicts in `GuidedAgent.kt`, `Model.kt`, `GuidedAgentTest.kt` and `ARCHITECTURE.md`. Both sides add fields and question kinds, and both change step 4/5 of `GuidedAgent.handleSpeech`.
+- Plan: rebase onto `origin/main`, take main's call-first code, keep only `FIND_LOCATION` from our start modes, make checks wait during a call, then run the full test suite.
+
+## Habib's `habib/red-cross-call-flow` (4 Dec 2026, not merged)
 Builds on the same main (v1.0) and already does part of this plan, with one different decision:
 - **Calls go through Android's dialer** (`ACTION_DIAL`): "Call Red Cross · 140" opens the phone app with the
   number filled in and the user presses call. Debug builds dial one configurable demo number instead.
@@ -65,14 +88,14 @@ user's tap. Automatic dialling only ever worked for personal test contacts.
 Merging our branch with his: 3 files conflict (`Event.kt`, `MainScreen.kt`, `DashboardView.kt`); the
 location card, Plus Code and map lookup do not conflict.
 
-## Phases (adjusted to Habib's branch)
+## Phases (adjusted to main `fafb7f2`)
 | # | Phase | Status |
 |---|---|---|
-| 1 | Location engine + location card (Plus Code, accuracy grade, street/area/landmarks from the offline map, GPS warm-up, card on home + incident screens and in the handover) | done — independent of Habib's work |
-| 2 | Call first: two start options. **Adjust:** "Call for help now" opens the dialer (Habib's `openRedCrossDialer`) instead of auto-dialling; "Help me find where I am" unchanged | done on our side; re-wire after rebasing on Habib's branch |
-| 3 | Call outcome + retry | **mostly done by Habib** (outcome buttons, call again). Add: location card on the "How did the call go?" screen; "No answer" offers Call again first, guidance second |
-| 4 | During the call: user switches back to the app (dialer keeps the call going); app quiet; location card + animation buttons | still ours |
-| 5 | After the call: **refine Habib's "show instructions"** — ask what the dispatcher said (or pick the case) → the matching steps + animation, not the whole library; fix "what should I do", general fallback steps, spelling tolerance | still ours |
-| 6 | No-signal path: guide, 112 via the dialer, queued SMS with the location, bystander screen | still ours |
+| 1 | Location engine + location card (Plus Code, accuracy grade, street/area/landmarks from the offline map, GPS warm-up, card on home + incident screens and in the handover) | **done, ours.** Nothing in main does this; merges cleanly |
+| 2 | Call first: two start options | **Calling is done in main** (`callNow`). Ours shrinks to the second button, "Help me find where I am" (`FIND_LOCATION`) |
+| 3 | Call outcome + retry | **Mostly in main**: call-log outcome, unlimited retries, Automatic calls switch. Still open: the dialer for 140/112 (contradiction 1); the location card on the "How did the call go?" screen |
+| 4 | During the call: app quiet, back in front, location card + animation buttons | **Quiet: done in main** (held steps). Ours: bring the app to the front, card and buttons on screen, guided checks wait during the call |
+| 5 | After the call: what the dispatcher said → steps + animation | **Core done in main** (`DispatcherInstructions`). Ours: guided checks when there were no instructions or nothing was described, "what should I do", spelling tolerance |
+| 6 | No-signal path: guide, 112 via the dialer, queued SMS with the location, bystander screen | Main asks what happened when there is no signal; our guided checks do the guiding. Still ours: 112 dialer, SMS queue, bystander screen |
 | 7 | "Do you see …?" location questions with the offline map screen | still ours |
-| 8 | Missing animations: stroke, chest pain, head/neck, broken bone, dizzy/faint, cold, moving the person | still ours (group content work) |
+| 8 | Missing animations: stroke, chest pain, head/neck, broken bone, dizzy/faint, cold, moving the person (the text topics exist in `cards.json`; the pictures do not) | still ours (group content work) |
