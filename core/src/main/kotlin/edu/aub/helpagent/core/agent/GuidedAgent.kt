@@ -119,7 +119,7 @@ class GuidedAgent(
         // 4. Call first. When this sentence can start the first call, nothing is read before dialling:
         //    the steps are on the screen at once and are said as soon as that call ends. When no call can
         //    be placed (no signal, nobody to call), the steps are said now, as before.
-        val callExpected = before.contactAttempts.isEmpty() && before.retry == null && ctx.policy.canCall(before) &&
+        val callExpected = before.contactAttempts.isEmpty() && before.retry == null && ctx.policy.canCallAutomatically(before) &&
             (before.described || !ctx.config.settings.explainFirst)
         var out: ControllerOutcome
         if (callExpected) {

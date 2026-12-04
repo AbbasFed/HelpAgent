@@ -49,6 +49,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val now: StateFlow<Long> = _now
 
     init {
+        // One test phone now: older installs may have three slots set; keep the first number for all of them.
+        val t = graph.settings.testNumbers
+        val one = SLOTS.firstNotNullOfOrNull { t[it]?.trim()?.takeIf(String::isNotBlank) }
+        if (one != null && SLOTS.any { t[it]?.trim() != one }) setTestNumber(one)
         if (graph.store.restored && graph.store.current.hasStarted && !graph.store.current.phase.isClosed) {
             _restoredNotice.value = true
             IncidentService.ensureRunning(app)
@@ -97,9 +101,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         graph.rebuild()
     }
 
-    fun setTestNumber(slot: String, number: String) {
-        graph.settingsRepo.update { it.copy(testNumbers = it.testNumbers + (slot to number.trim())) }
+    /** The one test phone the app may call. Every demo contact (dispatch, ambulance, hospital) rings this number. */
+    fun setTestNumber(number: String) {
+        graph.settingsRepo.update { it.copy(testNumbers = it.testNumbers + SLOTS.map { s -> s to number.trim() }) }
         graph.rebuild()
+    }
+
+    /** Turning automatic calls off also stops a retry that is already waiting, and says so. */
+    fun setAutomaticCalls(on: Boolean) {
+        graph.settingsRepo.update { it.copy(automaticCalls = on) }
+        graph.rebuild()
+        val s = state.value
+        if (!on && s.retry != null && !s.phase.isClosed) submit(Event.Button(ButtonKind.CANCEL))
     }
 
     /** True once at least one test number differs from the shipped placeholders. */
@@ -142,4 +155,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() { speech.destroy() }
+
+    private companion object { val SLOTS = listOf("test1", "test2", "test3") }
 }

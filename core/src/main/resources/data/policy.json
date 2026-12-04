@@ -1,6 +1,6 @@
 {
   "_comment": "Section 5 policy rules. Edit here, never in prompts.",
-  "retry": { "afterS": 30, "maxAttemptsTotal": 3, "maxFailuresPerContact": 2 },
+  "retry": { "afterS": 30, "maxFailuresPerContact": 2 },
   "contactPreference": ["DISPATCH", "AMBULANCE_SERVICE", "HOSPITAL"],
   "cardRules": [
     { "trigger": "incident_start", "cardId": "scene_safety" },

@@ -107,7 +107,7 @@ class CallDemoContactTool : Tool {
     private fun reasonNoCall(ctx: ToolContext, s: edu.aub.helpagent.core.model.IncidentState): String = when {
         s.helpStatus == HelpStatus.CONFIRMED -> "help already confirmed"
         !s.signalAvailable -> "no cellular signal"
-        s.contactAttempts.size >= ctx.config.policy.retry.maxAttemptsTotal -> "max attempts reached"
+        ctx.policy.limitReached(s) -> "max attempts reached"
         else -> "phase ${s.phase}"
     }
 }

@@ -125,7 +125,7 @@ class IncidentCoordinator(
             outcome = controllerProvider().handle(forController)
         }
         val current = store.current
-        if (event is Event.UserSpeech && !initial.described && current.described &&
+        if (event is Event.UserSpeech && !initial.described && current.described && policy.automaticCalls &&
             current.phase == IncidentPhase.ACTIVE && !current.signalAvailable && current.helpStatus == HelpStatus.NOT_STARTED
         ) {
             handleSignalLoss(ctx.clock.now())
@@ -311,6 +311,8 @@ class IncidentCoordinator(
         val s = store.current
         if (s.activeCall != null) { runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to s.activeCall!!.id); return }
         if (!s.signalAvailable) {
+            // With automatic calls off nothing would call when the signal returns, so nothing is promised.
+            if (!policy.automaticCalls) { speak("There's no signal right now. Tap Call help again once it's back."); return }
             store.update { it.copy(helpStatus = if (it.helpStatus == HelpStatus.CONFIRMED) it.helpStatus else HelpStatus.PENDING_NO_SIGNAL) }
             speak("There's no signal right now. I'll call the moment it's back."); return
         }
@@ -491,7 +493,7 @@ class IncidentCoordinator(
         store.update { it.copy(retry = null) }
         when (val d = policy.retryEligibility(store.current)) {
             is PolicyEngine.RetryDecision.NotEligible -> {
-                if (!s.signalAvailable) {
+                if (!s.signalAvailable && policy.automaticCalls) {
                     store.update { it.copy(helpStatus = if (it.helpStatus == HelpStatus.CONFIRMED) it.helpStatus else HelpStatus.PENDING_NO_SIGNAL, retry = RetryPlan(now, contactId)) }
                     speak("There's no signal right now. I'll try again the moment it's back.")
                 } else {
@@ -511,7 +513,7 @@ class IncidentCoordinator(
     // Once help is confirmed no call will follow, so a signal change must not promise one.
     private fun canReactToSignal(state: IncidentState): Boolean =
         state.phase == IncidentPhase.ACTIVE && !state.retryCancelledByUser && state.helpStatus != HelpStatus.CONFIRMED &&
-            state.contactAttempts.size < policy.policy.retry.maxAttemptsTotal &&
+            policy.automaticCalls && !policy.limitReached(state) &&
             (state.described || (state.hasStarted && state.helpStatus == HelpStatus.PENDING_NO_SIGNAL))
 
     private suspend fun handleSignal(available: Boolean, now: Long) {

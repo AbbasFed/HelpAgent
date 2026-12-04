@@ -275,7 +275,7 @@ private fun IncidentDetails(vm: MainViewModel, state: IncidentState, now: Long) 
     val formatter = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(locationText(state), fontSize = 14.sp, color = Palette.Muted)
-        Text("Calls · ${state.contactAttempts.size} of ${config.policy.retry.maxAttemptsTotal}", fontWeight = FontWeight.SemiBold)
+        Text("Calls · ${state.contactAttempts.size}", fontWeight = FontWeight.SemiBold)
         if (state.contactAttempts.isEmpty()) Text("No calls yet.", fontSize = 14.sp)
         state.contactAttempts.forEach { attempt ->
             Text("${formatter.format(attempt.startedAt)}  ${StatusAnswers.describe(attempt, config)}", fontSize = 14.sp, lineHeight = 20.sp)
@@ -307,7 +307,7 @@ private fun IncidentControls(vm: MainViewModel, state: IncidentState, onFirstAid
                             ) { vm.button(ButtonKind.RESPONDER_ARRIVED) }
                             else -> {
                                 val calling = state.activeCall != null
-                                val limit = state.contactAttempts.size >= vm.graph.config.policy.retry.maxAttemptsTotal
+                                val limit = vm.graph.policy.limitReached(state)
                                 val label = when {
                                     calling -> "Call in progress"
                                     limit -> "Call limit reached"
