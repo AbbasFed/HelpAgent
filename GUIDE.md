@@ -138,7 +138,7 @@ The model file is not in the repository; the Gemma terms of use apply to it.
 | **Offline map** | Street map of Lebanon with your position and nearby help points. No internet. | **More → Open location map** |
 | **AI topic suggestion** (optional model) | For a sentence the word list does not know, the model may suggest one topic. Nothing is read until you say Yes. | "Do you need steps for …?" |
 | **Photo description** (optional model) | Describes a photo, labelled "please check it yourself". No advice is derived from it. | **More → Take a photo** |
-| **Helpers by SMS** | Bystanders scan a QR code that sends a ready text (JOIN). The app texts each one a job and reads their one-digit reply. A Wi-Fi hotspot page is the no-signal fallback. | **More → Get someone nearby to help** |
+| **Helpers by SMS** | Bystanders scan a QR code that sends a ready text (JOIN). The app texts each one a job and reads their one-digit reply. There are two jobs: guide the responders in from the street (once help is confirmed), or find signal or a landline (when there is none). A Wi-Fi hotspot page is the no-signal fallback. | **More → Get someone nearby to help** |
 | **"Help me, agent"** (optional) | Starts an incident by voice while the app is closed or the phone is locked. | **Settings → Start by voice** |
 | **Survives restarts** | The incident is saved after every change. If the app is killed, it resumes and keeps any pending retry. | "Resuming where we left off" |
 | **Offline voice** | On-device English speech recognition and offline text-to-speech. | Microphone button |
@@ -285,6 +285,10 @@ rest after the call.
 - The landmark list has 32 places, mostly in Beirut. The offline map covers Lebanon only.
 
 **Helpers**
+- **Only two jobs can be given to a helper**: "Guide the responders in from the street" (once help is
+  confirmed) and "Find phone signal or a landline" (when there is no signal). The app cannot ask a helper to fetch a
+  defibrillator or a first-aid kit, take turns with CPR, keep people back, or wait at a building entrance; the
+  user has to ask people for that directly.
 - Each helper text is a normal SMS and may cost money. Anyone who scans the code can join while a
   helper session is open, and a sender number could be faked; helper replies never affect calls or
   help status.
