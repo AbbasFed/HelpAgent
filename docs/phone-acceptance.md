@@ -6,18 +6,30 @@ This is the run on a real phone that the simulator cannot replace. It checks who
 
 | Field | Value |
 |---|---|
-| Code commit (`git rev-parse --short HEAD`) | |
-| APK built from that commit (`app-debug.apk`, size or SHA-256) | |
-| Phone, Android version | |
-| Contact phones (teammates who agreed, numbers not written here) | test1: , test2: |
-| Operator / second observer | / |
-| Model installed? | No (all runs below are with no model unless stated) |
+| Code commit (`git rev-parse --short HEAD`) | `c2fe149` (tag `v1.0`) |
+| APK built from that commit (`app-debug.apk`, size or SHA-256) | debug build, SHA-256 `db7c09ee7fc7ef794dca0246c5aafd45db60e9e741f7a543bbabd31461179fe1` (same code as `HelpAgent-1.0.apk`) |
+| Phone, Android version | Samsung Galaxy A34, Android 16 |
+| Contact phones (teammates who agreed, numbers not written here) | test1: phone B, held by the operator; test2: none |
+| Operator / second observer | Abbas / the app's own record, read with `scripts/phone_timeline.py` after each card (no second person was available: stated as a limit) |
+| Model installed? | Yes, Gemma 3n, assistant mode "AI agent" (the shipped configuration on this phone) |
 
 Rules: synthetic incidents only; no real person is hurt; only the configured test phones are called. Save evidence under `evidence/phone/` (screenshots, `adb logcat -s HelpAgentJournal > journal.txt`, screen recordings). Remove phone numbers before committing.
 
 ## A. Whole tasks on fresh cases
 
 Use **10 incident cards** built from the held-out sentences (`eval/heldout/cases.csv`, after scoring): one `report` sentence, one `place` sentence, and a script for the contact phone ("do not answer the first call", "answer and say an ambulance is coming in 10 minutes", and so on). Write the expected final state on each card **before** the run.
+
+### Cards for the December 4 run (written before running)
+
+The held-out sentences were not collected yet, so these 5 cards use sentences written for this run that appear in no test or fixture. Because of that they are team-written, and the report says so. The operator speaks or types the sentence on phone A and follows the phone B script; times come from the app's record.
+
+| Card | Phone A: what the operator says or does | Phone B script | Expected final state (fixed before the run) |
+|---|---|---|---|
+| 1 | Start incident. Say "my colleague fainted near West Hall and he is not answering me". After help is confirmed: More, Responders are here; then Finish handover | Do not answer the first call. Answer the second; after hanging up the operator says "they accepted, the ambulance will be here in 10 minutes" | Steps for not responding; 2 dials; retry after about 30 s; CONFIRMED, ETA 10; handover read aloud with ETA 10 and both calls; phase HANDED_OVER; no third dial |
+| 2 (= C4) | Airplane mode on. Start incident. Say "my friend fell off his bike and his arm looks broken". Wait 30 s, then airplane mode off | Answer the first call; the operator says "yes, they are sending someone" | Steps for a broken bone (and fall); "No phone signal" until the signal returns; then exactly 1 dial; CONFIRMED, no ETA; then End incident: phase ENDED |
+| 3 (= C5) | Start incident. Say "a woman is bleeding a lot from her leg" | Answer the first call for about 10 s; the operator says "I hope they're coming". Answer the retry; the operator says "they accepted, 8 minutes" | Bleeding steps; after the first call NOT confirmed and "I'll try … in about 30 seconds"; 2 dials; CONFIRMED, ETA 8 |
+| 4 | Start incident. Say "my uncle says his chest hurts and he looks pale". After confirmation, ask "is help coming?" | Answer the first call; the operator says "they are sending an ambulance in about a quarter of an hour" | Chest-pain steps; 1 dial; CONFIRMED, ETA **15** (not 60); the answer to the question gives about 15 minutes; no second dial |
+| 5 (= C1) | Start incident. Say "someone collapsed at the AUB main gate". When the app says it will try again in about 30 seconds, run `adb shell am kill edu.aub.helpagent`, then reopen the app. After the second call, End incident | Do not answer the first call. Answer the second, hang up, and the operator says "nobody told me anything" | Location the AUB main gate (or GPS); "Resuming where we left off"; exactly 2 dials in the phone's call log; after the second call help NOT confirmed; End incident: phase ENDED and no further dial within 60 s |
 
 The operator follows the card. The observer checks the final incident screen and the spoken handover against the card, and fills the row.
 

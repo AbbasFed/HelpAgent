@@ -41,6 +41,21 @@ class RealUserCasesTest {
     }
 
     @Test
+    fun `a spoken question with no question mark and a misheard word does not start the calls`() = runTest {
+        // Found on the phone: "is help coming?" was heard as "Is health coming", taken as the report, and phone B was called.
+        for (q in listOf("Is health coming", "are they coming", "when will someone come", "will the ambulance come", "how long")) {
+            val h = app(); h.start()
+            h.send(Event.UserSpeech(q))
+            assertTrue(h.dialer.dialed.isEmpty(), "'$q' started a call")
+            assertFalse(h.state.described, "'$q' was kept as the report")
+            assertTrue(h.speaker.spoken.last().contains("Tell me what happened"), "${h.speaker.spoken.last()}")
+        }
+        // A description that happens to start like a question is still a description and still calls.
+        val h = app(); h.start(); h.send(Event.UserSpeech("is it normal that he collapsed and is not breathing"))
+        assertTrue(h.state.described); assertEquals(1, h.dialer.dialed.size)
+    }
+
+    @Test
     fun `call 112 is never dialled, the help contacts are called instead and the user is told`() = runTest {
         val h = app(); h.start()
         h.send(Event.UserSpeech("call 112 now"))
