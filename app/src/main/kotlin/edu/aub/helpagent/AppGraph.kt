@@ -145,30 +145,22 @@ class AppGraph private constructor(val context: Context) {
     private fun buildController(): Controller = when (settings.agentMode) {
         AgentMode.BASELINE -> { conversational = false; GuidedAgent(null, executor, ctx, stepLogger) }
         AgentMode.LLM -> {
-            // The larger model is preferred. Measured on the phone on 30 sentences the word matcher
+            // Only the larger model is used. Measured on the phone on 30 sentences the word matcher
             // does not know: Gemma 3n suggested the right topic 27 times and never for a neutral
             // sentence; Gemma 1B was right 11 times and suggested topics for "his name is Sami".
-            // When only the small model is on the phone it is used as a fallback (text only, no photos),
-            // so phones without room for Gemma 3n still get suggestions. Every suggestion is still
-            // confirmed by the user before any steps are said.
-            val chat = settings.chatModelPath
-            val small = settings.modelPath
-            val (path, vision) = when {
-                File(chat).exists() -> chat to true
-                File(small).exists() -> small to false
-                else -> null to false
-            }
-            if (path == null) {
+            // (Gemma 1B was tried again as a fallback for 8 GB phones during testing and left out.)
+            val path = settings.chatModelPath
+            if (!File(path).exists()) {
                 conversational = false
                 GuidedAgent(null, executor, ctx, stepLogger)
             } else {
                 val client = llm?.takeIf { it.id.endsWith(File(path).name) }
-                    ?: MediaPipeLlmClient(context, path, maxTokens = 1024, vision = vision).also { llm?.close(); llm = it }
+                    ?: MediaPipeLlmClient(context, path, maxTokens = 1024, vision = true).also { llm?.close(); llm = it }
                 // Loaded when the app is on screen (preloadModel), not here: this graph is also built in the
                 // background (voice wake-up, helper texts), and a model of several GB there gets the whole app
                 // killed by Android for memory, listener included. It also loads on first use.
-                conversational = vision
-                GuidedAgent(client, executor, ctx, stepLogger, vision = vision)
+                conversational = true
+                GuidedAgent(client, executor, ctx, stepLogger, vision = true)
             }
         }
     }
