@@ -55,7 +55,7 @@ class PolicyEngine(private val config: AppConfig, val automatedCallsEnabled: Boo
      * help", so it never suggests a button that would do nothing.
      */
     fun noCallReason(state: IncidentState): String? = when {
-        !automatedCallsEnabled -> "Tap Call Red Cross to open the phone dialer."
+        !automatedCallsEnabled -> "Tap the call button to open the phone dialer."
         state.phase != IncidentPhase.ACTIVE -> "The responders are already here, so I won't call anyone else."
         config.directory.contacts.none { config.settings.numberFor(it) != null } ->
             "No phone numbers are set, so I can't call anyone. Add one in Settings."

@@ -57,8 +57,22 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
         Column(Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
 
             SectionLabel("Emergency call")
-            Text("Lebanese Red Cross · 140", fontWeight = FontWeight.SemiBold)
-            Text("Call Red Cross opens your phone dialer.", fontSize = 14.sp, color = Palette.Muted)
+            if (BuildConfig.DEBUG) {
+                val placeholder = vm.graph.settingsRepo.defaults.testNumbers["test1"]
+                var demoNumber by remember { mutableStateOf(settings.testNumbers["test1"]?.takeUnless { it == placeholder }.orEmpty()) }
+                OutlinedTextField(
+                    value = demoNumber,
+                    onValueChange = { demoNumber = it; vm.setDemoCallNumber(it) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Demo phone number") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    singleLine = true,
+                )
+                Text("Call for help opens this number in the phone dialer.", fontSize = 14.sp, color = Palette.Muted)
+            } else {
+                Text("Lebanese Red Cross · 140", fontWeight = FontWeight.SemiBold)
+                Text("Call Red Cross opens your phone dialer.", fontSize = 14.sp, color = Palette.Muted)
+            }
 
             SectionLabel("This phone's number")
             Panel(Palette.GreyBg) {

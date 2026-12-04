@@ -129,10 +129,10 @@ data class HelperSessionInfo(
 
 @Serializable
 enum class RedCrossCallStatus(val summary: String) {
-    DIALER_OPENED("The Red Cross dialer was opened. Call outcome unknown."),
-    NO_ANSWER("The user reported no answer from the Red Cross."),
-    NO_HELP("The user reported speaking with the Red Cross without reaching help."),
-    INSTRUCTIONS("The user reported receiving instructions from the Red Cross."),
+    DIALER_OPENED("The phone dialer was opened. Call outcome unknown."),
+    NO_ANSWER("The user reported no answer."),
+    NO_HELP("The user reported that someone answered without providing help."),
+    INSTRUCTIONS("The user reported receiving instructions on the call."),
 }
 
 @Serializable

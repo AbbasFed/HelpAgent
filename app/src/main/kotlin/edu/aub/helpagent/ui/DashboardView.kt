@@ -134,7 +134,7 @@ private fun NowCard(
         question?.kind == QuestionKind.RESPONDER_CONFIRM -> prompt(question.text)
         question?.kind == QuestionKind.HANDOVER_CORRECTION -> prompt(question.text)
         !state.described -> prompt("What happened?", "Speak, type or choose a quick answer.")
-        else -> prompt("Call the Red Cross", "Open your phone dialer, then report how the call went.")
+        else -> prompt("Call for help", "Open your phone dialer, then report how the call went.")
     }
     Surface(Modifier.fillMaxWidth(), color = background, shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

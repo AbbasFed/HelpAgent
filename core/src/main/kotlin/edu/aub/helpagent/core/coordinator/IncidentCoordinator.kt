@@ -296,7 +296,7 @@ class IncidentCoordinator(
             }
             ButtonKind.CALL_HELP -> {
                 if (!policy.automatedCallsEnabled) {
-                    speak("Tap Call Red Cross to open the phone dialer.")
+                    speak("Tap the call button to open the phone dialer.")
                     return null
                 }
                 // Pressing Call help is a decision to call: it never waits for a description.
@@ -611,7 +611,7 @@ class IncidentCoordinator(
         if (SpeechParsers.asksToCall(lower) && !edu.aub.helpagent.core.agent.StatusAnswers.isQuestion(text) && q?.kind != QuestionKind.CALL_OUTCOME) {
             store.journal("ask", "user asked to call: $text")
             if (!policy.automatedCallsEnabled) {
-                speak("Tap Call Red Cross to open the phone dialer.")
+                speak("Tap the call button to open the phone dialer.")
                 return null
             }
             if (SpeechParsers.namesEmergencyNumber(lower)) speak("I can't dial emergency numbers from this app. I'll call your help contacts instead.")

@@ -206,7 +206,7 @@ fun MainScreen(
                             SheetAction("Get someone nearby to help") { sheet = null; onOpenHelpers() }
                             SheetAction("Repeat the last message") { sheet = null; vm.button(ButtonKind.REPEAT) }
                             if (state.phase == IncidentPhase.ACTIVE && state.redCrossCall != null) {
-                                SheetAction("Call Red Cross again") { sheet = null; vm.openRedCrossDialer() }
+                                SheetAction("Open the dialer again") { sheet = null; vm.openRedCrossDialer() }
                             }
                         }
                         SheetAction("Browse first-aid guides") { sheet = IncidentSheet.FIRST_AID }
@@ -233,7 +233,7 @@ private fun HomeContent(vm: MainViewModel, onOpenFirstAid: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Someone needs help?", color = Palette.Ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
-        Text("Start an incident to call the Red Cross or reach the chat.", color = Palette.Muted, fontSize = 16.sp, lineHeight = 22.sp)
+        Text("Start an incident to call for help or open chat.", color = Palette.Muted, fontSize = 16.sp, lineHeight = 22.sp)
         BigButton("Start incident", Palette.Red) { vm.startIncident() }
         OutlinedButton(
             onClick = onOpenFirstAid,
@@ -305,7 +305,10 @@ private fun IncidentControls(
                         BigButton("Receiving instructions", Palette.Teal, onClick = onOpenInstructions)
                     state.redCrossCall == RedCrossCallStatus.NO_ANSWER || state.redCrossCall == RedCrossCallStatus.NO_HELP ->
                         BigButton("Open chat", Palette.Blue, onClick = onOpenChat)
-                    else -> BigButton("Call Red Cross · 140", Palette.Red, icon = Icons.Default.Call, onClick = vm::openRedCrossDialer)
+                    else -> BigButton(
+                        if (edu.aub.helpagent.BuildConfig.DEBUG) "Call for help" else "Call Red Cross · 140",
+                        Palette.Red, icon = Icons.Default.Call, onClick = vm::openRedCrossDialer,
+                    )
                 }
                 if (!state.phase.isClosed) TalkBar(vm, state, onPhoto)
             }
