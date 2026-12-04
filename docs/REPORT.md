@@ -76,7 +76,7 @@ nothing added, and a negated action ("don't do CPR") never opens a guide. Closin
 
 | Evidence | Result | Where |
 |---|---|---|
-| Unit and integration tests | 265 tests in 36 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
+| Unit and integration tests | 267 tests in 36 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
 | Legacy scenario suite (ReAct agent vs rules) | 20/20 each; agent: 4 invalid tool calls caught, 1 fallback | [`evidence/legacy-suite/`](../evidence/legacy-suite/) |
 | Guided scenario suite (no model, scripted topic model, rules) | 13/13 each, 0 dials outside the allow-list in 39 runs | [`evidence/guided-suite/`](../evidence/guided-suite/) |
 | Fresh sentences from an independent reviewer (not people) | 30 sentences scored once at `v1.0.3` with no tuning: 25 correct, 5 safe misses, **0 wrong**; every committed threshold met | [`eval/fresh-probe/`](../eval/fresh-probe/README.md), [`evidence/fresh-probe/`](../evidence/fresh-probe/results.md) |
@@ -208,7 +208,7 @@ from the 2024 guidelines, has not been reviewed by a clinician.
 
 ```powershell
 .\scripts\record-evidence.ps1                               # everything in evidence/, stamped with the commit (JDK 17 only)
-.\gradlew.bat :core:test                                   # 265 tests
+.\gradlew.bat :core:test                                   # 267 tests
 .\gradlew.bat :core:run --args="--suite guided"            # 13 guided fixtures, three controllers
 .\gradlew.bat :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"   # 20 scenarios
 .\gradlew.bat :app:assembleRelease                         # the APK
