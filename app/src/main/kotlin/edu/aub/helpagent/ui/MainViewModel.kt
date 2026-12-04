@@ -104,7 +104,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         graph.settingsRepo.update { it.copy(testNumbers = it.testNumbers + ("test1" to number.trim())) }
     }
 
-    fun openRedCrossDialer() {
+    fun openRedCrossDialer(): Boolean {
         val context = getApplication<Application>()
         stopTalking()
         val destination = if (edu.aub.helpagent.BuildConfig.DEBUG) {
@@ -114,7 +114,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 verdict != edu.aub.helpagent.core.tools.NumberSafety.Verdict.Allowed
             ) {
                 Toast.makeText(context, "Set a valid demo phone number in Settings.", Toast.LENGTH_LONG).show()
-                return
+                return false
             }
             edu.aub.helpagent.core.tools.NumberSafety.normalize(number)
         } else {
@@ -122,11 +122,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         val dial = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", destination, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
+        return try {
             context.startActivity(dial)
             submit(Event.Button(ButtonKind.RED_CROSS_DIALER))
+            true
         } catch (_: android.content.ActivityNotFoundException) {
             Toast.makeText(context, "Open your phone app and dial $destination.", Toast.LENGTH_LONG).show()
+            false
         }
     }
 
