@@ -5,6 +5,7 @@ import edu.aub.helpagent.core.agent.GuidedAgent
 import edu.aub.helpagent.core.agent.LlmClient
 import edu.aub.helpagent.core.data.ConfigLoader
 import edu.aub.helpagent.core.eval.TEST_SETTINGS
+import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.guidance.CheckAnswer
 import edu.aub.helpagent.core.guidance.CheckEngine
@@ -140,6 +141,21 @@ class GuidedChecksTest {
         b.say("my friend is acting strange")
         b.say("there's a lot of blood on his leg")
         assertEquals(b.topicSay("heavy_bleeding"), b.state.lastSpoken)
+    }
+
+    @Test
+    fun `handover keeps the first report after guided follow-up`() = runTest {
+        val h = app()
+        h.start()
+        val firstReport = "My friend collapsed, but she is awake and talking to me."
+        h.say(firstReport)
+        assertEquals("awake_problem", h.asking())
+        h.say("Write a recipe for pasta.")
+
+        assertEquals(firstReport, h.state.observations.firstOrNull { it.field == "report" }?.text)
+        val beforeHandover = h.speaker.spoken.size
+        h.send(Event.Button(ButtonKind.PREPARE_HANDOVER))
+        assertTrue(h.speaker.spoken.drop(beforeHandover).any { it.contains(firstReport) })
     }
 
     @Test
