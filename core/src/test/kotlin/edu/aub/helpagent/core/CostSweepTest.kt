@@ -26,6 +26,15 @@ class CostSweepTest {
     }
 
     @Test
+    fun `with no call limit, nobody answering means a dial every minute for the whole window, and help is never claimed`() {
+        for (r in runs(Condition("none, no limit", pAnswer = 0.0, maxAttempts = null), 5)) {
+            assertTrue(!r.confirmed)
+            // A 30 s ring plus a 30 s wait: calls at 0, 60, ..., 540 s inside the 600 s window.
+            assertEquals(CostSweep.WINDOW_S / 60, r.dials)
+        }
+    }
+
+    @Test
     fun `the retry interval is the gap between a missed call and the next dial`() {
         // First call unanswered (30 s ring), wait the interval, second call answered and promised.
         val c = Condition("one miss", pAnswer = 1.0, pPromise = 1.0, retryAfterS = 60)

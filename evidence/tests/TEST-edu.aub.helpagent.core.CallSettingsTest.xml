@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.CallSettingsTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-04T19:46:54.051Z" hostname="ABBASYASSINELOQ" time="0.039">
+<testsuite name="edu.aub.helpagent.core.CallSettingsTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:05:21.457Z" hostname="ABBASYASSINELOQ" time="0.039">
   <properties/>
-  <testcase name="with no call limit the agent keeps trying past every contact until help is confirmed" classname="edu.aub.helpagent.core.CallSettingsTest" time="0.016"/>
-  <testcase name="with automatic calls off, losing and regaining signal places no call and promises none" classname="edu.aub.helpagent.core.CallSettingsTest" time="0.007"/>
-  <testcase name="with automatic calls off the agent never dials by itself, but Call help still calls once" classname="edu.aub.helpagent.core.CallSettingsTest" time="0.008"/>
-  <testcase name="Stop automatic calls still stops an unlimited retry" classname="edu.aub.helpagent.core.CallSettingsTest" time="0.007"/>
+  <testcase name="with no call limit the agent keeps trying past every contact until help is confirmed" classname="edu.aub.helpagent.core.CallSettingsTest" time="0.015"/>
+  <testcase name="with automatic calls off, losing and regaining signal places no call and promises none" classname="edu.aub.helpagent.core.CallSettingsTest" time="0.008"/>
+  <testcase name="with automatic calls off the agent never dials by itself, but Call help still calls once" classname="edu.aub.helpagent.core.CallSettingsTest" time="0.009"/>
+  <testcase name="Stop automatic calls still stops an unlimited retry" classname="edu.aub.helpagent.core.CallSettingsTest" time="0.006"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

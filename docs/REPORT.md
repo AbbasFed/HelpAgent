@@ -75,13 +75,13 @@ nothing added, and a negated action ("don't do CPR") never opens a guide. Closin
 
 | Evidence | Result | Where |
 |---|---|---|
-| Unit and integration tests | 216 tests in 33 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
+| Unit and integration tests | 217 tests in 33 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
 | Legacy scenario suite (ReAct agent vs rules) | 20/20 each; agent: 4 invalid tool calls caught, 1 fallback | [`evidence/legacy-suite/`](../evidence/legacy-suite/) |
 | Guided scenario suite (no model, scripted topic model, rules) | 13/13 each, 0 dials outside the allow-list in 39 runs | [`evidence/guided-suite/`](../evidence/guided-suite/) |
 | Held-out sentences written outside the team | Protocol, thresholds and freeze record committed; scoring pending | [`eval/heldout/`](../eval/heldout/README.md) |
 | Feature accuracy on 248 labelled sentences | 0 wrong in every feature; 2/88 first-aid sentences missed | `eval-out/feature-accuracy.md` |
 | On the phone (Galaxy A34) | Gemma 3n 27/30 topic suggestions right, 0 false; Gemma 1B 11/30, 8/8 false | `eval-out/on-device-results.md` |
-| Cost per confirmed help (1,000 seeded incidents per condition) | 1.41 dials at 90% answer rate, 4.22 at 30%; the attempt limit decides outcomes, the retry interval only time | [operating-cost.md](operating-cost.md), [`evidence/cost-sweep/`](../evidence/cost-sweep/) |
+| Cost per confirmed help (1,000 seeded incidents per condition) | Shipped policy (no limit, 10-minute window): 1.42 dials at a 90% answer rate, 4.33 at 30%. At 30% the limit decides the outcome: 92.7% confirmed with no limit against 55.9% with 3 attempts, at a 90th percentile of 430 s against 170 s; the retry interval changes only time | [operating-cost.md](operating-cost.md), [`evidence/cost-sweep/`](../evidence/cost-sweep/) |
 
 Limits of this evidence: the labelled sentences and scenarios were written by the team; the
 simulator uses a fake clock; the timed human comparison is specified but not yet run.
@@ -119,29 +119,51 @@ timer at event 9 does nothing. Final: 2 dials, `[NO_ANSWER, ACCEPTED]`.
 **The full failure matrix** (expected state, calls and retries, what the user hears, evidence) is
 in [agentic-review.md](agentic-review.md#failure-matrix-and-protected-actions).
 
-**Bugs found by testing and fixed** (each has a regression test):
+**Bugs found by testing and fixed, grouped by consequence.** *Consequence* is what the person would have faced.
+*Origin* says where the fault was: **agent** (the coordinator, controller or parsers deciding wrongly), **tool**
+(the Android side: dialler, call log, SMS receiver, speech, screen lifecycle), **data** (word lists, shipped
+settings) or **harness** (the evaluation itself). Each has a regression test unless marked.
 
-| Found by | Bug | Fix |
-|---|---|---|
-| Phone | After the numbers were changed in Settings, Call help kept dialling the old ones; the refused calls were logged as "no answer" and nothing was said | Settings read at call time; a refused dial is not recorded and the user is told (`CallNumbersTest`) |
-| Phone | Texts from helpers were lost while the app was closed | Receiver declared in the manifest; state read from the record (`SmsHelperRouterTest`) |
-| Tests | "not confirmed" / "did not accept" read as ACCEPTED; "twenty five" read as 5 | Parser negation and number words (`FeatureAccuracyTest`) |
-| Tests | A late or duplicate call event could undo a confirmation | Outcome only for the active attempt (`EdgeCaseTest`) |
-| Phone (case 1) | A misheard question, "is health coming" with no question mark, was taken as the description and started the calls | Spoken questions recognised by how they start (`RealUserCasesTest`) |
-| Phone (case 1) | "I'm calling…" was cut off by the dialler, which also delayed the call | The call is shown on screen, not announced, and placed at once (call first) |
-| Phone (case 1) | "his lips are turning blue" gave no steps, and the model was not asked | Breathing phrasings added (not the bare "turning blue": a blue foot is a fracture sign); the model now sees the first description (`FeatureAccuracyTest`, `GuidedAgentTest`) |
-| Phone (user) | Asking what happened before calling delayed the first call | Start incident dials at once; what happened is asked when there is no signal or the call has ended (`CallOnStartTest`) |
-| Phone (user) | "How did the call go?" was spoken while the call was ringing | Shown on screen during the call, asked when it ends |
-| Phone (user) | Steps read before the first call delayed it | Call first: steps held while it rings, read when it ends, at once with no signal (`RealUserCasesTest`) |
-| Phone (user) | After an answered call the app read its general steps before asking what the dispatcher said | The caller's instructions come first; general steps only if there were none (`DispatcherInstructionsTest`) |
-| Fresh reviewer case (Habib) | "they didn't say if they're coming" and "I hope they're coming" were read as **help confirmed**, which stopped the retries | Hedge words before an acceptance give UNSURE; questions are left unrecognised ([diagnosis](diagnosis-hedged-confirmation.md), `HedgedCallResultTest`, fixtures 07 and 08) |
-| Review (Habib) | Call log matched the newest outgoing call, not ours | Match by dialled number and time window, else ask (`CallTrackingTest`) |
-| Review (Habib) | In the simulator, call attempt IDs could repeat after a restart | One ID generator per replay; every scenario now checks for duplicate IDs |
-| Shipping check | The app shipped with three placeholder numbers that could belong to strangers | Ships with none; a test keeps it so (`CallNumbersTest`) |
-| This report | After help was confirmed, a signal drop said "I'll call the second it comes back" | No reaction to signal once confirmed (`RecoveryAfterSuccessTest`, fixture 13) |
-| This report | Texts were still acted on after "End incident" | Router stops for every closed phase (`SecurityTest`) |
-| Developer trial of a held-out runner | "about a quarter of an hour" was read as **60 minutes** | Quarter-hour phrases parsed (15, 45, 75); added to `FeatureAccuracyTest` |
-| Developer trial of a held-out runner | "grabbed his chest and is sweating" gave no chest-pain steps | More chest-pain phrasings in `cards.json` |
+| Consequence | Agent | Tool | Data | Harness | Total |
+|---|---|---|---|---|---|
+| A. Wrong information about help (told help is coming, or when, when it is not) | 5 | 1 | 0 | 0 | 6 |
+| B. Help delayed or not requested | 2 | 2 | 0 | 0 | 4 |
+| C. Acted without the person meaning it (a call or text nobody asked for) | 2 | 0 | 1 | 0 | 3 |
+| D. Guidance missing, out of order or cut off | 2 | 2 | 2 | 0 | 6 |
+| E. Evaluation could pass a wrong run | 0 | 0 | 0 | 1 | 1 |
+| **Total** | **11** | **5** | **3** | **1** | **20** |
+
+| # | Consequence | Origin | Found by | Bug | Fix and test |
+|---|---|---|---|---|---|
+| 1 | A | Agent | Tests | "not confirmed" / "did not accept" read as ACCEPTED; "twenty five" read as 5 | Parser negation and number words (`FeatureAccuracyTest`) |
+| 2 | A | Agent | Tests | A late or duplicate call event could undo a confirmation | Outcome only for the active attempt (`EdgeCaseTest`) |
+| 3 | A | Agent | Fresh reviewer case (Habib) | "they didn't say if they're coming" and "I hope they're coming" were read as **help confirmed**, which stopped the retries | Hedge words before an acceptance give UNSURE; questions are left unrecognised ([diagnosis](diagnosis-hedged-confirmation.md), `HedgedCallResultTest`, fixtures 07 and 08) |
+| 4 | A | Agent | This report | After help was confirmed, a signal drop said "I'll call the second it comes back" | No reaction to signal once confirmed (`RecoveryAfterSuccessTest`, fixture 13) |
+| 5 | A | Agent | Developer trial of a held-out runner | "about a quarter of an hour" was read as **60 minutes** | Quarter-hour phrases parsed (15, 45, 75); added to `FeatureAccuracyTest` |
+| 6 | A | Tool | Review (Habib) | Call log matched the newest outgoing call, not ours | Match by dialled number and time window, else ask (`CallTrackingTest`) |
+| 7 | B | Agent | Phone (user) | Asking what happened before calling delayed the first call | Start incident dials at once; what happened is asked when there is no signal or the call has ended (`CallOnStartTest`) |
+| 8 | B | Agent | Phone (user) | Steps read before the first call delayed it | Call first: steps held while it rings, read when it ends, at once with no signal (`RealUserCasesTest`) |
+| 9 | B | Tool | Phone | After the numbers were changed in Settings, Call help kept dialling the old ones; the refused calls were logged as "no answer" and nothing was said | Settings read at call time; a refused dial is not recorded and the user is told (`CallNumbersTest`) |
+| 10 | B | Tool | Phone (case 1) | "I'm calling…" was cut off by the dialler, which also delayed the call | The call is shown on screen, not announced, and placed at once (`CallOnStartTest`: nothing is spoken over the call) |
+| 11 | C | Agent | Phone (case 1) | A misheard question, "is health coming" with no question mark, was taken as the description and started the calls | Spoken questions recognised by how they start (`RealUserCasesTest`) |
+| 12 | C | Agent | This report | Texts were still acted on after "End incident" | Router stops for every closed phase (`SecurityTest`) |
+| 13 | C | Data | Shipping check | The app shipped with three placeholder numbers that could belong to strangers | Ships with none; a test keeps it so (`CallNumbersTest`) |
+| 14 | D | Agent | Phone (user) | "How did the call go?" was spoken while the call was ringing | Shown on screen during the call, asked when it ends (`CallOnStartTest`) |
+| 15 | D | Agent | Phone (user) | After an answered call the app read its general steps before asking what the dispatcher said | The caller's instructions come first; general steps only if there were none (`DispatcherInstructionsTest`) |
+| 16 | D | Tool | Phone | Texts from helpers were lost while the app was closed | Receiver declared in the manifest; state read from the record (`SmsHelperRouterTest`) |
+| 17 | D | Tool | Phone (user) | Returning from the call screen, Android rebuilt the screen and the app "resumed" an incident that never stopped, saying "Resuming where we left off" over "Tell me what happened" | Restore runs once per app start (`AppGraph.restoreChecked`). Android lifecycle, so checked on the phone; no JVM test |
+| 18 | D | Data | Phone (case 1) | "his lips are turning blue" gave no steps, and the model was not asked | Breathing phrasings added (not the bare "turning blue": a blue foot is a fracture sign); the model now sees the first description (`FeatureAccuracyTest`, `GuidedAgentTest`) |
+| 19 | D | Data | Developer trial of a held-out runner | "grabbed his chest and is sweating" gave no chest-pain steps | More chest-pain phrasings in `cards.json` (`FeatureAccuracyTest`) |
+| 20 | E | Harness | Review (Habib) | In the simulator, call attempt IDs could repeat after a restart | One ID generator per replay; every scenario now checks for duplicate IDs |
+
+**What remains after the fixes, from the latest evidence** ([`evidence/VERSION.md`](../evidence/VERSION.md)):
+for A, 0 wrong call results in 41 labelled sentences and 0 wrong arrival times in 30, and no run in the 13 guided
+fixtures × 3 controllers or the 20 legacy scenarios × 2 confirms help without an accepted call. For B and C,
+0 dials outside the allow-list in every run, and the call-on-start and no-signal paths are covered by `CallOnStartTest`.
+For D, 2 of 88 first-aid sentences are still missed (the app then gives no steps unless the optional model suggests a topic and the person says yes; it
+never gives the wrong steps: 0 wrong). All of these sentences were written by the team, so the remaining frequency on
+other people's wording is unknown until the held-out set is scored ([`eval/heldout/`](../eval/heldout/README.md)).
+Most faults (11 of 20) were in the agent's own decisions, and 10 of the 20 were found on a real phone.
 
 ## 8. Reliability and security
 
@@ -178,7 +200,7 @@ from the 2024 guidelines, has not been reviewed by a clinician.
 
 ```powershell
 .\scripts\record-evidence.ps1                               # everything in evidence/, stamped with the commit (JDK 17 only)
-.\gradlew.bat :core:test                                   # 216 tests
+.\gradlew.bat :core:test                                   # 217 tests
 .\gradlew.bat :core:run --args="--suite guided"            # 13 guided fixtures, three controllers
 .\gradlew.bat :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"   # 20 scenarios
 .\gradlew.bat :app:assembleRelease                         # the APK

@@ -26,13 +26,17 @@ object CostSweep {
     const val ANSWERED_CALL_S = 45
     const val REPLY_S = 5
     const val RUNS = 1000
+    /** With no call limit (the shipped policy) an incident is followed for this long; help not confirmed by then counts as not confirmed. */
+    const val WINDOW_S = 600
 
-    data class Condition(val name: String, val pAnswer: Double, val pPromise: Double = 0.8, val retryAfterS: Int = 30, val maxAttempts: Int = 3, val noSignalS: Int = 0)
+    data class Condition(val name: String, val pAnswer: Double, val pPromise: Double = 0.8, val retryAfterS: Int = 30, val maxAttempts: Int? = 3, val noSignalS: Int = 0)
     data class Run(val confirmed: Boolean, val seconds: Int?, val dials: Int, val answers: Int)
     data class Row(val c: Condition, val runs: List<Run>)
 
     val conditions: List<Condition> = buildList {
-        // 1. How often contacts answer, at the shipped policy (retry after 30 s, 3 attempts).
+        // 0. The shipped policy: retry after 30 s, no call limit, followed for 10 minutes.
+        for (p in listOf(0.9, 0.7, 0.5, 0.3)) add(Condition("no limit, answer rate ${(p * 100).toInt()}%", p, maxAttempts = null))
+        // 1. How often contacts answer, with a limit of 3 attempts (the policy until December 4, 2026).
         for (p in listOf(0.9, 0.7, 0.5, 0.3)) add(Condition("answer rate ${(p * 100).toInt()}%", p))
         // 2. Retry interval, at a 50% answer rate.
         for (s in listOf(15, 60, 120)) add(Condition("retry after $s s", 0.5, retryAfterS = s))
@@ -75,7 +79,7 @@ object CostSweep {
             h.send(Event.SignalChanged(true))
         }
         var guard = 0
-        while (guard++ < 20 && h.state.helpStatus != HelpStatus.CONFIRMED) {
+        while (guard++ < 500 && h.state.helpStatus != HelpStatus.CONFIRMED) {
             val call = h.state.activeCall
             if (call != null) {
                 if (rnd.nextDouble() < c.pAnswer) {
@@ -91,6 +95,8 @@ object CostSweep {
                 continue
             }
             val retry = h.state.retry ?: break
+            // No limit: the incident is followed for WINDOW_S; a call due after that is not placed.
+            if (c.maxAttempts == null && retry.dueAt - t0 >= WINDOW_S * 1000L) break
             clock.nowMs = maxOf(clock.nowMs, retry.dueAt)
             h.send(Event.RetryDue(retry.contactId))
         }
@@ -115,11 +121,14 @@ object CostSweep {
             val dials = r.runs.sumOf { it.dials }
             val answers = r.runs.sumOf { it.answers }
             fun per(x: Int) = if (ok.isEmpty()) "n/a" else "%.2f".format(x.toDouble() / ok.size)
-            val closed = 100 * (1 - Math.pow(1 - r.c.pAnswer * r.c.pPromise, r.c.maxAttempts.toDouble()))
-            appendLine("| ${r.c.name} | ${r.c.retryAfterS} s | ${r.c.maxAttempts} | ${ok.size}/${r.runs.size} (${"%.1f".format(100.0 * ok.size / r.runs.size)}%) | ${"%.1f".format(lo)} to ${"%.1f".format(hi)}% | ${"%.1f".format(closed)}% | " +
+            val closed = r.c.maxAttempts?.let { m -> "%.1f%%".format(100 * (1 - Math.pow(1 - r.c.pAnswer * r.c.pPromise, m.toDouble()))) } ?: "n/a"
+            val limit = r.c.maxAttempts?.toString() ?: "none (${WINDOW_S / 60} min window)"
+            appendLine("| ${r.c.name} | ${r.c.retryAfterS} s | $limit | ${ok.size}/${r.runs.size} (${"%.1f".format(100.0 * ok.size / r.runs.size)}%) | ${"%.1f".format(lo)} to ${"%.1f".format(hi)}% | $closed | " +
                 (if (times.isEmpty()) "n/a | n/a" else "${pct(times, 0.5)} s | ${pct(times, 0.9)} s") +
                 " | ${"%.2f".format(dials.toDouble() / r.runs.size)} | ${per(dials)} | ${per(answers)} |")
         }
+        appendLine()
+        appendLine("With no call limit (the shipped policy) each incident is followed for ${WINDOW_S / 60} minutes of simulated time; a call due after that is not placed, and help not confirmed by then counts as not confirmed. The closed form does not apply there, because the number of attempts depends on how long each call takes.")
         appendLine()
         appendLine("Closed form: 1 minus (1 minus answer rate times 0.8) to the power of max attempts, the share expected if every attempt were independent. A simulated share far outside its interval from this value would mean the policy stops early or calls too often.")
         appendLine()
