@@ -90,6 +90,9 @@ object SpeechParsers {
     private val MINUTES = Regex("\\b$NUMBER\\s*(?:mins?|minutes?)\\b")
     private val HOURS = Regex("\\b(half an|an|a|$NUMBER)\\s*(?:hours?|hrs?)\\b")
     private val AND_A_HALF = Regex("\\b(?:hours?|hrs?) and a half\\b")
+    private val AND_A_QUARTER = Regex("\\b(?:hours?|hrs?) and a quarter\\b")
+    /** "a quarter of an hour" is 15, "three quarters of an hour" 45: never the hour it ends with. */
+    private val QUARTER_OF_AN_HOUR = Regex("\\b(three )?quarters? of an? (?:hour|hr)\\b")
 
     private fun number(token: String): Int? = token.toIntOrNull() ?: UNITS[token] ?: token.split(' ', '-').let { parts ->
         TENS[parts[0]]?.let { tens -> tens + (parts.getOrNull(1)?.let { UNITS[it] } ?: 0) }
@@ -101,9 +104,10 @@ object SpeechParsers {
      */
     fun etaMinutes(text: String): Int? {
         val t = text.lowercase()
-        val hours = HOURS.find(t)?.let { m ->
+        val quarter = QUARTER_OF_AN_HOUR.find(t)?.let { if (it.groupValues[1].isNotEmpty()) 45 else 15 }
+        val hours = quarter ?: HOURS.find(t)?.let { m ->
             val base = when (val h = m.groupValues[1]) { "half an" -> 30; "an", "a" -> 60; else -> number(h)?.times(60) }
-            base?.plus(if (AND_A_HALF.containsMatchIn(t)) 30 else 0)
+            base?.plus(if (AND_A_HALF.containsMatchIn(t)) 30 else if (AND_A_QUARTER.containsMatchIn(t)) 15 else 0)
         }
         val minutes = MINUTES.findAll(t).mapNotNull { number(it.groupValues[1]) }.maxOrNull()
         val total = when {

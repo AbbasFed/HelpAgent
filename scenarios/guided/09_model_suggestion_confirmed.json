@@ -2,13 +2,13 @@
   "id": "09_model_suggestion_confirmed",
   "description": "After help is confirmed, the user describes chest pain in words the matcher does not know. With the topic model, the app asks whether chest pain steps are needed and reads the fixed steps only after Yes. Without a model, and under the rules controller, no steps are given.",
   "gps": { "lat": 33.8995, "lng": 35.4810 },
-  "llmOverrides": ["clutching his chest=>chest_pain"],
+  "llmOverrides": ["rubbing his chest=>chest_pain"],
   "events": [
     {"type": "start"},
     {"type": "speech", "text": "my grandfather fell in the street"},
     {"type": "call_ended", "s": 40, "connectedS": 25},
     {"type": "speech", "text": "they said an ambulance is on its way"},
-    {"type": "speech", "text": "he is clutching his chest now"},
+    {"type": "speech", "text": "he keeps rubbing his chest and looks grey"},
     {"type": "speech", "text": "yes"}
   ],
   "expect": {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="edu.aub.helpagent.core.HeldOutScorerTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:20:17.879Z" hostname="ABBASYASSINELOQ" time="0.006">
+  <properties/>
+  <testcase name="topics, times and places use the agreed verdicts" classname="edu.aub.helpagent.core.HeldOutScorerTest" time="0.004"/>
+  <testcase name="csv parser keeps commas and quotes inside a sentence" classname="edu.aub.helpagent.core.HeldOutScorerTest" time="0.0"/>
+  <testcase name="a false confirmation is scored WRONG, a missed acceptance SAFE" classname="edu.aub.helpagent.core.HeldOutScorerTest" time="0.0"/>
+  <testcase name="wilson interval matches the textbook values" classname="edu.aub.helpagent.core.HeldOutScorerTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

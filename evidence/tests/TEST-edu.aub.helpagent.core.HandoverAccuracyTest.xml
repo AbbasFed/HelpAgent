@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="edu.aub.helpagent.core.HandoverAccuracyTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:20:17.837Z" hostname="ABBASYASSINELOQ" time="0.037">
+  <properties/>
+  <testcase name="a photo description stays marked as not verified" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.004"/>
+  <testcase name="what the user first said is reported as what happened" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.004"/>
+  <testcase name="first-aid steps that were only shown are never listed as done" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.003"/>
+  <testcase name="an incident with nothing recorded invents nothing" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.002"/>
+  <testcase name="a change and a correction both reach the summary that is read" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.004"/>
+  <testcase name="the arrival time is exactly the one given with the confirmation, or unknown" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.005"/>
+  <testcase name="help that was not confirmed is never described as confirmed" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.003"/>
+  <testcase name="GPS, a matched place and an unmatched place are worded differently" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.011"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

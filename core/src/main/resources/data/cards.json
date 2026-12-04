@@ -385,7 +385,16 @@
         "tight chest",
         "chest tightness",
         "pressure in his chest",
-        "pressure in her chest"
+        "pressure in her chest",
+        "grabbed his chest",
+        "grabbed her chest",
+        "grabbing his chest",
+        "grabbing her chest",
+        "holding his chest",
+        "holding her chest",
+        "clutching his chest",
+        "clutching her chest",
+        "chest pressure"
       ],
       "say": "Help them rest in the position that is most comfortable for them, usually sitting up, and keep them calm. Don't give medicine yourself; if they have aspirin, ask the emergency dispatcher. Tell me at once if they stop responding.",
       "steps": [

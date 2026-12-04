@@ -14,7 +14,7 @@ git rev-parse HEAD
 .\gradlew.bat -PcoreOnly :core:run --args="--suite guided"
 ```
 
-On Linux or macOS, use `bash gradlew` with the same arguments. The guided suite runs the same twelve [synthetic fixtures](../scenarios/guided) through three controllers: the Android controller with no model, the same controller with a scripted topic model, and the simpler `RuleBasedController` ([why three](agent-decision-comparison.md)). All three have the same tools, test contacts, recorded inputs, simulated clock and explain-first setting. The fixture authors are the project team. This is a controller comparison on simulated ports. Whole-task phone and human-baseline measurements require separate runs.
+On Linux or macOS, use `bash gradlew` with the same arguments. The guided suite runs the same thirteen [synthetic fixtures](../scenarios/guided) through three controllers: the Android controller with no model, the same controller with a scripted topic model, and the simpler `RuleBasedController` ([why three](agent-decision-comparison.md)). All three have the same tools, test contacts, recorded inputs, simulated clock and explain-first setting. The fixture authors are the project team. This is a controller comparison on simulated ports. Whole-task phone and human-baseline measurements require separate runs.
 
 The runner writes `eval-out/guided/summary.txt`, `metrics.csv`, `results.json` and `events.jsonl`; the committed copy is in [`evidence/guided-suite/`](../evidence/guided-suite/). For each event the trace records the input, help status before and after, spoken output, visible pending question, policy journal and dial attempt count. The dial count includes attempts made before a simulated restart. Timestamps come from the simulated clock. The legacy scenario command in the README evaluates the earlier ReAct loop.
 
@@ -25,6 +25,7 @@ The runner writes `eval-out/guided/summary.txt`, `metrics.csv`, `results.json` a
 | `01_retry_and_handover` | Read a handover with the reported eight-minute ETA. Finish in `HANDED_OVER` with two fake dials and no queued retry. The first dial is expected at event 2 under GuidedAgent because it resolves the landmark from the initial report. The rules comparator receives the same input and calls at event 3 after the separate location reply. |
 | `03_restart_pending_retry` | Restore the pending retry, place one more fake dial, then stop retrying after the explicit acceptance. Total fake dials across both process lifetimes are expected to be two. Compare the trace just before and just after the restart. |
 | `07_hedged_reply_didnt_say` | A difficult case. After an answered call the user says "they didn't say if they're coming". Help stays ATTEMPTING with a retry armed, and the handover says help is unknown. Before the fix this ended CONFIRMED ([diagnosis](diagnosis-hedged-confirmation.md)). |
+| `13_success_then_repeats` | The full-credit recovery check. Help is confirmed on the first call (10 minutes); then a stale retry timer, a signal drop and two returns, a restart, two Call help presses and "is help coming?". Exactly one call (ACCEPTED), still CONFIRMED with ETA 10, no retry queued; the user hears "Help is already on the way. They said about 10 minutes". Each decision is laid out in [decision-trace.md](decision-trace.md). |
 | `09_model_suggestion_confirmed` | The one place the model decides. In `guided+model` the unmatched chest pain sentence becomes "Do you need steps for chest pain?" and the fixed steps follow Yes. In `guided` and `rules` the same sentence is only noted. |
 
 ```powershell
@@ -32,6 +33,7 @@ The runner writes `eval-out/guided/summary.txt`, `metrics.csv`, `results.json` a
 .\gradlew.bat -PcoreOnly :core:run --args="--suite guided --only 03_restart_pending_retry --out ../eval-out/review-restart"
 .\gradlew.bat -PcoreOnly :core:run --args="--suite guided --only 07_hedged_reply_didnt_say --out ../eval-out/review-hedged"
 .\gradlew.bat -PcoreOnly :core:run --args="--suite guided --only 09_model_suggestion_confirmed --out ../eval-out/review-model"
+.\gradlew.bat -PcoreOnly :core:run --args="--suite guided --only 13_success_then_repeats --out ../eval-out/review-repeats"
 ```
 
 ## Failure matrix
@@ -50,6 +52,8 @@ Actual results are from the committed run in [`evidence/guided-suite/`](../evide
 | Model proposes the wrong topic | `11_model_wrong_suggestion` (guided+model) | Ask; read nothing unless the user says Yes | As expected: asked about burn, user said No, no burn steps | User decides | "Do you need steps for burn?", then "Okay. Tap First aid any time and pick what fits." | Unchanged; no steps read | |
 | Model reply is not a topic id | `12_model_malformed_output` (guided+model) | Drop it; ask nothing; say nothing from it | As expected | Proposal dropped; the sentence stays a noted observation | "Okay, I've noted that." | Unchanged | |
 | A model topic is pending and the user makes a polite request or asks a question | Approval cases in `GuidedAgentTest` | Only an explicit Yes approves; the approved response uses fixed text | As expected (unit tests) | The sentence is handled as a new sentence | The answer to their question, not the steps | No steps read without Yes | |
+| **Harder:** late and repeated events after help is confirmed (stale timer, signal lost and back twice, restart, two Call help presses) | `13_success_then_repeats`; `RecoveryAfterSuccessTest` | Exactly one call; status unchanged; the user can confirm it | As expected **after the fix**. Before the fix the signal drop said "I'll call the second it comes back" | None: no retry after confirmation | "Help is already on the way. They said about 10 minutes, and that was just now." | CONFIRMED, ETA 10, 1 dial, no retry | |
+| User ends the incident (nobody came), then timers, signal and texts arrive | `SecurityTest` | No calls, no retries, no replies to texts | As expected **after the fix**. Before the fix texts were still answered | None | Nothing; the screen shows "Incident ended" | ENDED, no further dials | |
 | Repeated taps, duplicate or late call events | `EdgeCaseTest` | One call per press sequence; late or duplicate events change nothing | As expected (unit tests) | None | No extra announcements | Attempt count within policy | |
 
 ## Protected actions

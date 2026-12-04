@@ -60,6 +60,24 @@ Loading a second copy of Gemma 3n exhausted memory, and Android killed the app a
 - Gemma 3 1B is faster and smaller but not acceptable: it proposed a topic for every neutral sentence.
 - For animations, latency ruled out every model, so the final design is a manual browser.
 
-## 5. Phone and network cost
+## 5. A model choosing every step, against rules: cost per success
+
+The original design let a model choose every tool (ReAct, `AgentLoop`). On the 20 legacy scenarios
+([`evidence/legacy-suite/`](../evidence/legacy-suite/), scripted stand-in model) both controllers
+reach the same outcomes, so the difference is pure cost:
+
+| Per confirmed incident (18 of 20 scenarios confirm) | ReAct loop | Rule-based baseline |
+|---|---|---|
+| Controller steps | 7.56 | 5.0 (the loop needs 51% more) |
+| User interactions | 7.83 | 4.78 (64% more) |
+| Dials | 1.5 | 1.5 |
+| Invalid tool calls caught by the validator (whole suite) | 4, plus 1 unparseable output | 0 |
+| Prompt size | about 2,700 tokens per confirmed incident (194,908 characters in 136 steps) | none |
+
+At the measured 5 tokens/s of Gemma 3n on the phone, re-reading prompts of that size at every step
+would add minutes per incident. Together with the quality results in section 4, this is why the app
+uses `GuidedAgent` and gives the model one bounded decision ([`agent-decision-comparison.md`](agent-decision-comparison.md)).
+
+## 6. Phone and network cost
 
 Each dial is a normal cellular call to a configured test number, and each helper message is one SMS. No internet is used; the `INTERNET` permission only lets the helper page serve requests over the local hotspot. Dials per confirmed help (section 1) is therefore also the number of billed calls per confirmed help.

@@ -14,7 +14,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1"
+        versionName = "1.0"
     }
 
     buildTypes {
@@ -23,6 +23,9 @@ android {
         }
         release {
             isMinifyEnabled = false
+            // Same key as the debug builds already installed on the team's phones, so the release
+            // installs over them as an update (the key stays on the build machine, never in the repo).
+            signingConfig = signingConfigs.getByName("debug")
             buildConfigField("boolean", "DEBUG_DRAWER", "false")
         }
     }

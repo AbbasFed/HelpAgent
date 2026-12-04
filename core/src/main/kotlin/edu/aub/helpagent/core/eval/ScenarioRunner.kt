@@ -122,6 +122,10 @@ data class ScenarioTrace(
     val tools: List<String>,
     val spoken: List<String>,
     val journalTail: List<JournalEntry>,
+    /** Tools the policy allowed when the event arrived: the options the controller had. */
+    val allowedTools: List<String> = emptyList(),
+    /** Journal entries written while handling this event: what was decided, and why. */
+    val decisions: List<JournalEntry> = emptyList(),
 )
 
 /**
@@ -249,6 +253,8 @@ class ScenarioRunner(
                     },
                     spoken = h.speaker.spoken.drop(speechStart),
                     journalTail = after.journal.takeLast(8),
+                    allowedTools = h.ctx.policy.allowedActions(before).sorted(),
+                    decisions = if (ev.type == "kill") emptyList() else after.journal.drop(before.journal.size),
                 ),
             )
             if (stepsToConfirmed < 0 && h.state.helpStatus == HelpStatus.CONFIRMED) { stepsToConfirmed = agentSteps; eventsToConfirmed = eventCount }

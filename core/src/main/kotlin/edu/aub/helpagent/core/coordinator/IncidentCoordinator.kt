@@ -355,7 +355,7 @@ class IncidentCoordinator(
      */
     private fun gpsUpdate(e: Event.GpsUpdate, now: Long): Event? {
         val s = store.current
-        if (s.phase == IncidentPhase.HANDED_OVER) return null
+        if (s.phase.isClosed) return null
         val loc = s.location
         if (loc.status == LocationStatus.AMBIGUOUS) return null
         if (loc.status in setOf(LocationStatus.RESOLVED, LocationStatus.USER_REPORTED) && e.accuracyM > 30) return null
@@ -494,8 +494,9 @@ class IncidentCoordinator(
         }
     }
 
+    // Once help is confirmed no call will follow, so a signal change must not promise one.
     private fun canReactToSignal(state: IncidentState): Boolean =
-        state.phase == IncidentPhase.ACTIVE && !state.retryCancelledByUser &&
+        state.phase == IncidentPhase.ACTIVE && !state.retryCancelledByUser && state.helpStatus != HelpStatus.CONFIRMED &&
             state.contactAttempts.size < policy.policy.retry.maxAttemptsTotal &&
             (state.described || (state.hasStarted && state.helpStatus == HelpStatus.PENDING_NO_SIGNAL))
 
