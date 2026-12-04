@@ -29,7 +29,7 @@ object DebugCommands {
             graph.settingsRepo.update { it.copy(agentMode = edu.aub.helpagent.core.data.AgentMode.valueOf(m)) }
             graph.rebuild()
         }
-        if (intent.getBooleanExtra("start", false)) graph.coordinator.startIncident()
+        if (intent.getBooleanExtra("start", false)) graph.coordinator.startIncident(callNow = true)
         // "RESULT|minutes", e.g. "ACCEPTED|" or "ACCEPTED|7": the same as the call-result card's buttons.
         intent.getStringExtra("outcome")?.let { o ->
             graph.store.current.activeCall?.let { call ->

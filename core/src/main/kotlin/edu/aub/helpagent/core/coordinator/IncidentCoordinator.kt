@@ -90,10 +90,10 @@ class IncidentCoordinator(
         }
     }
 
-    fun startIncident(goal: String? = null) {
+    fun startIncident(goal: String? = null, callNow: Boolean = false) {
         store.reset(goal)
         ctx.scheduler.cancelAll()
-        submit(Event.Start(goal ?: store.current.goal))
+        submit(Event.Start(goal ?: store.current.goal, callNow))
     }
 
     /** Called once on app start when a persisted incident exists: re-arms timers/retries and tells the controller. */
@@ -149,7 +149,14 @@ class IncidentCoordinator(
         return when (event) {
             is Event.Start -> {
                 store.update { it.copy(goal = event.goal) }
-                if (ctx.config.settings.explainFirst) {
+                if (event.callNow && policy.automaticCalls) {
+                    // Call first: help is called before anything is asked. What happened is asked once there is
+                    // no signal, nobody to call, or the call has ended (IncidentCoordinator.askWhatHappened).
+                    store.update { it.copy(signalAvailable = ctx.signal.cellularAvailable()).withJournal(now, "agent", "call first: calling before asking what happened") }
+                    callHelpNow(now)
+                    if (store.current.activeCall == null) askWhatHappened(now)
+                    runTool(ToolNames.GET_LOCATION)
+                } else if (ctx.config.settings.explainFirst) {
                     // Ask first; look for a GPS fix quietly meanwhile. Nobody is called until the user
                     // has said what happened, or presses Call help (which always calls at once).
                     val q = "I'm here with you. Tell me what happened."
@@ -432,7 +439,18 @@ class IncidentCoordinator(
         } else {
             // Nobody answered (or nobody to ask): the held steps follow the result.
             speakHeldSteps(now)
+            // Called before anything was said: now is the time to ask, while the retry waits.
+            if (result != AttemptResult.ACCEPTED || store.current.pendingQuestion == null) askWhatHappened(now)
         }
+    }
+
+    /** After a call placed before anything was described: "Tell me what happened", so the steps can start. */
+    private fun askWhatHappened(now: Long) {
+        val s = store.current
+        if (s.described || s.phase != IncidentPhase.ACTIVE || s.pendingQuestion != null || s.activeCall != null) return
+        val q = "Tell me what happened, and I'll guide you."
+        store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.DESCRIBE, q)).withJournal(now, "ask", q) }
+        speak(q)
     }
 
     /** Repeats what the person on the call said as numbered steps, and opens the illustrated guide that shows how. */
@@ -634,7 +652,12 @@ class IncidentCoordinator(
                 DispatcherInstructions.isNone(w) -> {
                     store.update { it.copy(pendingQuestion = null).withJournal(now, "dispatcher", "no instructions given") }
                     // No instructions from the call: now the app's own steps, held since the call started.
-                    if (store.current.deferredSpeech != null) speakHeldSteps(now) else speak("Okay.")
+                    when {
+                        store.current.deferredSpeech != null -> speakHeldSteps(now)
+                        // Called before anything was said: ask now.
+                        !store.current.described -> askWhatHappened(now)
+                        else -> speak("Okay.")
+                    }
                 }
                 DispatcherInstructions.isYesOnly(w) -> {
                     val ask = "What did they tell you to do?"

@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
 
     /** The long-press "Start now" shortcut on the app icon. */
     private fun handleShortcut(intent: android.content.Intent?) {
-        if (intent?.action == ACTION_START_INCIDENT) edu.aub.helpagent.platform.QuickStart.startOrResume(applicationContext)
+        if (intent?.action == ACTION_START_INCIDENT) edu.aub.helpagent.platform.QuickStart.startOrResume(applicationContext, callNow = true)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

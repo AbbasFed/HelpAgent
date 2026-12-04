@@ -75,7 +75,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun startIncident() {
         IncidentService.ensureRunning(getApplication())
         _restoredNotice.value = false
-        graph.coordinator.startIncident()
+        // Started on purpose: call for help first, ask what happened after.
+        graph.coordinator.startIncident(callNow = true)
     }
 
     /** Opening the illustrated steps is recorded for the handover; the step screen does the talking. */

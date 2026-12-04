@@ -130,7 +130,8 @@ class RequestCallOutcomeTool : Tool {
             it.copy(pendingQuestion = PendingQuestion(QuestionKind.CALL_OUTCOME, q, OUTCOME_OPTIONS))
                 .withJournal(ctx.clock.now(), "ask", q)
         }
-        ctx.speaker.speak("$q You can just tell me, or tap an answer.")
+        // Shown, not said: the call is ringing or connected now, and nothing is spoken over it. The question is
+        // said when the phone reports the call ended (IncidentCoordinator.handleCallEnded).
         return ok("asked" to q, "waiting_for" to "user", "attempt_id" to attemptId)
     }
 
