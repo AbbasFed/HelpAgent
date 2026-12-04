@@ -374,7 +374,7 @@ In [`core/src/main/resources/data/`](../core/src/main/resources/data/), loaded b
 | `landmarks.json` | `landmarks[]`: `id`, `name`, `aliases[]`, `lat`, `lng`, `area` | 32 demo landmarks. "Main Gate" and "The Corniche" are deliberately ambiguous. |
 | `cards.json` | `notice`; `cards[]`: `id`, `title`, `text`, `timerId?`, `taskTitle?`, `say?`, `forHelpers`; `timers[]`: `id`, `label`, `durationS`; `guidance[]`: `id`, `title`, `urgent`, `keywords[]`, `say`, `unless[]`, `steps[]` (`title`, `text`, `visual`, `timerS?`, `bpm?`, `count?`, `swapS?`, `why?`) | Cards: `scene_safety`, `stay_with_person`, `responsiveness`, `waiting_for_help`, `no_signal`, `responder_arrived`, `gather_helpers`. Timers: `check_in_2min` (120 s), `eta_check_5min` (300 s), `retry_30s` (30 s). 15 guidance topics, from `not_breathing` to `moving`. |
 | `policy.json` | `retry {afterS, maxAttemptsTotal?, maxFailuresPerContact}`, `contactPreference[]`, `cardRules[] {trigger, cardId}`, `blockedNumbers[]`, `shortCodeMaxDigits`, `maxAgentStepsPerEvent`, `defaultHelpersWanted`, `helperHeartbeatTimeoutS` | `afterS` 30, no `maxAttemptsTotal` (no limit), `maxFailuresPerContact` 2, preference DISPATCH > AMBULANCE_SERVICE > HOSPITAL, `shortCodeMaxDigits` 6, `maxAgentStepsPerEvent` 6, `defaultHelpersWanted` 2, `helperHeartbeatTimeoutS` 60. Triggers: `incident_start`, `after_task_done`, `help_confirmed`, `waiting_for_help`, `no_signal`, `responder_arrived`, `timer_check_in_2min`. |
-| `settings.json` | `testNumbers {slot: number}` (the allow-list), `agentMode` (`LLM` or `BASELINE`), `modelPath`, `explainFirst`. Model defaults also cover `automaticCalls` (true), `ownNumber`, `chatModelPath`, `voice`, `wakeWord`. | All three test slots are empty, so the app cannot dial until numbers are entered in Settings. `explainFirst` is `true`. |
+| `settings.json` | `testNumbers {slot: number}` (the allow-list), `agentMode` (kept for the scenario runner; the app always uses `LLM` and attaches Gemma 3n when its file is readable), `modelPath`, `explainFirst`. Model defaults also cover `automaticCalls` (true), `ownNumber`, `chatModelPath`, `voice`, `wakeWord`. | All three test slots are empty, so the app cannot dial until numbers are entered in Settings. `explainFirst` is `true`. |
 
 The app overrides `settings.json` with the user's saved settings (`SettingsRepository`). The allow-list is `settings.allowedNumbers`: every non-blank test number.
 
@@ -391,7 +391,7 @@ adb shell am start -n edu.aub.helpagent/.ui.MainActivity --es say "I am at the m
 |---|---|---|
 | `nogps` | boolean | Simulate no GPS (`DebugToggles.simulateNoGps`). |
 | `nosignal` | boolean | Simulate no signal and submit `SignalChanged`. |
-| `mode` | string `LLM` or `BASELINE` | Change `agentMode` and rebuild the graph. |
+| `mode` | string `LLM` or `BASELINE` | No effect in the app since the rule-based mode was removed (PR #14); kept for older scripts. |
 | `start` | boolean | Start a new incident. |
 | `outcome` | string `RESULT\|minutes`, e.g. `ACCEPTED\|7` or `NO_ANSWER\|` | Submit `CallOutcome` for the active call. |
 | `button` | string, a `ButtonKind` name | Submit `Button`. |

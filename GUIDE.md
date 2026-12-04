@@ -40,7 +40,7 @@ responders. Everything runs on the phone with no internet.
 | **JDK 17** | <https://adoptium.net/temurin/releases/?version=17> | about 200 MB | Only for section 9 |
 | The source code | <https://github.com/AbbasFed/HelpAgent> → *Code* → *Download ZIP*, or `git clone` | | For section 9 |
 
-`HelpAgent-1.0.3.apk` SHA-256: `d9fef52722937bb2a033494ef6d1ab02ad2e20ff5d92259c2f85c684106f143e` (built from tag `v1.0.3`).
+`HelpAgent-1.0.3.apk` SHA-256: `30fd500fded16cd7dd9c85a77bab2af891979f32e81a5465799f2bd985f7c547` (built from tag `v1.0.3`).
 
 The app works fully **without** the AI model. The model only adds topic suggestions for sentences
 the app does not recognise, and photo descriptions.
