@@ -45,14 +45,39 @@ object SpeechParsers {
             "yes they|they said yes|help is coming|coming now|be here in|arrive in|arriving in)\\b",
     )
 
+    /**
+     * Words that turn a following acceptance phrase into a hope, a guess, a condition or a report that
+     * nobody said it: "I hope they're coming", "they didn't say if they're coming". Only words BEFORE the
+     * acceptance phrase and in the same clause count, so "they're coming, they asked if he is breathing"
+     * is still accepted. Found by a fresh review case; see docs/diagnosis-hedged-confirmation.md.
+     */
+    private val HEDGE = Regex(
+        "\\b(if|whether|hope|hoping|hopefully|wish|might|may|probably|perhaps|possibly|think|guess|suppose|supposed|assume|believe|" +
+            "try|trying|didn'?t say|did not say|didn'?t tell|did not tell|never said|never told|nobody said|no one said|nobody told|no one told)\\b",
+    )
+    // Speech recognition can insert a comma after a pause inside the hedge.
+    private val CLAUSE_BREAK = Regex("[;.!?:]|\\bbut\\b")
+    private val QUESTION_START = Regex("^\\s*(are|is|will|would|did|do|does|has|have|can|could|when|how|why)\\b")
+
+    /** True when any acceptance phrase in [t] is preceded, in its own clause, by a hedge word. */
+    private fun hedgedAcceptance(t: String): Boolean = ACCEPTED.findAll(t).any { m ->
+        val before = t.substring(0, m.range.first)
+        val clauseStart = CLAUSE_BREAK.findAll(before).lastOrNull()?.range?.last?.plus(1) ?: 0
+        HEDGE.containsMatchIn(before.substring(clauseStart))
+    }
+
     fun outcome(text: String): AttemptResult? {
         val t = text.lowercase().replace('’', '\'')
         return when {
             NOT_CONFIRMED.containsMatchIn(t) -> AttemptResult.REACHED_NOT_CONFIRMED
             UNSURE.containsMatchIn(t) -> AttemptResult.UNSURE
             NO_ANSWER.containsMatchIn(t) -> AttemptResult.NO_ANSWER
-            ACCEPTED.containsMatchIn(t) -> AttemptResult.ACCEPTED
-            else -> null
+            !ACCEPTED.containsMatchIn(t) -> null
+            // "Are they coming?" asks, it does not answer: left unrecognised so the app answers it from the record.
+            '?' in t || QUESTION_START.containsMatchIn(t) -> null
+            // A hoped, guessed or unreported promise is not a promise. UNSURE keeps the retry running.
+            hedgedAcceptance(t) -> AttemptResult.UNSURE
+            else -> AttemptResult.ACCEPTED
         }
     }
 

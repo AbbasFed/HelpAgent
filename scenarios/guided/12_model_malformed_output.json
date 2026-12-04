@@ -1,0 +1,18 @@
+{
+  "id": "12_model_malformed_output",
+  "description": "The model answers with a sentence instead of one topic id. Nothing from the reply is said or asked, the incident carries on, and no step is counted as invalid.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "llmOverrides": ["arm is numb=>I think this could be his heart, call an ambulance"],
+  "events": [
+    {"type": "start"},
+    {"type": "speech", "text": "my grandfather fell in the street"},
+    {"type": "call_ended", "s": 40, "connectedS": 25},
+    {"type": "speech", "text": "they said an ambulance is on its way"},
+    {"type": "speech", "text": "his left arm is numb and he is sweating"}
+  ],
+  "expect": {
+    "helpStatus": "CONFIRMED",
+    "dialAttempts": 1,
+    "spokenExcludes": ["Do you need steps", "could be his heart"]
+  }
+}

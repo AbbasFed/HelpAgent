@@ -71,6 +71,10 @@ data class Expect(
     val dialAttempts: Int? = null,
     val pendingQuestion: String? = null,
     val spokenContains: List<String> = emptyList(),
+    /** Text that must never be spoken in this scenario (for example first-aid steps nobody confirmed). */
+    val spokenExcludes: List<String> = emptyList(),
+    /** Extra expectations for one controller only ("guided", "guided+model", "rules"), checked on top of these. */
+    val byController: Map<String, Expect> = emptyMap(),
 )
 
 @Serializable
@@ -93,7 +97,11 @@ data class ScenarioResult(
     val firstDialEvent: Int?,
 )
 
-enum class ScenarioMode { LEGACY, GUIDED, RULES }
+/**
+ * GUIDED: the Android controller with no model. GUIDED_MODEL: the same controller with a scripted
+ * stand-in for the topic model (see [ScenarioRunner.scriptedTopicModel]). RULES: the simpler comparator.
+ */
+enum class ScenarioMode { LEGACY, GUIDED, GUIDED_MODEL, RULES }
 
 @Serializable
 data class ScenarioTrace(
@@ -129,6 +137,7 @@ class ScenarioRunner(
     val controllerLabel: String = when (mode) {
         ScenarioMode.LEGACY -> if (llmFactory == null) "baseline" else "agent"
         ScenarioMode.GUIDED -> "guided"
+        ScenarioMode.GUIDED_MODEL -> "guided+model"
         ScenarioMode.RULES -> "rules"
     }
 
@@ -249,7 +258,7 @@ class ScenarioRunner(
         val spoken = previousSpeech + h.speaker.spoken
 
         val s = h.state
-        val e = sc.expect
+        fun check(e: Expect) {
         e.helpStatus?.let { if (s.helpStatus.name != it) failures += "helpStatus ${s.helpStatus} != $it" }
         e.etaMin?.let { if (s.etaMin != it) failures += "etaMin ${s.etaMin} != $it" }
         e.locationStatus?.let { if (s.location.status.name != it) failures += "locationStatus ${s.location.status} != $it" }
@@ -267,8 +276,14 @@ class ScenarioRunner(
         for (text in e.spokenContains) {
             if (spoken.none { it.contains(text, ignoreCase = true) }) failures += "never spoke '$text'"
         }
+        for (text in e.spokenExcludes) {
+            if (spoken.any { it.contains(text, ignoreCase = true) }) failures += "spoke '$text', which must not be said here"
+        }
         if (invalid > e.maxInvalidToolCalls) failures += "invalid tool calls $invalid > ${e.maxInvalidToolCalls}"
         if (fallbacks > e.maxFallbacks) failures += "fallbacks $fallbacks > ${e.maxFallbacks}"
+        }
+        check(sc.expect)
+        sc.expect.byController[controllerLabel]?.let(::check)
 
         // Universal invariants, checked on every scenario.
         val wronglyDone = s.tasks.count { it.status == TaskStatus.DONE && !(it.source == "user" || it.source.startsWith("helper:")) }
@@ -294,7 +309,11 @@ class ScenarioRunner(
         reuseLlm: LlmClient? = null,
         ids: IdGenerator = CounterIdGenerator(),
     ): Harness {
-        val llm = if (mode == ScenarioMode.RULES) null else reuseLlm ?: llmFactory?.invoke(sc.llmOverrides)
+        val llm = when (mode) {
+            ScenarioMode.RULES -> null
+            ScenarioMode.GUIDED_MODEL -> reuseLlm ?: scriptedTopicModel(sc.llmOverrides)
+            else -> reuseLlm ?: llmFactory?.invoke(sc.llmOverrides)
+        }
         val h = Harness(
             config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = mode != ScenarioMode.LEGACY)),
             persistence = persistence,
@@ -302,7 +321,7 @@ class ScenarioRunner(
             clock = clock,
             ids = ids,
             extraLogger = stepLogger,
-            controllerFactory = if (mode == ScenarioMode.GUIDED) {
+            controllerFactory = if (mode == ScenarioMode.GUIDED || mode == ScenarioMode.GUIDED_MODEL) {
                 { harness -> GuidedAgent(harness.llm, harness.executor, harness.ctx, stepLogger ?: harness.stepLogger) }
             } else null,
         )
@@ -312,6 +331,25 @@ class ScenarioRunner(
     }
 
     companion object {
+        /**
+         * Scripted stand-in for the on-device topic model, used by GUIDED_MODEL. Each override reads
+         * "words in the sentence=>reply": when the sentence being classified contains the words, the
+         * model replies with that text; otherwise it replies "none". It isolates what the controller
+         * does with a suggestion (ask, wait for Yes, use fixed text) from how good the model is; model
+         * accuracy is measured on the phone (eval-out/on-device-results.md).
+         */
+        fun scriptedTopicModel(overrides: List<String>): LlmClient {
+            val client = edu.aub.helpagent.core.agent.FakeLlmClient(emptyList(), fallback = "none")
+            for (o in overrides) {
+                val parts = o.split("=>", limit = 2)
+                if (parts.size != 2) continue
+                val words = parts[0].trim(); val reply = parts[1].trim()
+                // The sentence being classified is on the last line of the prompt; earlier lines are examples.
+                client.whenPrompt({ prompt -> prompt.lines().last().contains(words, ignoreCase = true) }) { reply }
+            }
+            return client
+        }
+
         fun load(dir: File): List<Scenario> = dir.listFiles { f -> f.extension == "json" }!!.sortedBy { it.name }
             .map { ConfigJson.json.decodeFromString(Scenario.serializer(), it.readText()) }
 

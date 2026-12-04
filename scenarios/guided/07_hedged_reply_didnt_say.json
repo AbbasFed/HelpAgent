@@ -1,0 +1,18 @@
+{
+  "id": "07_hedged_reply_didnt_say",
+  "description": "Fresh review case. The call was answered, but the user's reply only reports that help was not promised. Help must stay unconfirmed, a retry must be armed, and the handover must say help is unknown.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    {"type": "start"},
+    {"type": "speech", "text": "my friend fell"},
+    {"type": "call_ended", "s": 40, "connectedS": 30},
+    {"type": "speech", "text": "they didn't say if they're coming"},
+    {"type": "button", "kind": "PREPARE_HANDOVER"}
+  ],
+  "expect": {
+    "helpStatus": "ATTEMPTING",
+    "dialAttempts": 1,
+    "retryPending": true,
+    "spokenContains": ["Unknown: whether help is coming"]
+  }
+}
