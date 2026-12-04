@@ -9,7 +9,7 @@ This is the run on a real phone that the simulator cannot replace. It checks who
 | Code commit (`git rev-parse --short HEAD`) | `c2fe149` (tag `v1.0`) |
 | APK built from that commit (`app-debug.apk`, size or SHA-256) | debug build, SHA-256 `db7c09ee7fc7ef794dca0246c5aafd45db60e9e741f7a543bbabd31461179fe1` (same code as `HelpAgent-1.0.apk`) |
 | Phone, Android version | Samsung Galaxy A34, Android 16 |
-| Contact phones (teammates who agreed, numbers not written here) | test1: phone B, held by the operator; test2: none |
+| Contact phones (teammates who agreed, numbers not written here) | Test phone (one number for every demo contact): phone B, held by the operator |
 | Operator / second observer | Abbas / the app's own record, read with `scripts/phone_timeline.py` after each card (no second person was available: stated as a limit) |
 | Model installed? | Yes, Gemma 3n, assistant mode "AI agent" (the shipped configuration on this phone) |
 

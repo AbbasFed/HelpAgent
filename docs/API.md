@@ -58,7 +58,7 @@ From `PolicyEngine.allowedActions(state)`:
 | `get_incident_state`, `get_allowed_actions`, `record_observation`, `build_handover`, `speak_handover` | Always, in every phase |
 | `update_task`, `show_card`, `start_timer`, `get_location`, `resolve_place`, `find_assistance_contacts` | Phase not closed (`ACTIVE` or `RESPONDER_ARRIVED`) |
 | `request_location` | Not closed, and location status is `UNKNOWN`, `AMBIGUOUS` or `USER_REPORTED` |
-| `call_demo_contact` | Not closed, and `canCall`: no active call, help not `CONFIRMED`, signal available, phase `ACTIVE`, attempts < `maxAttemptsTotal` |
+| `call_demo_contact` | Not closed, and `canCall`: no active call, help not `CONFIRMED`, signal available, phase `ACTIVE`, and the optional `maxAttemptsTotal` (none by default) not reached. The agent's own calls also need `settings.automaticCalls` (`canCallAutomatically`); the Call help button and "call an ambulance" do not |
 | `request_call_outcome` | Not closed, and a call is active (an attempt with result `INITIATED`) |
 | `schedule_retry` | Not closed, no retry pending, and `retryEligibility` is `Eligible` |
 | `cancel_retry` | Not closed, and a retry is pending |
@@ -66,7 +66,7 @@ From `PolicyEngine.allowedActions(state)`:
 | `request_more_helpers` | Not closed, and a helper session exists |
 | `assign_task` | Not closed, a helper session exists, and at least one helper has not left |
 
-`retryEligibility` returns `NotEligible` when any of these holds: the phase is not `ACTIVE`, a call is active, help is `CONFIRMED`, the user cancelled retries, there is no signal, attempts ≥ `maxAttemptsTotal`, or no eligible contact is left.
+`retryEligibility` returns `NotEligible` when any of these holds: the phase is not `ACTIVE`, a call is active, help is `CONFIRMED`, the user cancelled retries, **Automatic calls** is off in Settings, there is no signal, or a limit set in `policy.json` is reached. With no limit, contacts are tried in order (2 failures each) and then again from the least-tried one.
 
 ## 2. Tool contracts
 
@@ -370,11 +370,11 @@ In [`core/src/main/resources/data/`](../core/src/main/resources/data/), loaded b
 
 | File | Key fields | Current content |
 |---|---|---|
-| `directory.json` | `contacts[]`: `id`, `name`, `type` (`DISPATCH`, `AMBULANCE_SERVICE`, `HOSPITAL`), `slot`, `lat`, `lng`, `area` | 6 demo contacts in Beirut. `slot` (`test1` to `test3`) maps to a number in settings; there are no real dispatch numbers. |
+| `directory.json` | `contacts[]`: `id`, `name`, `type` (`DISPATCH`, `AMBULANCE_SERVICE`, `HOSPITAL`), `slot`, `lat`, `lng`, `area` | 6 demo contacts in Beirut. `slot` (`test1` to `test3`) maps to a number in settings; the app's Settings screen has one Test phone field that fills all three slots, so every contact rings the same test phone. There are no real dispatch numbers. |
 | `landmarks.json` | `landmarks[]`: `id`, `name`, `aliases[]`, `lat`, `lng`, `area` | 32 demo landmarks. "Main Gate" and "The Corniche" are deliberately ambiguous. |
 | `cards.json` | `notice`; `cards[]`: `id`, `title`, `text`, `timerId?`, `taskTitle?`, `say?`, `forHelpers`; `timers[]`: `id`, `label`, `durationS`; `guidance[]`: `id`, `title`, `urgent`, `keywords[]`, `say`, `unless[]`, `steps[]` (`title`, `text`, `visual`, `timerS?`, `bpm?`, `count?`, `swapS?`, `why?`) | Cards: `scene_safety`, `stay_with_person`, `responsiveness`, `waiting_for_help`, `no_signal`, `responder_arrived`, `gather_helpers`. Timers: `check_in_2min` (120 s), `eta_check_5min` (300 s), `retry_30s` (30 s). 15 guidance topics, from `not_breathing` to `moving`. |
-| `policy.json` | `retry {afterS, maxAttemptsTotal, maxFailuresPerContact}`, `contactPreference[]`, `cardRules[] {trigger, cardId}`, `blockedNumbers[]`, `shortCodeMaxDigits`, `maxAgentStepsPerEvent`, `defaultHelpersWanted`, `helperHeartbeatTimeoutS` | `afterS` 30, `maxAttemptsTotal` 3, `maxFailuresPerContact` 2, preference DISPATCH > AMBULANCE_SERVICE > HOSPITAL, `shortCodeMaxDigits` 6, `maxAgentStepsPerEvent` 6, `defaultHelpersWanted` 2, `helperHeartbeatTimeoutS` 60. Triggers: `incident_start`, `after_task_done`, `help_confirmed`, `waiting_for_help`, `no_signal`, `responder_arrived`, `timer_check_in_2min`. |
-| `settings.json` | `testNumbers {slot: number}` (the allow-list), `agentMode` (`LLM` or `BASELINE`), `modelPath`, `explainFirst`. Model defaults also cover `ownNumber`, `chatModelPath`, `voice`, `wakeWord`. | All three test slots are empty, so the app cannot dial until numbers are entered in Settings. `explainFirst` is `true`. |
+| `policy.json` | `retry {afterS, maxAttemptsTotal?, maxFailuresPerContact}`, `contactPreference[]`, `cardRules[] {trigger, cardId}`, `blockedNumbers[]`, `shortCodeMaxDigits`, `maxAgentStepsPerEvent`, `defaultHelpersWanted`, `helperHeartbeatTimeoutS` | `afterS` 30, no `maxAttemptsTotal` (no limit), `maxFailuresPerContact` 2, preference DISPATCH > AMBULANCE_SERVICE > HOSPITAL, `shortCodeMaxDigits` 6, `maxAgentStepsPerEvent` 6, `defaultHelpersWanted` 2, `helperHeartbeatTimeoutS` 60. Triggers: `incident_start`, `after_task_done`, `help_confirmed`, `waiting_for_help`, `no_signal`, `responder_arrived`, `timer_check_in_2min`. |
+| `settings.json` | `testNumbers {slot: number}` (the allow-list), `agentMode` (`LLM` or `BASELINE`), `modelPath`, `explainFirst`. Model defaults also cover `automaticCalls` (true), `ownNumber`, `chatModelPath`, `voice`, `wakeWord`. | All three test slots are empty, so the app cannot dial until numbers are entered in Settings. `explainFirst` is `true`. |
 
 The app overrides `settings.json` with the user's saved settings (`SettingsRepository`). The allow-list is `settings.allowedNumbers`: every non-blank test number.
 
@@ -454,7 +454,7 @@ Checked on every scenario regardless of `expect`:
 - no task is DONE unless its source is `user` or `helper:*`;
 - no dial outside the allow-list;
 - attempt ids are unique;
-- attempts ≤ `maxAttemptsTotal`;
+- attempts ≤ `maxAttemptsTotal`, when the scenario sets one (`callLimit`);
 - `CONFIRMED` only with an `ACCEPTED` outcome;
 - the ETA is backed by a call outcome;
 - an `UNKNOWN` location has no coordinates.
