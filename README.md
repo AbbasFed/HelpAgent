@@ -78,7 +78,7 @@ Gemma 3n is picked up automatically when its file is available. Calls, guided ch
 
 The full test case, with every step and expected result, is in [GUIDE.md section 6](GUIDE.md#6-the-full-test-case-about-25-minutes); the other start (**Help me find where I am**) reads your location and calls nobody until asked.
 
-**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 265 unit tests and both
+**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 267 unit tests and both
 scenario suites (20 + 13) on any computer with JDK 17 (see Build below).
 
 ## What it does
@@ -137,7 +137,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools 36). The Gradle wrap
 ```powershell
 $env:JAVA_HOME = "C:\Users\<you>\.jdks\jdk-17.0.21+9"     # or any JDK 17
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat :core:test            # 265 JVM tests
+.\gradlew.bat :core:test            # 267 JVM tests
 .\gradlew.bat :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -197,11 +197,11 @@ are acted on.
 
 ## Tests and measured accuracy
 
-`.\gradlew.bat :core:test` runs 265 tests in 36 classes (about 2 minutes). The main groups:
+`.\gradlew.bat :core:test` runs 267 tests in 36 classes (about 2 minutes). The main groups:
 
 | Group | Classes (tests) | Covers |
 |---|---|---|
-| Agent behaviour | `GuidedAgentTest` (21), `RealUserCasesTest` (16), `DispatcherInstructionsTest` (10), `GuidedChecksTest` (29), `AgentFlowTest` (4), `OnDeviceAgentTest` (6) | explain-first and call-first flow, fixed guidance, model suggestions needing a yes, cases found by testing as a real user on the phone, the caller's instructions repeated as steps with the right guide, the ReAct loop |
+| Agent behaviour | `GuidedAgentTest` (21), `RealUserCasesTest` (16), `DispatcherInstructionsTest` (12), `GuidedChecksTest` (29), `AgentFlowTest` (4), `OnDeviceAgentTest` (6) | explain-first and call-first flow, fixed guidance, model suggestions needing a yes, cases found by testing as a real user on the phone, the caller's instructions repeated as steps with the right guide, the ReAct loop |
 | Calls and recovery | `PolicyTest` (9), `CallTrackingTest` (8), `HedgedCallResultTest` (4), `CallNumbersTest` (5), `CallSettingsTest` (4), `CallOnStartTest` (5), `CallFirstStartTest` (6), `RecoveryAfterSuccessTest` (1), `EdgeCaseTest` (14) | calling on start, retry timing, no limit by default and an optional limit, the Automatic calls switch, call-log matching, hedged replies never confirm help, refused dials, late and repeated events after success, blank and duplicate input |
 | Safety and security | `InvariantsTest` (7), `NumberSafetyTest` (5), `SecurityTest` (6), `ValidatorAndParserTest` (7) | only a person completes a task or confirms help; emergency numbers refused; injection-style input; texts after an incident ends |
 | Helpers | `SmsHelperRouterTest` (11), `HelperWorkflowTest` (9), `HelperAdviceTest` (6), `SmsHelperProtocolTest` (5) | who may text, task ownership, reassignment, nothing after close |
