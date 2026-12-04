@@ -1,0 +1,134 @@
+name: Call retry preview
+
+on:
+  push:
+    branches: [habib/call-retry-preview]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+      - name: Build a side-by-side preview
+        run: |
+          sed -i 's/applicationId = "edu.aub.helpagent"/applicationId = "edu.aub.helpagent.callflowretry"/' app/build.gradle.kts
+          sed -i 's/>HelpAgent<\//>HelpAgent Call Retry<\//' app/src/main/res/values/strings.xml
+          bash gradlew --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk HelpAgent-Call-Retry.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging HelpAgent-Call-Retry.apk | grep -F "package: name='edu.aub.helpagent.callflowretry'"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HelpAgent-Call-Retry.apk
+          path: HelpAgent-Call-Retry.apk
+          archive: false
+      - name: Prepare the emulator check
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          mkdir previews
+          cat > check.py <<'PY'
+          import pathlib
+          import re
+          import subprocess
+          import time
+          import xml.etree.ElementTree as ET
+          
+          package = "edu.aub.helpagent.callflowretry"
+          activity = package + "/edu.aub.helpagent.ui.MainActivity"
+          
+          def adb(*args):
+              return subprocess.check_output(["adb", *args], timeout=35)
+          
+          def find(label):
+              for _ in range(6):
+                  raw = adb("exec-out", "uiautomator", "dump", "/dev/tty").decode("utf-8")
+                  if "<?xml" not in raw:
+                      time.sleep(.5)
+                      continue
+                  tree = ET.fromstring(raw[raw.index("<?xml"):raw.index("</hierarchy>") + 12])
+                  if any("permissioncontroller" in x.get("package", "") for x in tree.iter("node")):
+                      adb("shell", "input", "keyevent", "KEYCODE_BACK")
+                      continue
+                  for node in tree.iter("node"):
+                      if node.get("package") == package and label in (node.get("text"), node.get("content-desc")):
+                          return node
+                  time.sleep(.5)
+              raise AssertionError(f"Missing control: {label}")
+          
+          def tap(label):
+              l, t, r, b = map(int, re.findall(r"\d+", find(label).get("bounds")))
+              adb("shell", "input", "tap", str((l+r)//2), str((t+b)//2))
+          
+          def back():
+              adb("shell", "input", "keyevent", "KEYCODE_BACK")
+          
+          def simulate_dialer_return():
+              adb("shell", "am", "start", "-n", activity, "--es", "button", "RED_CROSS_DIALER")
+              find("How did the call go?")
+          
+          def capture(name):
+              pathlib.Path("previews", name + ".png").write_bytes(adb("exec-out", "screencap", "-p"))
+          
+          adb("shell", "wm", "size", "1080x2400")
+          adb("shell", "wm", "density", "480")
+          adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+          adb("shell", "wm", "dismiss-keyguard")
+          adb("install", "-g", "HelpAgent-Call-Retry.apk")
+          adb("shell", "am", "start", "-W", "-n", activity)
+          tap("Settings")
+          tap("Demo phone number")
+          adb("shell", "input", "text", "2025550123")
+          find("2025550123")
+          back()
+          back()
+          find("Start incident")
+          tap("Start incident")
+          simulate_dialer_return()
+          for outcome in ["No answer", "Answered, but no help"]:
+              tap(outcome)
+              find("Conversation")
+              find("Call for help again")
+              capture("chat-retry-" + outcome.split()[0].lower())
+              tap("Call for help again")
+              for _ in range(12):
+                  activities = adb("shell", "dumpsys", "activity", "activities").decode("utf-8")
+                  if any("dialer" in line.lower() for line in activities.splitlines() if "resumedactivity" in line.lower()):
+                      break
+                  time.sleep(.5)
+              else:
+                  raise AssertionError("Retry did not open the Android dialer")
+              adb("shell", "am", "start", "-n", activity)
+              find("How did the call go?")
+          tap("Answered — show instructions")
+          find("Receiving instructions")
+          print("Verified both retry buttons in chat, Android dialer hand-off, and the second call outcome. No calls placed.")
+          PY
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot-save -noaudio -no-boot-anim -camera-back none
+          script: python3 check.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: call-retry-screens
+          path: previews/
