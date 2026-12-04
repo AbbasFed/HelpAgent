@@ -45,6 +45,11 @@ breathing") skips them.
    "asked 'Do they respond?': no".
 7. **A question is not an answer.** "How long until they come?" during a check is answered, and the check is asked again.
 8. **The question is said last.** Notices said after it (no signal, helpers) are followed by the question again.
+9. **A report is not a reply.** The first sentence answers "Do they respond?" only with that question's own words
+   ("he's unconscious", "he's talking"); a hedge such as "I think" never counts (`CheckEngine.answerFromReport`).
+10. **No topic, no guess.** A condition the app has no steps for (infection, fever, rash, allergy...) gets one fixed
+   line and no checks, unless the sentence hints they may not respond ("drowsy", "confused", "hard to wake")
+   (`cards.json` → `noTopic`).
 
 ## What phone testing changed (Redmi Note 13 Pro+, on-device model)
 

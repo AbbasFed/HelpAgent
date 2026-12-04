@@ -34,13 +34,13 @@ responders. Everything runs on the phone with no internet.
 
 | What | Where | Size | Needed? |
 |---|---|---|---|
-| **The app** `HelpAgent-1.0.2.apk` | <https://github.com/AbbasFed/HelpAgent/releases/tag/v1.0.2> → *Assets* → `HelpAgent-1.0.2.apk` | about 150 MB (includes the offline map of Lebanon and the animations) | Yes |
+| **The app** `HelpAgent-1.0.3.apk` | <https://github.com/AbbasFed/HelpAgent/releases/tag/v1.0.3> → *Assets* → `HelpAgent-1.0.3.apk` | about 150 MB (includes the offline map of Lebanon and the animations) | Yes |
 | **The AI model** `gemma-3n-E2B-it-int4.task` (Gemma 3n E2B) | <https://huggingface.co/google/gemma-3n-E2B-it-litert-preview>: sign in to Hugging Face, accept the Gemma licence on that page, then *Files and versions* → `gemma-3n-E2B-it-int4.task` → download | about 3.1 GB | Optional (section 4) |
 | **adb** (Android Platform Tools) | <https://developer.android.com/tools/releases/platform-tools> → download for your computer, unzip | about 15 MB | Only to install the model |
 | **JDK 17** | <https://adoptium.net/temurin/releases/?version=17> | about 200 MB | Only for section 9 |
 | The source code | <https://github.com/AbbasFed/HelpAgent> → *Code* → *Download ZIP*, or `git clone` | | For section 9 |
 
-`HelpAgent-1.0.2.apk` SHA-256: `6ad7dac799bbeaa38b4d84823ca9db92f90f5b989bc522edb200cabc85a11757` (built from tag `v1.0.2`).
+`HelpAgent-1.0.3.apk` SHA-256: `d9fef52722937bb2a033494ef6d1ab02ad2e20ff5d92259c2f85c684106f143e` (built from tag `v1.0.3`).
 
 The app works fully **without** the AI model. The model only adds topic suggestions for sentences
 the app does not recognise, and photo descriptions.
@@ -49,7 +49,7 @@ the app does not recognise, and photo descriptions.
 
 ## 3. Install the app on phone A
 
-1. Copy `HelpAgent-1.0.2.apk` to phone A (USB, email to yourself, or download it on the phone from
+1. Copy `HelpAgent-1.0.3.apk` to phone A (USB, email to yourself, or download it on the phone from
    the release page).
 2. Open the file on the phone (from *Files* or *Downloads*). Android asks once to **allow installing
    apps from this source**: allow it, go back, tap **Install**, then **Open**.
@@ -127,6 +127,7 @@ The model file is not in the repository; the Gemma terms of use apply to it.
 | **Arrival time** | Taken only from what you say: "about 15 minutes", "a quarter of an hour", "ten to fifteen minutes" (the upper end is kept). | "They said about 15 minutes" |
 | **Instructions from the call** | After an answered call: "Did they give you any instructions?" It repeats what you report as numbered steps, in the dispatcher's words, and opens the matching illustrated guide (for "do CPR", the CPR guide). Its own general steps wait until you say there were none. | After an answered call |
 | **Guided checks** | For a vague report ("my friend collapsed", "she isn't well", "what do I do?") it asks short yes/no questions (do they respond? breathing normally? face drooping? chest pain?) and picks the right steps from your answers. *Not sure* always takes the safer branch. | **Yes / No / Not sure** buttons |
+| **No steps for that** | For a condition with no topic (infection, fever, rash, toothache, diabetes, allergy...) it says "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders." It never guesses a topic. Urgent signs in the same sentence still win; "drowsy" or "confused" still starts the checks. | Spoken; the sentence goes into the handover |
 | **Fixed first-aid steps** | 15 topics (not breathing, choking, not responding, bleeding, seizure, chest pain, stroke, burn, head or neck injury, broken bone, vomiting, dizzy, cold, food or water, moving the person). Fixed text, chosen by word matching that understands "not" ("he's not bleeding"). | Spoken, plus tiles |
 | **Illustrated guides** | Each topic as a step-by-step animated guide, read aloud. CPR has a 110-per-minute beat and a push counter; burns have a 10-minute countdown. | **First aid**, or tap a tile |
 | **Questions from the record** | "Is help coming?", "Did anyone answer?", "How long will it take?" are answered from the incident record. Help is never said to be coming unless it was confirmed. | Type or say them |
@@ -213,6 +214,7 @@ rest after the call.
 | 31 | Optional, **restart**: during an incident waiting for a retry, open Android **Settings → Apps → Help Agent → Force stop**, then reopen the app | "Resuming where we left off." The pending retry is placed once. |
 | 32 | Optional, **helpers**: **More → Get someone nearby to help → I need people, show the code**. Scan the code with a third phone and send the prepared text | Phone A texts that phone a job. Its reply `1` (on my way) or `2` (done) shows in the app; `0` leaves. Texts from numbers that did not join are ignored. |
 | 33 | Optional, **AI model** (section 4 done): in a new incident, after the first call, type *he keeps rubbing his chest and looks grey* | "Do you need steps for chest pain?" Nothing is read until you say **Yes**; **No** gives no steps. |
+| 34 | Two new incidents; in each, after the first call, type one of: *his wound looks infected and he has a fever*, *he has a fever and fainted* | First: "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders." No bleeding steps. Second: "fainted" may mean they don't respond, so the checks start: "…Do they respond?" |
 
 ---
 
@@ -226,6 +228,9 @@ rest after the call.
   show; they are not a diagnosis.
 - **Only a person confirms help.** The app cannot hear the call. Whether help was promised, and the
   arrival time, come only from what you report.
+
+- **Only 15 topics.** Anything else (an infection, a fever, an allergy without breathing problems) gets the
+  "no steps" line and is written down for the responders; the app never invents advice.
 
 **Language**
 - **English only.** Speech recognition, the word matching, the AI model's suggestions and the voice

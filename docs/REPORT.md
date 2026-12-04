@@ -76,11 +76,11 @@ nothing added, and a negated action ("don't do CPR") never opens a guide. Closin
 
 | Evidence | Result | Where |
 |---|---|---|
-| Unit and integration tests | 253 tests in 36 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
+| Unit and integration tests | 260 tests in 36 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
 | Legacy scenario suite (ReAct agent vs rules) | 20/20 each; agent: 4 invalid tool calls caught, 1 fallback | [`evidence/legacy-suite/`](../evidence/legacy-suite/) |
 | Guided scenario suite (no model, scripted topic model, rules) | 13/13 each, 0 dials outside the allow-list in 39 runs | [`evidence/guided-suite/`](../evidence/guided-suite/) |
 | Held-out sentences written outside the team | Protocol, thresholds and freeze record committed; scoring pending | [`eval/heldout/`](../eval/heldout/README.md) |
-| Feature accuracy on 248 labelled sentences | 0 wrong in every feature; 2/88 first-aid sentences missed | `eval-out/feature-accuracy.md` |
+| Feature accuracy on 258 labelled sentences | 0 wrong in every feature; 2/98 first-aid sentences missed | `eval-out/feature-accuracy.md` |
 | On the phone (Galaxy A34) | Gemma 3n 27/30 topic suggestions right, 0 false; Gemma 1B 11/30, 8/8 false | `eval-out/on-device-results.md` |
 | Cost per confirmed help (1,000 seeded incidents per condition) | Shipped policy (no limit, 10-minute window): 1.42 dials at a 90% answer rate, 4.33 at 30%. At 30% the limit decides the outcome: 92.7% confirmed with no limit against 55.9% with 3 attempts, at a 90th percentile of 430 s against 170 s; the retry interval changes only time | [operating-cost.md](operating-cost.md), [`evidence/cost-sweep/`](../evidence/cost-sweep/) |
 
@@ -130,9 +130,9 @@ settings) or **harness** (the evaluation itself). Each has a regression test unl
 | A. Wrong information about help (told help is coming, or when, when it is not) | 5 | 1 | 0 | 0 | 6 |
 | B. Help delayed or not requested | 2 | 2 | 0 | 0 | 4 |
 | C. Acted without the person meaning it (a call or text nobody asked for) | 2 | 0 | 1 | 0 | 3 |
-| D. Guidance missing, wrong, out of order or cut off | 4 | 2 | 2 | 0 | 8 |
+| D. Guidance missing, wrong, out of order or cut off | 5 | 2 | 3 | 0 | 10 |
 | E. Evaluation could pass a wrong run | 0 | 0 | 0 | 1 | 1 |
-| **Total** | **13** | **5** | **3** | **1** | **22** |
+| **Total** | **14** | **5** | **4** | **1** | **24** |
 
 | # | Consequence | Origin | Found by | Bug | Fix and test |
 |---|---|---|---|---|---|
@@ -157,16 +157,18 @@ settings) or **harness** (the evaluation itself). Each has a regression test unl
 | 19 | D | Data | Developer trial of a held-out runner | "grabbed his chest and is sweating" gave no chest-pain steps | More chest-pain phrasings in `cards.json` (`FeatureAccuracyTest`) |
 | 21 | D | Agent | Phone, Redmi Note 13 Pro+ (Adam) | For a vague report the model's topic guess went first and was often urgent: "my friend is not ok" → "Do you need steps for not breathing?", and a Yes read out CPR | Fixed yes/no checks go first for vague reports; the model may only suggest at "What's wrong?" for an awake person ([guided-checks.md](guided-checks.md), `GuidedChecksTest`) |
 | 22 | D | Agent | Phone, Redmi Note 13 Pro+ (Adam) | The model read unrelated replies ("the weather is bad", "blue car outside") as *no* to a check question | Replies are read by fixed words only; an unclear reply is asked again, then the safer *not sure* branch is taken (`GuidedChecksTest`) |
+| 23 | D | Data | Review before the presentation (Abbas); fixed by Adam | "his wound looks infected and he has a fever" read out the **bleeding steps**, tourniquet included, because "wound" alone was a bleeding keyword | "wound" is a weak keyword that words such as "infected", "pus", "healing" cancel; "blood sugar" and "blood pressure" are not bleeding; conditions with no topic (infection, fever, rash, allergy...) get one fixed line: "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders." (`FeatureAccuracyTest`, `GuidedChecksTest`) |
+| 24 | D | Agent | Review before the presentation (Abbas); fixed by Adam | "I think he has an infection" answered "Do they respond?" with *not sure* although it was never asked, and jumped to "Are they breathing normally?" | A report answers the first check only with that question's own words ("he's unconscious", "he's talking"), never with a hedge (`CheckEngine.answerFromReport`, `GuidedChecksTest`) |
 | 20 | E | Harness | Review (Habib) | In the simulator, call attempt IDs could repeat after a restart | One ID generator per replay; every scenario now checks for duplicate IDs |
 
 **What remains after the fixes, from the latest evidence** ([`evidence/VERSION.md`](../evidence/VERSION.md)):
 for A, 0 wrong call results in 41 labelled sentences and 0 wrong arrival times in 30, and no run in the 13 guided
 fixtures × 3 controllers or the 20 legacy scenarios × 2 confirms help without an accepted call. For B and C,
 0 dials outside the allow-list in every run, and the call-on-start and no-signal paths are covered by `CallOnStartTest`.
-For D, 2 of 88 first-aid sentences are still missed (the app then gives no steps unless the optional model suggests a topic and the person says yes; it
+For D, 2 of 98 first-aid sentences are still missed (the app then gives no steps unless the optional model suggests a topic and the person says yes; it
 never gives the wrong steps: 0 wrong). All of these sentences were written by the team, so the remaining frequency on
 other people's wording is unknown until the held-out set is scored ([`eval/heldout/`](../eval/heldout/README.md)).
-Most faults (13 of 22) were in the agent's own decisions, and 12 of the 22 were found on a real phone.
+Most faults (14 of 24) were in the agent's own decisions, and 12 of the 24 were found on a real phone.
 
 ## 8. Reliability and security
 
@@ -203,7 +205,7 @@ from the 2024 guidelines, has not been reviewed by a clinician.
 
 ```powershell
 .\scripts\record-evidence.ps1                               # everything in evidence/, stamped with the commit (JDK 17 only)
-.\gradlew.bat :core:test                                   # 253 tests
+.\gradlew.bat :core:test                                   # 260 tests
 .\gradlew.bat :core:run --args="--suite guided"            # 13 guided fixtures, three controllers
 .\gradlew.bat :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"   # 20 scenarios
 .\gradlew.bat :app:assembleRelease                         # the APK
