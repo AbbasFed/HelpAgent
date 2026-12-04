@@ -125,6 +125,7 @@ class IncidentCoordinator(
             outcome = controllerProvider().handle(forController)
         }
         val current = store.current
+        val spokenByController = current.lastSpoken
         if (event is Event.UserSpeech && !initial.described && current.described &&
             current.phase == IncidentPhase.ACTIVE && !current.signalAvailable && current.helpStatus == HelpStatus.NOT_STARTED
         ) {
@@ -132,6 +133,14 @@ class IncidentCoordinator(
         }
         matchHelpers()
         askPlaceDetail()
+        // A guided-check question ("Do they respond?") must be the last thing heard, not buried under notices said after it.
+        store.current.let { after ->
+            val q = after.pendingQuestion
+            if (q?.kind == QuestionKind.CHECK && after.lastSpoken != spokenByController) {
+                ctx.speaker.speak(q.text)
+                store.update { it.copy(lastSpoken = q.text) }
+            }
+        }
         interactions += countInteractions(outcome)
         listeners.forEach { it(event, outcome) }
         return outcome

@@ -187,7 +187,8 @@ class GuidedAgentTest {
         val h = app(broken); h.start(); h.send(Event.UserSpeech("we need help"))
         h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))
         h.send(Event.UserSpeech("something odd is going on with her hand"))
-        assertNull(h.state.pendingQuestion)
+        // With no usable model the guided checks ask instead; a question, never guidance on a guess.
+        assertEquals(QuestionKind.CHECK, h.state.pendingQuestion?.kind)
         assertTrue(h.state.observations.any { "her hand" in it.text })
     }
 

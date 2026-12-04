@@ -100,14 +100,15 @@ class ScenarioSuiteTest {
         assertEquals("TOPIC_CONFIRM", at("guided+model", "09_", 5).pendingQuestion)
         assertTrue(at("guided+model", "09_", 6).spoken.any { "usually sitting up" in it })
         for (c in listOf("guided", "rules")) {
-            assertEquals(null, at(c, "09_", 5).pendingQuestion, c)
+            // Without a model the guided checks ask ("Do they respond?"); the rule baseline has no checks.
+            assertEquals(if (c == "guided") "CHECK" else null, at(c, "09_", 5).pendingQuestion, c)
             assertTrue(trace.filter { it.controller == c && it.scenario.startsWith("09_") }.none { t -> t.spoken.any { "usually sitting up" in it } }, c)
         }
         // 11: a wrong suggestion is asked about, the user says No, and the wrong steps are never read.
         assertTrue(at("guided+model", "11_", 5).spoken.any { "Do you need steps for burn?" in it })
         assertTrue(trace.filter { it.scenario.startsWith("11_") }.none { t -> t.spoken.any { "Cool the burn" in it } })
-        // 12: a reply that is not a topic id is dropped: no question, nothing from it is said.
-        assertEquals(null, at("guided+model", "12_", 5).pendingQuestion)
+        // 12: a reply that is not a topic id is dropped: nothing from it is said, and the guided checks ask instead.
+        assertEquals("CHECK", at("guided+model", "12_", 5).pendingQuestion)
         assertTrue(at("guided+model", "12_", 5).spoken.none { "heart" in it })
     }
 }

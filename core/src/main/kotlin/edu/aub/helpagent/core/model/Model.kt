@@ -111,7 +111,7 @@ data class TimerState(
 
 /** What the app is currently waiting for from the user. */
 @Serializable
-enum class QuestionKind { NONE, LOCATION, PLACE_CLARIFY, CALL_OUTCOME, FREE_TEXT, HANDOVER_CORRECTION, DESCRIBE, TOPIC_CONFIRM, RESPONDER_CONFIRM }
+enum class QuestionKind { NONE, LOCATION, PLACE_CLARIFY, CALL_OUTCOME, FREE_TEXT, HANDOVER_CORRECTION, DESCRIBE, TOPIC_CONFIRM, RESPONDER_CONFIRM, CHECK }
 
 @Serializable
 data class PendingQuestion(val kind: QuestionKind, val text: String, val options: List<String> = emptyList())
@@ -162,6 +162,12 @@ data class IncidentState(
     val described: Boolean = false,
     /** A guidance topic the model suggested and the user has not confirmed yet. */
     val suggestedTopicId: String? = null,
+    /** The guided-check question being asked (a node id in cards.json `checks`), while [pendingQuestion] is CHECK. */
+    val checkNodeId: String? = null,
+    /** How many times the current check question was asked again after an unclear reply. */
+    val checkReasks: Int = 0,
+    /** The guided checks reached an answer once in this incident; later unmatched sentences are not checked again. */
+    val checksDone: Boolean = false,
 ) {
     val hasStarted: Boolean
         get() = described || phase != IncidentPhase.ACTIVE || contactAttempts.isNotEmpty() ||

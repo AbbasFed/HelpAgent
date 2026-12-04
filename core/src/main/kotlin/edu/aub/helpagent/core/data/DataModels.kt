@@ -65,6 +65,8 @@ data class Cards(
     val timers: List<TimerSpec>,
     /** Fixed first-aid guidance, in priority order. The only first-aid wording the app says. */
     val guidance: List<edu.aub.helpagent.core.guidance.GuidanceTopic> = emptyList(),
+    /** The guided checks: which question decides which guidance applies. Null: no checks, guidance by words only. */
+    val checks: edu.aub.helpagent.core.guidance.CheckFlow? = null,
 ) {
     fun topic(id: String) = guidance.firstOrNull { it.id == id }
     fun card(id: String): Card? = cards.firstOrNull { it.id == id }

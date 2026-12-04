@@ -54,6 +54,11 @@ data class GuidanceTopic(
     val unless: List<String> = emptyList(),
     /** The same guidance one action at a time, for the illustrated step-by-step screen. */
     val steps: List<GuideStep> = emptyList(),
+    /**
+     * A guided check (node id in cards.json `checks`) that decides what applies better than this text, e.g.
+     * "he collapsed" asks "do they respond?" and "are they breathing normally?" instead of reading both branches.
+     */
+    val check: String? = null,
 )
 
 /**

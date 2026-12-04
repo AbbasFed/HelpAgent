@@ -376,6 +376,8 @@ internal fun QuickReplies(vm: MainViewModel, state: IncidentState, kind: Questio
         }
         QuestionKind.PLACE_CLARIFY -> choices(options.map { it to { vm.userSaid(it) } })
         QuestionKind.TOPIC_CONFIRM -> choices(listOf("Yes" to { vm.userSaid("yes") }, "No" to { vm.userSaid("no") }))
+        // Guided checks: the buttons say exactly what the fixed reader understands.
+        QuestionKind.CHECK -> if (options.isNotEmpty()) choices(listOf("Yes" to { vm.userSaid("yes") }, "No" to { vm.userSaid("no") }, "Not sure" to { vm.userSaid("not sure") }))
         QuestionKind.RESPONDER_CONFIRM -> choices(listOf("Yes, they’re here" to { vm.userSaid("yes") }, "Not yet" to { vm.userSaid("no") }))
         QuestionKind.CALL_OUTCOME -> {
             var eta by rememberSaveable(state.activeCall?.id) { mutableStateOf("") }

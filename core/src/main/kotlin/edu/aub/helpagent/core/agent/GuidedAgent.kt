@@ -4,6 +4,10 @@ import edu.aub.helpagent.core.baseline.RuleBasedController
 import edu.aub.helpagent.core.coordinator.Controller
 import edu.aub.helpagent.core.coordinator.ControllerOutcome
 import edu.aub.helpagent.core.events.Event
+import edu.aub.helpagent.core.guidance.CheckAnswer
+import edu.aub.helpagent.core.guidance.CheckEngine
+import edu.aub.helpagent.core.guidance.CheckNode
+import edu.aub.helpagent.core.guidance.CheckStep
 import edu.aub.helpagent.core.guidance.GuidanceMatcher
 import edu.aub.helpagent.core.guidance.GuidanceTopic
 import edu.aub.helpagent.core.model.LocationStatus
@@ -22,8 +26,11 @@ import kotlinx.serialization.json.buildJsonObject
  * The agent the app runs. Nothing it says about first aid is written by a model:
  *  - guidance is fixed text from the data file, chosen by strict word matching;
  *  - questions about the incident are answered from the record;
- *  - when the sentence matches no topic, an optional model may *suggest* one, and the user is
- *    asked to confirm before anything is said. A model's guess is never acted on by itself.
+ *  - when the words don't say which guidance applies ("he collapsed", "she isn't well", "what do I
+ *    do?"), the guided checks ask fixed questions (responding? breathing normally?) and code picks
+ *    the guidance from the answers. Not sure always takes the safer branch;
+ *  - when the sentence matches no topic after the checks, an optional model may *suggest* one, and
+ *    the user is asked to confirm before anything is said. A model's guess is never acted on by itself.
  * Recording, place lookup, calling and retrying are the deterministic tools and policy.
  *
  * Works with no model at all ([llm] = null): then unmatched sentences are simply noted.
@@ -39,11 +46,17 @@ class GuidedAgent(
 ) : Controller {
     override val id = "guided:" + (llm?.id ?: "no-model")
     private val topics get() = ctx.config.cards.guidance
+    private val flow get() = ctx.config.cards.checks
 
     override suspend fun handle(event: Event): ControllerOutcome {
         val pending = ctx.store.current.pendingQuestion?.kind
         return when {
-            event is Event.TopicChosen -> topics.firstOrNull { it.id == event.topicId }?.let { outcome(say(it.say)) } ?: ControllerOutcome()
+            event is Event.TopicChosen -> {
+                // Picking a topic on the screen answers the checks too.
+                if (pending == QuestionKind.CHECK) endChecks()
+                topics.firstOrNull { it.id == event.topicId }?.let { outcome(say(it.say)) } ?: ControllerOutcome()
+            }
+            event is Event.UserSpeech && pending == QuestionKind.CHECK -> checkReply(event.text)
             event is Event.UserPhoto -> photo(event)
             event is Event.UserSpeech && pending == QuestionKind.TOPIC_CONFIRM -> confirmTopic(event.text)
             // During the call-result question the coordinator only passes on sentences that are not a call result.
@@ -98,18 +111,28 @@ class GuidedAgent(
 
         // 3. What to say. Fixed guidance first; then answers from the record; otherwise just acknowledge.
         val state = ctx.store.current
-        val matched = matchedHere
+        // A topic whose text covers several situations ("he collapsed": awake? breathing?) is decided by its
+        // checks instead, unless the words already name where the checks would lead ("collapsed, not breathing").
+        val checked = matchedHere.firstOrNull { it.check != null && flow?.node(it.check) != null }
+            ?.takeIf { t -> flow?.let { f -> matchedHere.none { m -> m.id != t.id && m.id in CheckEngine.reachableTopics(f, t.check!!) } } == true }
+        // "What do I do?" before any first-aid step was given: the checks are the answer.
+        val wantsSteps = matchedHere.isEmpty() && isNextStepQuestion(text) && flow != null && !state.checksDone &&
+            state.journal.none { it.type == "guidance" }
+        val matched = matchedHere - setOfNotNull(checked)
         // Said only when this sentence is what told us the place.
         val located = if (!clarified && locationBefore != LocationStatus.RESOLVED && state.location.status == LocationStatus.RESOLVED) "Got it, you're at ${state.location.label}." else null
         val spoken: String? = when {
             matched.isNotEmpty() -> listOfNotNull(located, GuidanceMatcher.say(matched)).joinToString(" ")
+            checked != null || wantsSteps -> located
             StatusAnswers.isQuestion(text) -> StatusAnswers.answer(text, state, ctx.config, ctx.clock.now())
             located != null -> located
             placeNote != null -> "Got it. I'll tell the responders where you are: ${placeNote.trim().trimEnd('.')}."
             clarified || acknowledged -> null
+            // Nothing recognisable and nobody on the phone with them: the checks will ask instead of "noted".
+            willCheck(text, matchedHere, placeNote, onlyPlace) -> null
             else -> StatusAnswers.noted(state)
         }
-        logger.log(StepRecord(ctx.clock.now(), state.incidentId, event.describe(), 1, 0, "", "ok", if (matched.isNotEmpty()) "guidance: " + matched.joinToString { it.id } else "no topic", null, null, 0, 0, "fixed"))
+        logger.log(StepRecord(ctx.clock.now(), state.incidentId, event.describe(), 1, 0, "", "ok", if (matchedHere.isNotEmpty()) "guidance: " + matchedHere.joinToString { it.id } else "no topic", null, null, 0, 0, "fixed"))
         var out = ControllerOutcome(spoken?.let(::say), steps = results.size + 1, toolResults = results)
         // Lets the screen offer "show me the steps" under this answer.
         if (matched.isNotEmpty()) ctx.store.journal("guidance", matched.joinToString(",") { it.id })
@@ -117,12 +140,142 @@ class GuidedAgent(
         // 4. The policy carries on with location -> contacts -> call.
         out += sequencer.progress()
 
-        // 5. Nothing matched and nothing else is being asked: let the model suggest a topic, and ask.
-        if (matched.isEmpty() && !StatusAnswers.isQuestion(text) && llm != null && ctx.store.current.pendingQuestion == null) out += suggest(text)
+        // 5. Which guidance applies is still open and nothing else is being asked (a call question comes
+        //    first): the guided checks ask. A checked topic during a call gets its plain text, as before.
+        val free = ctx.store.current.pendingQuestion == null
+        when {
+            checked != null && free -> return out + startChecks(checked.check!!, text)
+            checked != null -> out += ControllerOutcome(say(checked.say), steps = 1).also { ctx.store.journal("guidance", checked.id) }
+            wantsSteps && free -> return out + startChecks(flow!!.start, text)
+        }
+        // 6. Nothing matched and nothing else is being asked: let the model suggest a topic, and ask.
+        if (matched.isEmpty() && checked == null && !StatusAnswers.isQuestion(text) && llm != null && ctx.store.current.pendingQuestion == null) out += suggest(text)
+        // 7. Still open (no model, no usable suggestion): the checks ask instead of just noting it.
+        if (ctx.store.current.pendingQuestion == null && willCheck(text, matchedHere, placeNote, onlyPlace)) out += startChecks(flow!!.start, text)
         return out
     }
 
+    /** An unrecognised statement about the person, before the checks have run: the checks find out what applies. */
+    private fun willCheck(text: String, matched: List<GuidanceTopic>, placeNote: String?, onlyPlace: Boolean): Boolean {
+        val s = ctx.store.current
+        return flow != null && !s.checksDone && matched.isEmpty() && placeNote == null && !onlyPlace &&
+            !StatusAnswers.isQuestionLike(text) && s.phase == edu.aub.helpagent.core.model.IncidentPhase.ACTIVE &&
+            (s.pendingQuestion == null || s.pendingQuestion.kind == QuestionKind.CHECK)
+    }
+
+    // ---- guided checks ----
+
+    /** Starts the checks at [nodeId]. What was already said may answer the first question ("he's unconscious"). */
+    private suspend fun startChecks(nodeId: String, said: String): ControllerOutcome {
+        val f = flow ?: return ControllerOutcome()
+        val node = f.node(nodeId) ?: return ControllerOutcome()
+        ctx.store.journal("check", "start at ${node.id}")
+        val answered = if (node.free) null else CheckEngine.answer(node, said)
+        if (answered != null) {
+            ctx.store.journal("check", "${node.id}: ${answered.name.lowercase()} (from what was said)")
+            return apply(CheckEngine.follow(f, node, answered, topics), node, answered)
+        }
+        return ask(node, first = true)
+    }
+
+    private suspend fun checkReply(text: String): ControllerOutcome {
+        val f = flow
+        val node = f?.node(ctx.store.current.checkNodeId)
+        if (f == null || node == null) { endChecks(); return speech(Event.UserSpeech(text)) }
+        var step = CheckEngine.next(f, node, text, topics)
+        var answer: CheckAnswer? = if (step is CheckStep.Unclear || node.free) null else CheckEngine.answer(node, text)
+        var latency = 0L
+        if (step is CheckStep.Unclear) {
+            // A question to the app ("how long will they be?") is answered, and the check asked again. It is not an unclear reply.
+            if (StatusAnswers.isQuestionLike(text)) {
+                val reply = if (StatusAnswers.isQuestion(text) && !isNextStepQuestion(text)) StatusAnswers.answer(text, ctx.store.current, ctx.config, ctx.clock.now()) + " " else ""
+                return outcome(say(reply + node.ask))
+            }
+            if (llm != null && !node.free) {
+                val (read, ms) = readAnswer(node, text); latency = ms
+                // A model reading may only take the cautious branches; a "yes" from it is asked again plainly.
+                if (read != null && read != CheckAnswer.YES) { answer = read; step = CheckEngine.follow(f, node, read, topics) }
+            }
+        }
+        if (step is CheckStep.Unclear) {
+            val s = ctx.store.current
+            if (s.checkReasks < f.maxReasks) {
+                ctx.store.update { it.copy(checkReasks = it.checkReasks + 1) }
+                return ControllerOutcome(say("Sorry, I didn't catch that. " + node.ask + if (node.free) "" else " Yes, no, or not sure?"), steps = 1, llmLatencyMs = latency)
+            }
+            // Asked twice with no clear answer: never stall in an emergency. Take the not-sure branch, which is the safer one.
+            ctx.store.journal("check", "${node.id}: no clear answer, took the not-sure branch")
+            answer = if (node.free) null else CheckAnswer.UNSURE
+            step = if (node.free) CheckEngine.go(f, node.fallback, topics) ?: CheckStep.Unclear else CheckEngine.follow(f, node, CheckAnswer.UNSURE, topics)
+        }
+        // What was answered goes in the record for the responders.
+        if (!node.free) executor.run(ToolCall(ToolNames.RECORD_OBSERVATION, buildJsonObject {
+            put("text", JsonPrimitive("asked \"${node.ask}\": ${answer?.name?.lowercase()?.let { a -> if (a == "unsure") "not sure" else a } ?: "see words"} (\"${text.trim().take(80)}\")"))
+            put("source", JsonPrimitive("USER")); put("confirmed", JsonPrimitive(false))
+        }))
+        ctx.store.journal("check", "${node.id}: ${answer?.name?.lowercase() ?: "words"} -> ${describe(step)}")
+        return apply(step, node, answer).let { it.copy(llmLatencyMs = it.llmLatencyMs + latency) }
+    }
+
+    private suspend fun apply(step: CheckStep, from: CheckNode, answer: CheckAnswer?): ControllerOutcome = when (step) {
+        is CheckStep.Ask -> ask(step.node, first = true)
+        is CheckStep.Topics -> {
+            endChecks(done = true)
+            val out = outcome(say(GuidanceMatcher.say(step.topics)))
+            ctx.store.journal("guidance", step.topics.joinToString(",") { it.id })
+            out + sequencer.progress()
+        }
+        is CheckStep.Leaf -> {
+            endChecks(done = true)
+            val out = outcome(say(step.leaf.say))
+            step.leaf.topic?.let { ctx.store.journal("guidance", it) }
+            out + sequencer.progress()
+        }
+        // Only with broken data (a branch to nowhere); the data test forbids it. Fall back to asking the same question.
+        CheckStep.Unclear -> ask(from, first = false)
+    }
+
+    private fun ask(node: CheckNode, first: Boolean): ControllerOutcome {
+        val options = if (node.free) emptyList() else listOf("Yes", "No", "Not sure")
+        ctx.store.update {
+            it.copy(pendingQuestion = PendingQuestion(QuestionKind.CHECK, node.ask, options), checkNodeId = node.id, checkReasks = 0)
+                .withJournal(ctx.clock.now(), "ask", node.ask)
+        }
+        val text = listOfNotNull(node.lead.takeIf { first }, node.ask).joinToString(" ")
+        ctx.speaker.speak(text)
+        ctx.store.update { it.copy(lastSpoken = text) }
+        return ControllerOutcome(text, steps = 1)
+    }
+
+    private fun endChecks(done: Boolean = false) = ctx.store.update {
+        it.copy(
+            pendingQuestion = it.pendingQuestion?.takeIf { q -> q.kind != QuestionKind.CHECK },
+            checkNodeId = null, checkReasks = 0, checksDone = it.checksDone || done,
+        )
+    }
+
+    private fun describe(step: CheckStep) = when (step) {
+        is CheckStep.Ask -> "ask ${step.node.id}"
+        is CheckStep.Topics -> "guidance " + step.topics.joinToString(",") { it.id }
+        is CheckStep.Leaf -> "say ${step.leaf.id}"
+        CheckStep.Unclear -> "unclear"
+    }
+
+    /** The model may turn an unclear reply into yes / no / not sure. Nothing else from it is used. */
+    private suspend fun readAnswer(node: CheckNode, text: String): Pair<CheckAnswer?, Long> {
+        val prompt = answerPrompt(node.ask, text)
+        val response = try { llm!!.complete(LlmRequest("", prompt, maxTokens = 4, freeText = true)) } catch (e: Exception) {
+            ctx.store.journal("agent", "LLM error: ${e.javaClass.simpleName} ${e.message?.take(100)}"); null
+        }
+        val word = response?.text?.trim()?.lowercase()?.split(Regex("[^a-z]+"))?.firstOrNull { it.isNotBlank() }
+        val read = when (word) { "yes" -> CheckAnswer.YES; "no" -> CheckAnswer.NO; "unsure", "not" -> CheckAnswer.UNSURE; else -> null }
+        logger.log(StepRecord(ctx.clock.now(), ctx.store.current.incidentId, "check answer: ${text.take(60)}", 1, prompt.length, response?.text?.take(40) ?: "", if (response == null) "llm failure" else "ok", "read: ${read?.name ?: "none"}", null, null, response?.latencyMs ?: 0, 0, llm!!.id))
+        return read to (response?.latencyMs ?: 0)
+    }
+
     private fun asksTheApp(text: String): Boolean = StatusAnswers.isQuestionLike(text)
+
+    private fun isNextStepQuestion(text: String): Boolean = text.lowercase().replace('’', '\'').let { t -> NEXT_STEP.any { it in t } }
 
     /** The model may only name one topic from the list; the user decides whether it applies. */
     private suspend fun suggest(text: String): ControllerOutcome {
@@ -146,6 +299,8 @@ class GuidedAgent(
         val reply = GuidanceMatcher.tokens(text).joinToString(" ")
         return when {
             topic != null && reply in YES && '?' !in text -> outcome(say(topic.say))
+            // Not that topic: the checks find out what does apply, once per incident.
+            reply in NO && flow != null && !ctx.store.current.checksDone -> outcome(say("Okay.")) + startChecks(flow!!.start, "")
             reply in NO -> outcome(say("Okay. Tap First aid any time and pick what fits."))
             // Not a yes or no: it is a new sentence, handle it as one.
             else -> speech(Event.UserSpeech(text))
@@ -179,6 +334,16 @@ class GuidedAgent(
     companion object {
         private val YES = setOf("yes", "yeah", "yep", "ok", "okay", "sure", "yes please")
         private val NO = setOf("no", "nope", "not now", "not yet", "no thanks", "no thank you")
+        private val NEXT_STEP = listOf("what should i do", "what do i do", "what can i do", "what do we do", "what should we do", "what now", "help me", "how do i help", "how can i help")
+
+        fun answerPrompt(question: String, reply: String): String = buildString {
+            appendLine("A bystander helping an injured person was asked a question. Does their reply mean yes, no, or unsure? Answer with one word: yes, no or unsure.")
+            appendLine("Question: \"Are they breathing normally?\" Reply: \"he's making snoring gasps\" -> no")
+            appendLine("Question: \"Do they respond?\" Reply: \"he mumbled something\" -> yes")
+            appendLine("Question: \"Do they respond?\" Reply: \"i can't see well\" -> unsure")
+            append("Question: \"" + question.replace("\"", "'") + "\" Reply: \"" + reply.replace("\"", "'").take(200) + "\" ->")
+        }
+
         const val PHOTO_PROMPT = "Describe only what is clearly visible in this photo, in one or two short plain sentences. Do not guess, do not give advice."
 
         fun classifyPrompt(text: String, topics: List<GuidanceTopic>): String = buildString {
