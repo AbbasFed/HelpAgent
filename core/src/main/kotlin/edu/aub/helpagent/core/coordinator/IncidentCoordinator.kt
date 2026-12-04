@@ -7,6 +7,7 @@ import edu.aub.helpagent.core.model.Helper
 import edu.aub.helpagent.core.model.HelperStatus
 import edu.aub.helpagent.core.model.HelpStatus
 import edu.aub.helpagent.core.model.IncidentPhase
+import edu.aub.helpagent.core.model.IncidentState
 import edu.aub.helpagent.core.model.Observation
 import edu.aub.helpagent.core.model.ObservationSource
 import edu.aub.helpagent.core.model.LocationStatus
