@@ -5,6 +5,10 @@ Assumptions: an unanswered call rings 30 s, an answered call lasts 45 s, the use
 
 | Condition | Retry after | Max attempts | Confirmed | 95% CI | Closed form | Median time to confirmed | 90th percentile | Dials per incident | **Dials per confirmed help** | User answers per confirmed help |
 |---|---|---|---|---|---|---|---|---|---|---|
+| no limit, answer rate 90% | 30 s | none (10 min window) | 1000/1000 (100.0%) | 99.6 to 100.0% | n/a | 50 s | 130 s | 1.42 | 1.42 | 2.26 |
+| no limit, answer rate 70% | 30 s | none (10 min window) | 1000/1000 (100.0%) | 99.6 to 100.0% | n/a | 50 s | 190 s | 1.80 | 1.80 | 2.24 |
+| no limit, answer rate 50% | 30 s | none (10 min window) | 990/1000 (99.0%) | 98.2 to 99.5% | n/a | 110 s | 310 s | 2.62 | 2.65 | 2.29 |
+| no limit, answer rate 30% | 30 s | none (10 min window) | 927/1000 (92.7%) | 90.9 to 94.2% | n/a | 170 s | 430 s | 4.01 | 4.33 | 2.33 |
 | answer rate 90% | 30 s | 3 | 975/1000 (97.5%) | 96.3 to 98.3% | 97.8% | 50 s | 130 s | 1.38 | 1.41 | 2.29 |
 | answer rate 70% | 30 s | 3 | 907/1000 (90.7%) | 88.7 to 92.3% | 91.5% | 50 s | 170 s | 1.65 | 1.82 | 2.36 |
 | answer rate 50% | 30 s | 3 | 797/1000 (79.7%) | 77.1 to 82.1% | 78.4% | 50 s | 170 s | 1.93 | 2.42 | 2.47 |
@@ -17,6 +21,8 @@ Assumptions: an unanswered call rings 30 s, an answered call lasts 45 s, the use
 | 30% answer, max 2 attempts | 30 s | 2 | 437/1000 (43.7%) | 40.7 to 46.8% | 42.2% | 50 s | 110 s | 1.76 | 4.03 | 3.56 |
 | 30% answer, max 5 attempts | 30 s | 5 | 729/1000 (72.9%) | 70.1 to 75.6% | 74.6% | 110 s | 290 s | 3.19 | 4.38 | 2.63 |
 | 70% answer, no signal for 120 s | 30 s | 3 | 908/1000 (90.8%) | 88.8 to 92.4% | 91.5% | 170 s | 290 s | 1.61 | 1.78 | 2.35 |
+
+With no call limit (the shipped policy) each incident is followed for 10 minutes of simulated time; a call due after that is not placed, and help not confirmed by then counts as not confirmed. The closed form does not apply there, because the number of attempts depends on how long each call takes.
 
 Closed form: 1 minus (1 minus answer rate times 0.8) to the power of max attempts, the share expected if every attempt were independent. A simulated share far outside its interval from this value would mean the policy stops early or calls too often.
 

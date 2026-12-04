@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.PlaceAndHandoverTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-04T19:46:55.231Z" hostname="ABBASYASSINELOQ" time="0.023">
+<testsuite name="edu.aub.helpagent.core.PlaceAndHandoverTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:05:22.641Z" hostname="ABBASYASSINELOQ" time="0.026">
   <properties/>
-  <testcase name="ambiguous landmark asks a clarification and the answer resolves it deterministically" classname="edu.aub.helpagent.core.PlaceAndHandoverTest" time="0.007"/>
-  <testcase name="place resolver handles exact, alias, embedded and ambiguous queries" classname="edu.aub.helpagent.core.PlaceAndHandoverTest" time="0.005"/>
-  <testcase name="handover reader supports pause repeat more detail and correction" classname="edu.aub.helpagent.core.PlaceAndHandoverTest" time="0.005"/>
-  <testcase name="handover uses reported vs verified wording and lists unknowns" classname="edu.aub.helpagent.core.PlaceAndHandoverTest" time="0.006"/>
+  <testcase name="ambiguous landmark asks a clarification and the answer resolves it deterministically" classname="edu.aub.helpagent.core.PlaceAndHandoverTest" time="0.008"/>
+  <testcase name="place resolver handles exact, alias, embedded and ambiguous queries" classname="edu.aub.helpagent.core.PlaceAndHandoverTest" time="0.003"/>
+  <testcase name="handover reader supports pause repeat more detail and correction" classname="edu.aub.helpagent.core.PlaceAndHandoverTest" time="0.007"/>
+  <testcase name="handover uses reported vs verified wording and lists unknowns" classname="edu.aub.helpagent.core.PlaceAndHandoverTest" time="0.008"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
