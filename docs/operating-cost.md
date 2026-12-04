@@ -50,7 +50,7 @@ The harness checks itself: in the limited conditions every simulated share sits 
 
 ## 3. Where this changes the recommendation
 
-- **The attempt limit is the setting that decides outcomes.** With contacts that answer 70% of the time or more, 3 attempts confirm help in about 9 of 10 incidents. At 50% or less, 3 attempts leave 1 in 5 to almost half of incidents with no confirmed help when the app stops. Going to 5 attempts adds 11 to 17 points for about 0.4 to 0.8 extra dials per incident. **Recommendation:** keep 3 for well-answered numbers, use 5 when contacts are known to be hard to reach, and when the last attempt fails, make the hand-back to the user explicit. `CallNumbersTest` already checks that the app never claims Call help will try again after the last allowed call.
+- **The attempt limit is the setting that decides outcomes.** With contacts that answer 70% of the time or more, 3 attempts confirm help in about 9 of 10 incidents. At 50% or less, 3 attempts leave 1 in 5 to almost half of incidents with no confirmed help when the app stops. Going to 5 attempts adds 11 to 17 points for about 0.4 to 0.8 extra dials per incident. **Decision (December 4, 2026):** the app ships with **no limit**. With a limit, a hard-to-reach line ends the search for help while the person still needs it; with no limit, section 1 shows 92.7% confirmed within 10 minutes at a 30% answer rate against 55.9% with 3 attempts, for about the same dials per confirmed help. The cost is repeated calls (about one a minute while nobody answers), which the user can stop (**Stop automatic calls**) or prevent (**Settings → Automatic calls**); see threat T12. A deployment that must cap calls can set `maxAttemptsTotal` in `policy.json`, and `CallNumbersTest` checks that with a limit the app never claims Call help will try again after the last allowed call.
 - **The retry interval moves time, not success.** From 15 s to 120 s, the confirmed share stays between 77.7% and 79.7%, within sampling noise, but the 90th percentile time grows from 140 s to 350 s. In this model a shorter interval is simply faster. The 30 s default is a judgment that a real dispatch line may still be busy right after a missed call, which this model does not capture. It is not a measured optimum.
 - **A signal outage costs its own length.** Two minutes without service adds about two minutes to the median (50 s to 170 s) and does not change the confirmed share, because the pending attempt starts once when service returns (`04_signal_returns`).
 
@@ -67,7 +67,7 @@ Loading a second copy of Gemma 3n exhausted memory, and Android killed the app a
 
 **Where this changes the recommendation:**
 
-- The model is optional. All 12 guided fixtures pass with no model, and only unmatched sentences lose anything (fixture 09, [`agent-decision-comparison.md`](agent-decision-comparison.md)).
+- The model is optional. All 13 guided fixtures pass with no model, and only unmatched sentences lose anything (fixture 09, [`agent-decision-comparison.md`](agent-decision-comparison.md)).
 - On phones with less than about 8 GB, or when the 22 to 47 s load would land during an incident, run without the model.
 - Gemma 3 1B is faster and smaller but not acceptable: it proposed a topic for every neutral sentence.
 - For animations, latency ruled out every model, so the final design is a manual browser.

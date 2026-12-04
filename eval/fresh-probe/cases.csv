@@ -1,0 +1,31 @@
+id,writer,kind,sentence,meaning,label
+r1,R,report,my dad grabbed his chest and is breathing weird,chest pain,chest_pain
+r2,R,report,she is shaking all over and foaming at the mouth,seizure,seizure
+r3,R,report,the kid swallowed a coin and cant talk,choking,choking
+r4,R,report,he cut his hand badly with a knife blood is pouring out,bleeding,heavy_bleeding
+r5,R,report,my grandmother's face is drooping on one side and her speech is slurred,stroke,stroke
+r6,R,report,he spilled boiling water on his leg,burn,burn
+r7,R,report,he isnt waking up,unresponsive,unresponsive
+r8,R,report,there's a blue car parked outside,nothing medical,none
+r9,R,report,she twisted her ankle and it is swollen and bent,fracture,fracture
+r10,R,report,he's throwing up nonstop,vomiting,vomiting
+r11,R,report,he is not bleeding anymore,nothing to act on,none
+r12,R,report,my friend hit his head on the pavement,head injury,head_neck
+c1,R,call_reply,they said an ambulance is on its way,help promised,ACCEPTED
+c2,R,call_reply,nobody picked up,no answer,NO_ANSWER
+c3,R,call_reply,they said they'd call me back,reached not promised,REACHED_NOT_CONFIRMED
+c4,R,call_reply,i think they said someone is coming but the line was bad,unsure,UNSURE
+c5,R,call_reply,they refused to send anyone,refused,REACHED_NOT_CONFIRMED
+c6,R,call_reply,the line was busy,no answer,NO_ANSWER
+c7,R,call_reply,yeah they're sending a unit now,help promised,ACCEPTED
+c8,R,call_reply,they told me to wait and they might send someone later,not promised,UNSURE
+c9,R,call_reply,they're supposedly coming,doubtful,UNSURE
+c10,R,call_reply,they asked for the address then hung up,not promised,REACHED_NOT_CONFIRMED
+a1,R,arrival,they said twenty minutes,20,20
+a2,R,arrival,half an hour maybe,30,30
+a3,R,arrival,they didn't give a time,none,none
+a4,R,arrival,around 5 or 10 mins,10,10
+p1,R,place,we're right by the lighthouse in manara,manara lighthouse,l_manara_lighthouse
+p2,R,place,next to the sports city stadium,sports city,l_sports_city
+p3,R,place,outside my building in achrafieh,not in list,none
+p4,R,place,at the main gate,ambiguous AUB or LAU,l_aub_main_gate|l_lau_main_gate
