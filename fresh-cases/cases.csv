@@ -1,6 +1,0 @@
-kind,sentence,expected,author
-# Write one line per sentence below (lines starting with # are ignored). Examples of the format:
-# topic,"my dad grabbed his chest and is sweating a lot",chest_pain,Adam
-# topic,"she's ok now, just sitting",none,Adam
-# outcome,"they said they're sending someone",ACCEPTED,Adam
-# eta,"about a quarter of an hour",15,Adam

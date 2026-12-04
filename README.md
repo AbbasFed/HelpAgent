@@ -20,15 +20,19 @@ model writes medical advice: the first-aid steps it reads are fixed text taken f
 | You want | Read |
 |---|---|
 | The project in 10 minutes | [docs/REPORT.md](docs/REPORT.md): problem, design, results, failures, limits |
+| Each claim, the command that reproduces it, and the committed result | [docs/evidence-map.md](docs/evidence-map.md) |
 | To run it on a phone | [Run it (for the grader)](#run-it-for-the-grader) below |
-| To reproduce the results on a computer | [docs/agentic-review.md](docs/agentic-review.md) (commands, failure matrix, traces) |
-| Architecture and who decides what | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Tool contracts, ports, protocols, file formats | [docs/API.md](docs/API.md) |
-| Cost, latency and residual risk | [docs/agentops-and-risk.md](docs/agentops-and-risk.md) |
-| App versus phoning directly | [docs/baseline-comparison.md](docs/baseline-comparison.md) |
+| Who needs it and what people do today | [docs/current-workflow.md](docs/current-workflow.md) |
+| Architecture and who decides what | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/agent-decision-comparison.md](docs/agent-decision-comparison.md) |
 | Each agent decision with its options and rule | [docs/decision-trace.md](docs/decision-trace.md) |
-| A held-out test set (written without seeing the code) | [fresh-cases/](fresh-cases/) |
-| Saved traces | [eval-out/](eval-out/): `guided/events.jsonl` (per-event trace), `agent-steps.jsonl` (model steps) |
+| Tool contracts, ports, protocols, file formats | [docs/API.md](docs/API.md) |
+| Failure matrix and controller comparison | [docs/agentic-review.md](docs/agentic-review.md) |
+| A failure traced to its cause and fixed | [docs/diagnosis-hedged-confirmation.md](docs/diagnosis-hedged-confirmation.md) |
+| Cost, latency and operating limits | [docs/operating-cost.md](docs/operating-cost.md) |
+| Threats, protected actions, residual risk | [docs/threat-model.md](docs/threat-model.md) |
+| Sentences written outside the team, scored once | [eval/heldout/](eval/heldout/README.md) |
+| The phone run and the manual baseline | [docs/phone-acceptance.md](docs/phone-acceptance.md) |
+| Committed traces and results | [evidence/](evidence/) (`guided-suite/events.jsonl` has one line per event) |
 
 `NOTES.md` is the engineering log: every decision, measurement and bug found on a real phone.
 `PLAN.md` is the original plan.
@@ -57,7 +61,7 @@ works with one phone.
 | Type or say "my friend fell and is bleeding from his arm" | The bleeding steps are spoken; tap **First aid** for the animated step-by-step guide. |
 | (Airplane mode) | "No phone signal": it will call the moment signal returns. Turn airplane mode off: it calls the second phone. |
 | Don't answer the second phone | "Nobody picked up", and it tries again in 30 seconds. |
-| Answer, then say "they accepted, 8 minutes" (or pick *They accepted* and enter 8) | "Help is confirmed", with the arrival time. The main button becomes **Responders are here**. |
+| Answer, then say "they accepted, 8 minutes" (or tap **Accepted** and enter 8) | "Help is confirmed", with the arrival time. The main button becomes **Responders are here**. |
 | Tap **Call help now** again, or ask "is help coming?" | It does not call twice: "Help is already on the way", with the time. |
 | **More → Open location map** | An offline street map with your position and nearby help points. |
 | Say or type "the ambulance is here", then "yes" | It reads the responders a timed summary of everything. |
@@ -68,7 +72,7 @@ by voice** ("Help me, agent" with the app closed), and the AI model below, which
 without it the app runs its rule-based mode, which has the same calls, safety rules and guidance.
 
 **No phone?** The logic is tested without one: `./gradlew :core:test` runs the 184 unit tests and both
-scenario suites (20 + 7) on any computer with JDK 17 (see Build below).
+scenario suites (20 + 13) on any computer with JDK 17 (see Build below).
 
 ## What it does
 
@@ -128,6 +132,13 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 
 `local.properties` must contain `sdk.dir=<path to the SDK>` (git-ignored).
 
+**Without the Android SDK** (for example to check the evaluation): add `-PcoreOnly`, which leaves the Android module out. Only JDK 17 is needed:
+
+```bash
+bash gradlew -PcoreOnly :core:test
+bash scripts/record-evidence.sh      # regenerates everything in evidence/ and stamps the commit
+```
+
 ## Install and set up
 
 ```
@@ -180,11 +191,11 @@ are acted on.
 | Group | Classes (tests) | Covers |
 |---|---|---|
 | Agent behaviour | `GuidedAgentTest` (20), `RealUserCasesTest` (13), `AgentFlowTest` (4), `OnDeviceAgentTest` (6) | explain-first flow, fixed guidance, model suggestions needing a yes, cases found by testing as a real user, the ReAct loop |
-| Calls and recovery | `PolicyTest` (9), `CallTrackingTest` (8), `CallNumbersTest` (5), `RecoveryAfterSuccessTest` (1), `EdgeCaseTest` (14) | retry timing and limits, call-log matching, refused dials, late and repeated events after success, blank and duplicate input |
+| Calls and recovery | `PolicyTest` (9), `CallTrackingTest` (8), `HedgedCallResultTest` (4), `CallNumbersTest` (5), `RecoveryAfterSuccessTest` (1), `EdgeCaseTest` (14) | retry timing and limits, call-log matching, hedged replies never confirm help, refused dials, late and repeated events after success, blank and duplicate input |
 | Safety and security | `InvariantsTest` (7), `NumberSafetyTest` (5), `SecurityTest` (6), `ValidatorAndParserTest` (7) | only a person completes a task or confirms help; emergency numbers refused; injection-style input; texts after an incident ends |
 | Helpers | `SmsHelperRouterTest` (11), `HelperWorkflowTest` (9), `HelperAdviceTest` (6), `SmsHelperProtocolTest` (5) | who may text, task ownership, reassignment, nothing after close |
 | Record and handover | `PersistenceRestoreTest` (9), `RestoreTest` (2), `HandoverAccuracyTest` (8), `PlaceAndHandoverTest` (4), `LocationDetailTest` (6), `FullIncidentTest` (2) | restart mid-incident, summary wording, landmarks and GPS accuracy |
-| Content and evaluation | `GuidelineContentTest` (8), `WakePhraseTest` (2), `ScenarioSuiteTest` (5), `FeatureAccuracyTest` (1), `FreshCasesTest` (1) | guideline text, wake phrase, both scenario suites, the accuracy table below, the held-out test runner |
+| Content and evaluation | `GuidelineContentTest` (8), `WakePhraseTest` (2), `ScenarioSuiteTest` (6), `FeatureAccuracyTest` (1), `HeldOutScorerTest` (4), `CostSweepTest` (3) | guideline text, wake phrase, both scenario suites with trace assertions, the accuracy table below, the held-out scorer, the cost sweep |
 
 Accuracy on 246 labelled sentences. *Wrong* means the app would say or do something that does
 not fit; *missed* means it did not recognise the sentence and stays quiet or asks.
@@ -200,23 +211,22 @@ not fit; *missed* means it did not recognise the sentence and stays quiet or ask
 | Number safety | 16 | 16 | 0 | 0 |
 
 These sentences were written by the developers, so the numbers describe behaviour on this set,
-not accuracy with real users.
+not accuracy with real users. Sentences written by people outside the team are scored once in
+[`eval/heldout/`](eval/heldout/README.md).
 
 Measured on a Samsung Galaxy A34 (`eval-out/on-device-results.md`): for 30 sentences the word
 matcher does not recognise, Gemma 3n suggested the right topic 27 times and never for a neutral
 sentence; Gemma 3 1B was right 11 times, which is why only Gemma 3n is used.
 
-### Scenario suite
+### Evaluation commands
 
-```powershell
-.\gradlew.bat :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"
-```
-
-Runs the 20 scenarios with the ReAct agent (a scripted stand-in model) and with the rule-based
-baseline, and writes `eval-out/metrics.csv`. `--suite guided` runs the 7 scenarios in
-`scenarios/guided` with the controller the app uses and writes `eval-out/guided/` (see
-[docs/agentic-review.md](docs/agentic-review.md)). `--llm llama --url http://127.0.0.1:8080` uses a
-local llama.cpp server instead.
+| Command (add `-PcoreOnly` without the Android SDK) | What it does | Committed result |
+|---|---|---|
+| `gradlew :core:run --args="--suite guided"` | 13 guided fixtures through three controllers: no model, scripted topic model, rules | [`evidence/guided-suite/`](evidence/guided-suite/) |
+| `gradlew :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"` | 20 legacy scenarios: the ReAct loop with a scripted model against the rule-based baseline. `--llm llama --url http://127.0.0.1:8080` uses a local llama.cpp server | [`evidence/legacy-suite/`](evidence/legacy-suite/) |
+| `gradlew :core:run --args="--sweep --out ../evidence/cost-sweep"` | Cost of one confirmed help as answer rate, retry interval, attempt limit and signal vary ([operating cost](docs/operating-cost.md)) | [`evidence/cost-sweep/`](evidence/cost-sweep/) |
+| `gradlew :core:run --args="--heldout ../eval/heldout/cases.csv --out ../evidence/heldout"` | Scores the held-out sentences once ([protocol](eval/heldout/README.md)) | `evidence/heldout/` |
+| `python scripts/decision_trace.py evidence/guided-suite/events.jsonl docs/decision-trace.md` | Lays out each agent decision: options, choice, rule or approval | [`docs/decision-trace.md`](docs/decision-trace.md) |
 
 ## Trying it on a phone
 
@@ -224,7 +234,7 @@ local llama.cpp server instead.
 2. Press **Start incident**. Nothing is dialled. Say or tap what happened.
 3. The app asks where you are if there is no GPS fix, then calls your first test phone.
 4. Do not answer: it reports "nobody answered" with the ring time and calls again after 30 s.
-5. Answer the next call for a few seconds: it asks whether help was confirmed. Say "they accepted"
+5. Answer the next call for a few seconds: it asks whether help was confirmed. Tap **Accepted** or say "they accepted"
    with the minutes they gave.
 6. Open a first-aid tile and step through it. **Not breathing**, step 4, starts the beat.
 7. Tap **Responders are here** to hear the handover, then **Finish handover**.
@@ -237,6 +247,11 @@ local llama.cpp server instead.
 - Not yet verified on a device: an answered call, a real camera photo, a helper joining by text
   from a second phone, the Wi-Fi helper page.
 - Speech recognition is English only.
+- Call results said in words are read by word lists. Hedged replies ("I hope they're coming") are
+  kept unconfirmed, but unusual phrasing can still be missed; tapping the answer is the dependable path.
+- Security residual risks (anyone can text JOIN while a helper session is open, sender IDs can be
+  spoofed, the record is not encrypted beyond Android's own protection) are in
+  [docs/threat-model.md](docs/threat-model.md).
 - Text-message helpers cannot be detected walking away; they leave by replying `0`.
 - With Gemma 3n loaded the app uses about 4.5 GB of memory, so the phone closes other apps.
 - `OnDeviceAgent` and the Gemma 1B path remain in the code and tests but are no longer used by

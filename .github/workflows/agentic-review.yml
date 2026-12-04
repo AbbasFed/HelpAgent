@@ -26,6 +26,8 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: gradle
+      - name: Regenerate the evaluation evidence with the JDK only
+        run: bash scripts/record-evidence.sh
       - name: Install the Android SDK platform
         uses: android-actions/setup-android@v3
         with:
@@ -37,7 +39,7 @@ jobs:
         if: success() || steps.core_tests.outcome == 'failure'
         run: bash gradlew --no-daemon :core:run --args="--suite guided"
       - name: Compile Android and run JVM tests
-        run: bash gradlew --no-daemon :app:testDebugUnitTest
+        run: bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - name: Archive the traces and test reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -47,3 +49,5 @@ jobs:
             eval-out/guided/
             core/build/test-results/test/
             app/build/test-results/testDebugUnitTest/
+            evidence/
+            app/build/outputs/apk/debug/*.apk

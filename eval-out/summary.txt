@@ -1,2 +1,0 @@
-agent: 20/20 passed, invalid=4, wronglyDone=0, avgStepsToConfirmed=5.8, avgInteractions=7.1, dials=27, llmMs=0
-baseline: 20/20 passed, invalid=0, wronglyDone=0, avgStepsToConfirmed=4.2, avgInteractions=4.3, dials=27, llmMs=0

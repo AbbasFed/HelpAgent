@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 /**
  * The rubric's full-credit recovery check, for this app: a late or repeated event after a
  * successful request must leave exactly one call, and the user must be able to confirm its status.
- * Same case as scenarios/guided/07_success_then_repeats.json.
+ * Same case as scenarios/guided/13_success_then_repeats.json.
  */
 class RecoveryAfterSuccessTest {
     private fun app(): Harness =

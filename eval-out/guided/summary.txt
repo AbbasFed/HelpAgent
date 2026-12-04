@@ -1,2 +1,0 @@
-guided: 7/7 passed, invalid=0, wronglyDone=0, avgStepsToConfirmed=3.5, avgInteractions=5.7, dials=9, llmMs=0
-rules: 7/7 passed, invalid=0, wronglyDone=0, avgStepsToConfirmed=4.0, avgInteractions=5.9, dials=9, llmMs=0

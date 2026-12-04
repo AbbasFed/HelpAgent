@@ -1,0 +1,2 @@
+guided: 8/8 passed, invalid=0, wronglyDone=0, avgStepsToConfirmed=3.3, avgInteractions=4.9, dials=10, llmMs=0
+rules: 8/8 passed, invalid=0, wronglyDone=0, avgStepsToConfirmed=4.0, avgInteractions=5.0, dials=10, llmMs=0
