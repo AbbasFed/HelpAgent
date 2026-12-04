@@ -47,21 +47,24 @@ works with one phone.
    open it. Android asks to allow installing from this source once: allow it, then tap **Install**.
 2. **First start:** allow the permissions it asks for (calls, location, microphone, text messages,
    notifications). Each one is explained in the app; nothing is sent to the internet.
-3. **Set who it may call:** ⚙ **Settings → Phones this app may call → Test phone 1**: enter the
-   **second phone's** number with country code (e.g. +961 70 123 456). The app ships with **no**
-   number, so until you do this it cannot call anyone. It never dials emergency numbers (112, 140,
-   911…); they are refused even if typed in.
+3. **Set who it may call:** ⚙ **Settings → Phone this app may call → Test phone**: enter the
+   **second phone's** number with country code (e.g. +961 70 123 456). Every demo contact
+   (dispatch, ambulance, hospital) rings this one phone. The app ships with **no** number, so until
+   you do this it cannot call anyone. It never dials emergency numbers (112, 140, 911…); they are
+   refused even if typed in. **Settings → Automatic calls** is on: switch it off and the app calls
+   only when you tap **Call help now** or ask it to call.
 4. **Switch on airplane mode** (Wi‑Fi off too) to see it work with no network at all.
 
 **A five-minute walkthrough**
 
 | Do this | You should see / hear |
 |---|---|
-| Tap **Start incident** | "Tell me what happened." Nobody is called yet. |
-| Type or say "my friend fell and is bleeding from his arm" | The bleeding steps are spoken; tap **First aid** for the animated step-by-step guide. |
-| (Airplane mode) | "No phone signal": it will call the moment signal returns. Turn airplane mode off: it calls the second phone. |
-| Don't answer the second phone | "Nobody picked up", and it tries again in 30 seconds. |
-| Answer, then say "they accepted, 8 minutes" (or tap **Accepted** and enter 8) | "Help is confirmed", with the arrival time. The main button becomes **Responders are here**. |
+| Tap **Start incident** (airplane mode on) | It tries to call first. No signal: "There's no signal right now. I'll call the moment it's back. Tell me what happened, and I'll guide you." (With signal it rings the second phone at once, before asking anything.) |
+| Type or say "my friend fell and is bleeding from his arm" | The bleeding steps are spoken at once. Tap **First aid** for the animated step-by-step guide. |
+| Turn airplane mode off | It calls the second phone at once. Nothing is spoken during a call. |
+| Don't answer the second phone | "Nobody picked up", and it tries again in 30 seconds, until someone confirms help (there is no call limit; **Stop automatic calls** ends the retries). |
+| Answer, then say "they accepted, 8 minutes" (or tap **Accepted** and enter 8) | "Help is confirmed", with the arrival time. The main button becomes **Responders are here**. Then: "Did they give you any instructions?" |
+| Say "they told me to press hard on the wound" | "They told you to: Press hard on the wound. I'm opening the bleeding steps with pictures…", and the illustrated bleeding guide opens. The instruction goes into the handover. |
 | Tap **Call help now** again, or ask "is help coming?" | It does not call twice: "Help is already on the way", with the time. |
 | **More → Open location map** | An offline street map with your position and nearby help points. |
 | Say or type "the ambulance is here", then "yes" | It reads the responders a timed summary of everything. |
@@ -71,18 +74,19 @@ Optional: **More → Get someone nearby to help** (a second phone texts JOIN and
 by voice** ("Help me, agent" with the app closed), and the AI model below, which is not in the APK:
 without it the app runs its rule-based mode, which has the same calls, safety rules and guidance.
 
-**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 195 unit tests and both
+**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 216 unit tests and both
 scenario suites (20 + 13) on any computer with JDK 17 (see Build below).
 
 ## What it does
 
 | Feature | How it works |
 |---|---|
-| Explain first | Starting an incident calls nobody. The app asks what happened; calling starts after the first sentence, or at once with **Call help now**. |
+| Call first | **Start incident** (the button or the Start now shortcut) dials at once, before anything is asked, and nothing is spoken over a call. What happened is asked straight away when there is no signal, or when the call ends (after the call result and the caller's instructions if it was answered); the first-aid steps follow at once. The wake phrase and **Automatic calls** off ask first, so a false wake rings nobody. |
 | Location | GPS first; otherwise you name a landmark, matched against an offline list of 32 places. Two places with the same name trigger "which one?". |
-| Calling | Picks the best contact (dispatch, then ambulance, then hospital; nearest first), retries after 30 s, at most 3 attempts. |
+| Calling | Picks the best contact (dispatch, then ambulance, then hospital; nearest first) and retries every 30 s until someone confirms help, the user taps **Stop automatic calls**, or the incident ends. There is no call limit by default (`policy.json` can set one). **Settings → Automatic calls** off: the agent never dials by itself; only **Call help now** or "call an ambulance" place a call. |
 | Calling safety | Only the allow-listed test numbers can be dialled. Emergency numbers and short codes are refused at tool level, even if typed into Settings. |
-| Call awareness | When a call ends the app reads its duration and whether it was answered from the phone's call log. Unanswered: it retries by itself. Answered: it asks only whether help was confirmed. |
+| Call awareness | When a call ends the app reads its duration and whether it was answered from the phone's call log. Unanswered: it retries by itself. Answered: it asks whether help was confirmed, then whether they gave instructions. |
+| Instructions from the call | After an answered call the app asks what the person on the line said, repeats it back as numbered steps in their own words (only "they told me to" is removed; nothing is added), opens the matching illustrated guide (CPR, back blows, pressure on a wound, recovery position…; never for a negated action such as "don't do CPR"), and adds it to the handover. Its own general steps wait until the user says there were no instructions. |
 | First-aid guides | 14 topics, 43 steps. Each step is one instruction with an animated drawing, read aloud. CPR has a 110-per-minute beat and a push counter; burns have a ten-minute countdown. |
 | Fixed guidance only | First-aid wording is fixed text chosen by strict word matching with negation handling. No model writes or rephrases it. |
 | Questions | "How long will it take?", "Did anyone answer?" are answered from the incident record. Help is never said to be coming unless it was confirmed. |
@@ -126,7 +130,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools 36). The Gradle wrap
 ```powershell
 $env:JAVA_HOME = "C:\Users\<you>\.jdks\jdk-17.0.21+9"     # or any JDK 17
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat :core:test            # 195 JVM tests
+.\gradlew.bat :core:test            # 216 JVM tests
 .\gradlew.bat :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -186,23 +190,23 @@ are acted on.
 
 ## Tests and measured accuracy
 
-`.\gradlew.bat :core:test` runs 195 tests in 30 classes (about 2 minutes). The main groups:
+`.\gradlew.bat :core:test` runs 216 tests in 33 classes (about 2 minutes). The main groups:
 
 | Group | Classes (tests) | Covers |
 |---|---|---|
-| Agent behaviour | `GuidedAgentTest` (20), `RealUserCasesTest` (13), `AgentFlowTest` (4), `OnDeviceAgentTest` (6) | explain-first flow, fixed guidance, model suggestions needing a yes, cases found by testing as a real user, the ReAct loop |
-| Calls and recovery | `PolicyTest` (9), `CallTrackingTest` (8), `HedgedCallResultTest` (4), `CallNumbersTest` (5), `RecoveryAfterSuccessTest` (1), `EdgeCaseTest` (14) | retry timing and limits, call-log matching, hedged replies never confirm help, refused dials, late and repeated events after success, blank and duplicate input |
+| Agent behaviour | `GuidedAgentTest` (21), `RealUserCasesTest` (16), `DispatcherInstructionsTest` (8), `AgentFlowTest` (4), `OnDeviceAgentTest` (6) | explain-first and call-first flow, fixed guidance, model suggestions needing a yes, cases found by testing as a real user on the phone, the caller's instructions repeated as steps with the right guide, the ReAct loop |
+| Calls and recovery | `PolicyTest` (9), `CallTrackingTest` (8), `HedgedCallResultTest` (4), `CallNumbersTest` (5), `CallSettingsTest` (4), `CallOnStartTest` (5), `RecoveryAfterSuccessTest` (1), `EdgeCaseTest` (14) | calling on start, retry timing, no limit by default and an optional limit, the Automatic calls switch, call-log matching, hedged replies never confirm help, refused dials, late and repeated events after success, blank and duplicate input |
 | Safety and security | `InvariantsTest` (7), `NumberSafetyTest` (5), `SecurityTest` (6), `ValidatorAndParserTest` (7) | only a person completes a task or confirms help; emergency numbers refused; injection-style input; texts after an incident ends |
 | Helpers | `SmsHelperRouterTest` (11), `HelperWorkflowTest` (9), `HelperAdviceTest` (6), `SmsHelperProtocolTest` (5) | who may text, task ownership, reassignment, nothing after close |
 | Record and handover | `PersistenceRestoreTest` (9), `RestoreTest` (2), `HandoverAccuracyTest` (8), `PlaceAndHandoverTest` (4), `LocationDetailTest` (6), `FullIncidentTest` (2) | restart mid-incident, summary wording, landmarks and GPS accuracy |
 | Content and evaluation | `GuidelineContentTest` (8), `WakePhraseTest` (2), `ScenarioSuiteTest` (6), `FeatureAccuracyTest` (1), `HeldOutScorerTest` (4), `CostSweepTest` (3) | guideline text, wake phrase, both scenario suites with trace assertions, the accuracy table below, the held-out scorer, the cost sweep |
 
-Accuracy on 246 labelled sentences. *Wrong* means the app would say or do something that does
+Accuracy on 248 labelled sentences. *Wrong* means the app would say or do something that does
 not fit; *missed* means it did not recognise the sentence and stays quiet or asks.
 
 | Feature | Cases | Correct | Missed | Wrong |
 |---|---|---|---|---|
-| First-aid topic from a sentence | 86 | 82 | 4 | 0 |
+| First-aid topic from a sentence | 88 | 86 | 2 | 0 |
 | Call result from a sentence | 41 | 41 | 0 | 0 |
 | Arrival time from a sentence | 30 | 30 | 0 | 0 |
 | Landmark from a sentence | 44 | 44 | 0 | 0 |

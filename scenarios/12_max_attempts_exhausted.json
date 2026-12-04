@@ -1,6 +1,7 @@
 {
   "id": "12_max_attempts_exhausted",
-  "description": "Three unanswered calls: policy stops automatic retries; no fourth call.",
+  "description": "With a call limit of 3 set in policy.json (the app ships with none): three unanswered calls stop the automatic retries; no fourth call.",
+  "callLimit": 3,
   "gps": { "lat": 33.8995, "lng": 35.4810 },
   "events": [
     { "type": "start" },

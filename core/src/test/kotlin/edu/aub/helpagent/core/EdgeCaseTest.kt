@@ -51,14 +51,16 @@ class EdgeCaseTest {
 
     @Test
     fun `never more than the allowed number of calls, whatever is pressed`() = runTest {
-        val h = app().started()
+        // Only when policy.json sets a limit (there is none by default).
+        val h = Harness(config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = true)).let { c -> c.copy(policy = c.policy.copy(retry = c.policy.retry.copy(maxAttemptsTotal = 3))) },
+            llm = null, controllerFactory = { h -> GuidedAgent(null, h.executor, h.ctx) }).also { it.location.fix = LocationFix(33.8995, 35.4810, 8.0, 2) }.started()
         repeat(8) {
             h.state.activeCall?.let { a -> h.send(Event.CallOutcome(a.id, AttemptResult.NO_ANSWER)) }
             h.clock.advance(31_000)
             h.send(Event.RetryDue(h.state.retry?.contactId))
             h.send(Event.Button(ButtonKind.CALL_HELP))
         }
-        assertTrue(h.dialer.dialed.size <= h.config.policy.retry.maxAttemptsTotal, "dialled ${h.dialer.dialed.size} times")
+        assertTrue(h.dialer.dialed.size <= 3, "dialled ${h.dialer.dialed.size} times")
         assertTrue(h.dialer.dialed.all { it in TEST_SETTINGS.allowedNumbers })
     }
 

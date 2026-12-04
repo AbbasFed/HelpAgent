@@ -226,11 +226,11 @@ private fun HomeContent(vm: MainViewModel, hasContacts: Boolean, onOpenSettings:
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Someone needs help?", color = Palette.Ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
-        Text("Call first. Your location is ready to read to them.", color = Palette.Muted, fontSize = 16.sp, lineHeight = 22.sp)
+        Text("Help Agent calls for help at once, then asks what happened. Your location is ready to read to them.", color = Palette.Muted, fontSize = 16.sp, lineHeight = 22.sp)
         // Call-first workflow: calling is the default; finding the place is the second choice.
-        BigButton("Call for help now", Palette.Red, icon = Icons.Default.Call) { vm.startIncident(edu.aub.helpagent.core.events.StartMode.CALL_NOW) }
+        BigButton("Call for help now", Palette.Red, icon = Icons.Default.Call) { vm.startIncident() }
         OutlinedButton(
-            onClick = { vm.startIncident(edu.aub.helpagent.core.events.StartMode.FIND_LOCATION); onOpenMap() },
+            onClick = { vm.startIncident(findLocation = true); onOpenMap() },
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             shape = RoundedCornerShape(14.dp),
         ) { Text("Help me find where I am", color = Palette.Blue, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
@@ -283,7 +283,7 @@ private fun IncidentDetails(vm: MainViewModel, state: IncidentState, now: Long) 
     val formatter = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(locationText(state), fontSize = 14.sp, color = Palette.Muted)
-        Text("Calls · ${state.contactAttempts.size} of ${config.policy.retry.maxAttemptsTotal}", fontWeight = FontWeight.SemiBold)
+        Text("Calls · ${state.contactAttempts.size}", fontWeight = FontWeight.SemiBold)
         if (state.contactAttempts.isEmpty()) Text("No calls yet.", fontSize = 14.sp)
         state.contactAttempts.forEach { attempt ->
             Text("${formatter.format(attempt.startedAt)}  ${StatusAnswers.describe(attempt, config)}", fontSize = 14.sp, lineHeight = 20.sp)
@@ -315,7 +315,7 @@ private fun IncidentControls(vm: MainViewModel, state: IncidentState, onFirstAid
                             ) { vm.button(ButtonKind.RESPONDER_ARRIVED) }
                             else -> {
                                 val calling = state.activeCall != null
-                                val limit = state.contactAttempts.size >= vm.graph.config.policy.retry.maxAttemptsTotal
+                                val limit = vm.graph.policy.limitReached(state)
                                 val label = when {
                                     calling -> "Call in progress"
                                     limit -> "Call limit reached"
@@ -378,6 +378,9 @@ internal fun QuickReplies(vm: MainViewModel, state: IncidentState, kind: Questio
         QuestionKind.TOPIC_CONFIRM -> choices(listOf("Yes" to { vm.userSaid("yes") }, "No" to { vm.userSaid("no") }))
         // Guided checks: the buttons say exactly what the fixed reader understands.
         QuestionKind.CHECK -> if (options.isNotEmpty()) choices(listOf("Yes" to { vm.userSaid("yes") }, "No" to { vm.userSaid("no") }, "Not sure" to { vm.userSaid("not sure") }))
+        QuestionKind.DISPATCH_INSTRUCTIONS -> choices(
+            (if ("Yes" in options) listOf("Yes" to { vm.userSaid("yes") }) else emptyList()) + listOf("No instructions" to { vm.userSaid("no") }),
+        )
         QuestionKind.RESPONDER_CONFIRM -> choices(listOf("Yes, they’re here" to { vm.userSaid("yes") }, "Not yet" to { vm.userSaid("no") }))
         QuestionKind.CALL_OUTCOME -> {
             var eta by rememberSaveable(state.activeCall?.id) { mutableStateOf("") }

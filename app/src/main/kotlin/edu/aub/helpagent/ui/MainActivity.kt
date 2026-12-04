@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.flow.first
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -30,7 +31,7 @@ class MainActivity : ComponentActivity() {
 
     /** The long-press "Start now" shortcut on the app icon. */
     private fun handleShortcut(intent: android.content.Intent?) {
-        if (intent?.action == ACTION_START_INCIDENT) edu.aub.helpagent.platform.QuickStart.startOrResume(applicationContext)
+        if (intent?.action == ACTION_START_INCIDENT) edu.aub.helpagent.platform.QuickStart.startOrResume(applicationContext, callNow = true)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -72,6 +73,17 @@ class MainActivity : ComponentActivity() {
                     // Debug builds: `--es guide <topic>` opens a guide directly (for testing from adb).
                     val debugGuide by edu.aub.helpagent.platform.DebugCommands.guide.collectAsState()
                     androidx.compose.runtime.LaunchedEffect(debugGuide) { debugGuide?.let { openGuide(it); edu.aub.helpagent.platform.DebugCommands.guide.value = null } }
+                    // "They told me to do CPR": the agent asks for the CPR guide; it opens once the steps have been said.
+                    val incident by vm.state.collectAsState()
+                    var guideShownAt by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(vm.state.value.guideRequest?.at ?: 0L) }
+                    androidx.compose.runtime.LaunchedEffect(incident.guideRequest) {
+                        val request = incident.guideRequest ?: return@LaunchedEffect
+                        if (request.at <= guideShownAt || incident.phase.isClosed) return@LaunchedEffect
+                        guideShownAt = request.at
+                        kotlinx.coroutines.withTimeoutOrNull(2_000) { vm.speaking.first { it } }
+                        vm.speaking.first { !it }
+                        openGuide(request.topicId)
+                    }
                     BackHandler(enabled = screen != Screen.MAIN) { screen = Screen.MAIN }
                     when (screen) {
                         Screen.MAIN -> MainScreen(

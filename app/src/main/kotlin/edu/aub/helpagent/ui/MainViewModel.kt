@@ -49,7 +49,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val now: StateFlow<Long> = _now
 
     init {
-        if (graph.store.restored && graph.store.current.hasStarted && !graph.store.current.phase.isClosed) {
+        // One test phone now: older installs may have three slots set; keep the first number for all of them.
+        val t = graph.settings.testNumbers
+        val one = SLOTS.firstNotNullOfOrNull { t[it]?.trim()?.takeIf(String::isNotBlank) }
+        if (one != null && SLOTS.any { t[it]?.trim() != one }) setTestNumber(one)
+        // Only once per process: a recreated screen is not an app restart.
+        val firstScreen = graph.restoreChecked.compareAndSet(false, true)
+        if (firstScreen && graph.store.restored && graph.store.current.hasStarted && !graph.store.current.phase.isClosed) {
             _restoredNotice.value = true
             IncidentService.ensureRunning(app)
             viewModelScope.launch { graph.coordinator.restore() }
@@ -68,10 +74,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun userSaid(text: String) { stopTalking(); submit(Event.UserSpeech(text)) }
     fun startListening() { stopTalking(); speech.start() }
 
-    fun startIncident(mode: edu.aub.helpagent.core.events.StartMode? = null) {
+    fun startIncident(findLocation: Boolean = false) {
         IncidentService.ensureRunning(getApplication())
         _restoredNotice.value = false
-        graph.coordinator.startIncident(mode = mode)
+        // Started on purpose: call for help first, ask what happened after. Finding the place first calls nobody yet.
+        graph.coordinator.startIncident(callNow = !findLocation, findLocation = findLocation)
     }
 
     /** Opening the illustrated steps is recorded for the handover; the step screen does the talking. */
@@ -97,9 +104,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         graph.rebuild()
     }
 
-    fun setTestNumber(slot: String, number: String) {
-        graph.settingsRepo.update { it.copy(testNumbers = it.testNumbers + (slot to number.trim())) }
+    /** The one test phone the app may call. Every demo contact (dispatch, ambulance, hospital) rings this number. */
+    fun setTestNumber(number: String) {
+        graph.settingsRepo.update { it.copy(testNumbers = it.testNumbers + SLOTS.map { s -> s to number.trim() }) }
         graph.rebuild()
+    }
+
+    /** Turning automatic calls off also stops a retry that is already waiting, and says so. */
+    fun setAutomaticCalls(on: Boolean) {
+        graph.settingsRepo.update { it.copy(automaticCalls = on) }
+        graph.rebuild()
+        val s = state.value
+        if (!on && s.retry != null && !s.phase.isClosed) submit(Event.Button(ButtonKind.CANCEL))
     }
 
     /** True once at least one test number differs from the shipped placeholders. */
@@ -142,4 +158,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() { speech.destroy() }
+
+    private companion object { val SLOTS = listOf("test1", "test2", "test3") }
 }

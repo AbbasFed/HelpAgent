@@ -31,7 +31,7 @@ what to check on a phone.
   JVM tests, the scenario runner and the app all read the same copies. Settings (allow-list, mode,
   model path) are overridden in-app via SharedPreferences.
 - Directory contacts reference **slots** (`test1..test3`); the allow-list is the set of slot numbers.
-  Six contacts map onto three test phones.
+  Six contacts map onto three slots; since December 4 the Settings screen has one Test phone field that fills all three.
 
 ## Android specifics to verify
 - `SpeechRecognizer.isOnDeviceRecognitionAvailable` + `createOnDeviceSpeechRecognizer` need API 31+

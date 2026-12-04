@@ -12,7 +12,7 @@ bash gradlew :core:run --args="--sweep --out ../evidence/cost-sweep"
 
 Assumptions: an unanswered call rings 30 s, an answered call lasts 45 s, the user replies 5 s after the question, and 80% of answered calls end with help promised. Times are simulated, not phone times. The output is identical on every run.
 
-At the shipped policy (retry after 30 s, at most 3 attempts):
+With retry after 30 s and a limit of 3 attempts (the policy shipped until December 4, 2026; the app now ships with no limit, so retries continue until help is confirmed or the user stops them, and the columns below become a lower bound on help confirmed and an upper bound on time):
 
 | Contacts answer | Incidents with help confirmed | Median time to confirmed | 90th percentile | Dials per confirmed help, failed ones included | User answers per confirmed help |
 |---|---|---|---|---|---|
@@ -69,10 +69,10 @@ reach the same outcomes, so the difference is pure cost:
 | Per confirmed incident (18 of 20 scenarios confirm) | ReAct loop | Rule-based baseline |
 |---|---|---|
 | Controller steps | 7.56 | 5.0 (the loop needs 51% more) |
-| User interactions | 7.83 | 4.78 (64% more) |
+| User interactions | 8.0 | 4.94 (62% more) |
 | Dials | 1.5 | 1.5 |
 | Invalid tool calls caught by the validator (whole suite) | 4, plus 1 unparseable output | 0 |
-| Prompt size | about 2,700 tokens per confirmed incident (194,908 characters in 136 steps) | none |
+| Prompt size | about 2,800 tokens per confirmed incident (198,652 characters in 136 steps) | none |
 
 At the measured 5 tokens/s of Gemma 3n on the phone, re-reading prompts of that size at every step
 would add minutes per incident. Together with the quality results in section 4, this is why the app

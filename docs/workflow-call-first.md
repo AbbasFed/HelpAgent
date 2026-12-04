@@ -69,7 +69,13 @@ Habib's `habib/red-cross-call-flow` is **not** in main. No `openRedCrossDialer` 
 ### Merging our branches onto the new main
 - `adam/call-first-workflow` conflicts in 4 files: `Event.kt`, `IncidentCoordinator.kt`, `MainScreen.kt` and `MainViewModel.kt`. All four conflicts are the two versions of "call first". The location card, Plus Code, map lookup, GPS warm-up and handover merge cleanly.
 - `adam/guided-checks` (built on top of the first branch) additionally conflicts in `GuidedAgent.kt`, `Model.kt`, `GuidedAgentTest.kt` and `ARCHITECTURE.md`. Both sides add fields and question kinds, and both change step 4/5 of `GuidedAgent.handleSpeech`.
-- Plan: rebase onto `origin/main`, take main's call-first code, keep only `FIND_LOCATION` from our start modes, make checks wait during a call, then run the full test suite.
+- **Done (merge of `origin/main` into `adam/guided-checks`):** main's `Start(callNow)` is kept and our `StartMode` is removed;
+  "Help me find where I am" is now `Start(findLocation = true)`. While a call is ringing the guided checks stay quiet: a
+  checked topic's text, or the first check question, is added to main's held speech (`deferredSpeech`) and said when the
+  call ends; the user's answer then starts the checks. Main's test "the first description gets a model suggestion" now
+  runs with the checks off, because with them on a vague report goes to the checks first (our rule: the small model's
+  guesses for vague reports were often wrong). 252 core tests pass; the app builds.
+- Still open: contradiction 1 (dialer for 140/112), a team decision.
 
 ## Habib's `habib/red-cross-call-flow` (4 Dec 2026, not merged)
 Builds on the same main (v1.0) and already does part of this plan, with one different decision:

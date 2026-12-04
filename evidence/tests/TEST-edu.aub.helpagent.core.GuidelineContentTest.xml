@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.GuidelineContentTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:20:17.825Z" hostname="ABBASYASSINELOQ" time="0.01">
+<testsuite name="edu.aub.helpagent.core.GuidelineContentTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-04T19:46:54.875Z" hostname="ABBASYASSINELOQ" time="0.012">
   <properties/>
-  <testcase name="stroke - all four FAST checks, the time, and it is recognised from what people say" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.003"/>
+  <testcase name="stroke - all four FAST checks, the time, and it is recognised from what people say" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.004"/>
   <testcase name="seizure - never restrain, nothing in the mouth, side position, the 5 minute rule" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.001"/>
   <testcase name="fainting, cold, fractures - the new steps are there" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.001"/>
   <testcase name="bleeding - pressure first, then a tourniquet above the wound for a limb" classname="edu.aub.helpagent.core.GuidelineContentTest" time="0.001"/>

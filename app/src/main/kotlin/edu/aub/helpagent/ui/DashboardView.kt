@@ -124,6 +124,7 @@ private fun NowCard(vm: MainViewModel, state: IncidentState, now: Long) {
         question?.kind == QuestionKind.TOPIC_CONFIRM -> prompt(question.text)
         question?.kind == QuestionKind.CHECK -> prompt(question.text, if (question.options.isEmpty()) "Say or type what you see." else "Tap an answer, or just say it.")
         question?.kind == QuestionKind.RESPONDER_CONFIRM -> prompt(question.text)
+        question?.kind == QuestionKind.DISPATCH_INSTRUCTIONS -> prompt(question.text, "Say or type what they told you to do. I'll repeat it as steps.")
         question?.kind == QuestionKind.HANDOVER_CORRECTION -> prompt(question.text)
         !state.described -> prompt("What happened?", "Speak, type or choose a quick answer.")
         else -> PanelText(status.title, status.detail, Palette.Ink, status.bg)

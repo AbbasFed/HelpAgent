@@ -133,35 +133,71 @@ class GuidedAgent(
             else -> StatusAnswers.noted(state)
         }
         logger.log(StepRecord(ctx.clock.now(), state.incidentId, event.describe(), 1, 0, "", "ok", if (matchedHere.isNotEmpty()) "guidance: " + matchedHere.joinToString { it.id } else "no topic", null, null, 0, 0, "fixed"))
-        var out = ControllerOutcome(spoken?.let(::say), steps = results.size + 1, toolResults = results)
-        // Lets the screen offer "show me the steps" under this answer.
-        if (matched.isNotEmpty()) ctx.store.journal("guidance", matched.joinToString(",") { it.id })
+        // Whether a question was open BEFORE this sentence: the call placed below opens "how did the call
+        // go?", and that must not stop the model from looking at the first description (found on the
+        // phone: "his lips are turning blue" got no suggestion because the call had just started).
+        val before = ctx.store.current
+        val questionOpenBefore = before.pendingQuestion != null
 
-        // 4. The policy carries on with location -> contacts -> call.
-        out += sequencer.progress()
+        // 4. Call first. When this sentence can start the first call, nothing is read before dialling:
+        //    the steps are on the screen at once and are said as soon as that call ends. When no call can
+        //    be placed (no signal, nobody to call), the steps are said now, as before.
+        val callExpected = before.contactAttempts.isEmpty() && before.retry == null && ctx.policy.canCallAutomatically(before) &&
+            (before.described || !ctx.config.settings.explainFirst)
+        var out: ControllerOutcome
+        if (callExpected) {
+            val progressed = sequencer.progress()
+            val callPlaced = ctx.store.current.contactAttempts.size > before.contactAttempts.size && ctx.store.current.activeCall != null
+            out = if (callPlaced) {
+                val steps = listOfNotNull(located, if (matched.isNotEmpty()) GuidanceMatcher.say(matched) else null).joinToString(" ").ifEmpty { null }
+                if (steps != null) ctx.store.update { it.copy(deferredSpeech = steps).withJournal(ctx.clock.now(), "agent", "call first: steps held until the call ends") }
+                ControllerOutcome(steps = results.size + 1, toolResults = results)
+            } else ControllerOutcome(spoken?.let(::say), steps = results.size + 1, toolResults = results)
+            // Lets the screen offer "show me the steps" under this answer.
+            if (matched.isNotEmpty()) ctx.store.journal("guidance", matched.joinToString(",") { it.id })
+            out += progressed
+        } else {
+            out = ControllerOutcome(spoken?.let(::say), steps = results.size + 1, toolResults = results)
+            if (matched.isNotEmpty()) ctx.store.journal("guidance", matched.joinToString(",") { it.id })
+            out += sequencer.progress()
+        }
 
-        // 5. Which guidance applies is still open and nothing else is being asked (a call question comes
-        //    first): the guided checks ask. A checked topic during a call gets its plain text, as before.
-        val free = ctx.store.current.pendingQuestion == null
+        // 5. Which guidance applies is still open and nothing else is being asked: the guided checks ask.
+        //    During a call the app is quiet: what it would say is held and said when the call ends
+        //    (IncidentCoordinator.speakHeldSteps), and the user's answer then starts the checks.
+        val inCall = ctx.store.current.activeCall != null
+        val free = ctx.store.current.pendingQuestion == null && !inCall
+        val vague = willCheck(text, matchedHere, placeNote, onlyPlace, duringCall = inCall)
         when {
             checked != null && free -> return out + startChecks(checked.check!!, text)
+            checked != null && inCall -> { holdUntilCallEnds(checked.say); ctx.store.journal("guidance", checked.id) }
             checked != null -> out += ControllerOutcome(say(checked.say), steps = 1).also { ctx.store.journal("guidance", checked.id) }
             wantsSteps && free -> return out + startChecks(flow!!.start, text)
+            (wantsSteps || vague) && inCall -> flow?.let { f -> f.node(f.start) }?.let { holdUntilCallEnds("When you can, tell me: ${it.ask}") }
         }
         // 6. Nothing recognisable: the checks ask first ("Do they respond?"). On the phone the small model's
         //    guesses for vague reports were often an urgent topic ("not ok" -> not breathing), so it never goes first.
-        if (free && willCheck(text, matchedHere, placeNote, onlyPlace)) return out + startChecks(flow!!.start, text)
+        if (free && vague) return out + startChecks(flow!!.start, text)
         // 7. After the checks: let the model suggest a topic, and ask.
-        if (matched.isEmpty() && checked == null && !StatusAnswers.isQuestion(text) && llm != null && ctx.store.current.pendingQuestion == null) out += suggest(text)
+        if (matched.isEmpty() && checked == null && !vague && !StatusAnswers.isQuestion(text) && llm != null && !questionOpenBefore) out += suggest(text)
         return out
     }
 
     /** An unrecognised statement about the person, before the checks have run: the checks find out what applies. */
-    private fun willCheck(text: String, matched: List<GuidanceTopic>, placeNote: String?, onlyPlace: Boolean): Boolean {
+    private fun willCheck(text: String, matched: List<GuidanceTopic>, placeNote: String?, onlyPlace: Boolean, duringCall: Boolean = false): Boolean {
         val s = ctx.store.current
         return flow != null && !s.checksDone && matched.isEmpty() && placeNote == null && !onlyPlace &&
             !StatusAnswers.isQuestionLike(text) && s.phase == edu.aub.helpagent.core.model.IncidentPhase.ACTIVE &&
-            (s.pendingQuestion == null || s.pendingQuestion.kind == QuestionKind.CHECK)
+            (s.pendingQuestion == null || s.pendingQuestion.kind == QuestionKind.CHECK || (duringCall && s.pendingQuestion.kind == QuestionKind.CALL_OUTCOME))
+    }
+
+    /** Said when the call ends, after anything already held (the app stays quiet while the phone rings). */
+    private fun holdUntilCallEnds(text: String) {
+        ctx.store.update {
+            if (it.deferredSpeech?.contains(text) == true) it
+            else it.copy(deferredSpeech = listOfNotNull(it.deferredSpeech, text).joinToString(" "))
+                .withJournal(ctx.clock.now(), "agent", "held until the call ends: $text")
+        }
     }
 
     // ---- guided checks ----

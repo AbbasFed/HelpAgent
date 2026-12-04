@@ -57,29 +57,44 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
     ) { inner ->
         Column(Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
 
-            SectionLabel("Phones this app may call")
+            SectionLabel("Phone this app may call")
             Panel(Palette.GreyBg) {
                 Text(
-                    "For safety the app can only dial the numbers below — use your own test phones. " +
+                    "For safety the app can only dial the number below — use your own test phone. " +
                         "Emergency numbers (112, 140, 911…) and short codes are always refused, even if typed here.",
                     fontSize = 14.sp, lineHeight = 20.sp,
                 )
                 VSpace(8)
-                for ((slot, label) in listOf("test1" to "Test phone 1", "test2" to "Test phone 2", "test3" to "Test phone 3")) {
-                    var v by remember(slot) { mutableStateOf(settings.testNumbers[slot] ?: "") }
-                    val isPlaceholder = v.isNotBlank() && v == defaults.testNumbers[slot]
+                run {
+                    var v by remember { mutableStateOf(settings.testNumbers["test1"] ?: "") }
+                    val isPlaceholder = v.isNotBlank() && v == defaults.testNumbers["test1"]
                     // Save shortly after typing stops, so there is no Save button to forget.
-                    LaunchedEffect(v) { delay(700); if (v.trim() != (settings.testNumbers[slot] ?: "")) vm.setTestNumber(slot, v) }
+                    LaunchedEffect(v) { delay(700); if (v.trim() != (settings.testNumbers["test1"] ?: "")) vm.setTestNumber(v) }
                     OutlinedTextField(
                         v, { v = it }, Modifier.fillMaxWidth().padding(vertical = 4.dp), singleLine = true,
-                        label = { Text(label) },
+                        label = { Text("Test phone") },
                         placeholder = { Text("+961 70 123 456") },
                         supportingText = { Text(if (isPlaceholder) "Placeholder — replace with a real test phone" else "Saved automatically", fontSize = 12.sp) },
                         isError = isPlaceholder,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Phone),
                     )
                 }
-                Text("Directory contacts map to these phones: dispatch → 1, ambulance → 3 / 1, hospital → 2 / 3.", fontSize = 12.sp, color = Palette.Muted)
+                Text("Every demo contact (dispatch, ambulance, hospital) rings this phone.", fontSize = 12.sp, color = Palette.Muted)
+            }
+
+            SectionLabel("Automatic calls")
+            Panel(Palette.GreyBg) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Call for help automatically", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                        Text(
+                            if (settings.automaticCalls) "After you describe what happened, the app calls by itself and keeps trying every 30 seconds until someone confirms help is coming."
+                            else "Off: the app never calls by itself. It calls only when you tap Call help now or ask it to call.",
+                            fontSize = 13.sp, color = Palette.Muted, lineHeight = 18.sp,
+                        )
+                    }
+                    androidx.compose.material3.Switch(settings.automaticCalls, { on -> vm.setAutomaticCalls(on) })
+                }
             }
 
             SectionLabel("This phone's number")

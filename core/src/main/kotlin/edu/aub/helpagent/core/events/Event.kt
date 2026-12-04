@@ -10,12 +10,16 @@ sealed class Event {
     /** Short human-readable description used in prompts and the journal. */
     abstract fun describe(): String
 
+    /**
+     * [callNow]: started on purpose (the button or the shortcut), so help is called before anything is asked. Not for the wake phrase.
+     * [findLocation]: "Help me find where I am": the location card is read first and nobody is called until asked.
+     */
     @Serializable data class Start(
         val goal: String = "Help me get help for this person.",
-        /** How the user began. Null: the configured default (explain first, or start calling). */
-        val mode: StartMode? = null,
+        val callNow: Boolean = false,
+        val findLocation: Boolean = false,
     ) : Event() {
-        override fun describe() = "incident started; goal=\"$goal\"" + (mode?.let { "; ${it.name.lowercase()}" } ?: "")
+        override fun describe() = "incident started; goal=\"$goal\"" + (if (findLocation) "; find location" else "")
     }
 
     @Serializable data class UserSpeech(val text: String) : Event() {
@@ -96,11 +100,3 @@ sealed class Event {
 @Serializable
 enum class ButtonKind { REPEAT, DONE, NOT_DONE, SOMETHING_CHANGED, CALL_HELP, PREPARE_HANDOVER, RESPONDER_ARRIVED, HANDED_OVER, CANCEL, END_INCIDENT }
 
-/** The two ways to begin from the home screen (call-first workflow). */
-@Serializable
-enum class StartMode {
-    /** "Call for help now": dial at once; what happened can be told while it rings. */
-    CALL_NOW,
-    /** "Help me find where I am": say where the phone is first; the call button stays one tap away. */
-    FIND_LOCATION,
-}

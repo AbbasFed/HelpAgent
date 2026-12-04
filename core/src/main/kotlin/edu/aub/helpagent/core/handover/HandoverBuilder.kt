@@ -110,6 +110,12 @@ class HandoverBuilder(private val config: AppConfig) {
             },
         )
 
+        // 6b. What the person on the call told the user to do
+        if (s.dispatcherInstructions.isNotEmpty()) sections += HandoverSection(
+            "instructions", "Instructions from the call",
+            listOf("On the call they were told to: " + s.dispatcherInstructions.joinToString("; ") { it.replaceFirstChar(Char::lowercase) } + "."),
+        )
+
         // 7. Unknowns
         val unknowns = buildList {
             if (loc.status == LocationStatus.UNKNOWN) add("exact location")

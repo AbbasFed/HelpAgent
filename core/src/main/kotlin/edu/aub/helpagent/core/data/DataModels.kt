@@ -76,7 +76,8 @@ data class Cards(
 @Serializable
 data class RetryPolicy(
     val afterS: Int = 30,
-    val maxAttemptsTotal: Int = 3,
+    /** Most calls per incident. Null (the default) = no limit: the app keeps trying until help is confirmed or the user stops it. */
+    val maxAttemptsTotal: Int? = null,
     val maxFailuresPerContact: Int = 2,
 )
 
@@ -108,6 +109,11 @@ data class Settings(
     val ownNumber: String = "",
     /** Larger text + photo model for free conversation (Gemma 3n class). Used when the file exists. */
     val chatModelPath: String = "/data/local/tmp/llm/gemma-3n-E2B-it-int4.task",
+    /**
+     * The agent places calls by itself: the first call after the description, the retries, and the call when the
+     * signal returns. Off = it only calls when the user presses Call help or asks it to call.
+     */
+    val automaticCalls: Boolean = true,
     /** Ask what happened before calling anyone. The Call help button always calls at once. */
     val explainFirst: Boolean = true,
     /** Name of the speech voice chosen by the user; empty = best offline voice on the phone. */

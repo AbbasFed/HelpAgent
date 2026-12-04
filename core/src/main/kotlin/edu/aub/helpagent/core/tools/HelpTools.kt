@@ -76,9 +76,10 @@ class CallDemoContactTool : Tool {
                 retry = null,
             ).withJournal(now, "call", "calling ${contact.name} ($number)")
         }
-        // The call matters more than whatever is still being read out: cut it, announce briefly, dial.
-        ctx.speaker.stop()
-        ctx.speaker.speak("I'm calling ${contact.name.removeSuffix(" (demo)")} now.")
+        // Shown, not spoken. Found on the phone: cutting the speech to say "I'm calling X now" meant the
+        // first-aid steps for the first description were never heard, and the call itself cut the
+        // announcement after "I'm". The dialer lets the current sentence finish, then calls.
+        ctx.store.update { it.copy(lastSpoken = "Calling ${contact.name.removeSuffix(" (demo)")} now.") }
         return when (val r = ctx.dialer.dial(number)) {
             DialResult.Initiated -> buildJsonObject {
                 put("result", JsonPrimitive("INITIATED")); put("attempt_id", JsonPrimitive(attempt.id))
@@ -106,7 +107,7 @@ class CallDemoContactTool : Tool {
     private fun reasonNoCall(ctx: ToolContext, s: edu.aub.helpagent.core.model.IncidentState): String = when {
         s.helpStatus == HelpStatus.CONFIRMED -> "help already confirmed"
         !s.signalAvailable -> "no cellular signal"
-        s.contactAttempts.size >= ctx.config.policy.retry.maxAttemptsTotal -> "max attempts reached"
+        ctx.policy.limitReached(s) -> "max attempts reached"
         else -> "phase ${s.phase}"
     }
 }
@@ -129,7 +130,8 @@ class RequestCallOutcomeTool : Tool {
             it.copy(pendingQuestion = PendingQuestion(QuestionKind.CALL_OUTCOME, q, OUTCOME_OPTIONS))
                 .withJournal(ctx.clock.now(), "ask", q)
         }
-        ctx.speaker.speak("$q You can just tell me, or tap an answer.")
+        // Shown, not said: the call is ringing or connected now, and nothing is spoken over it. The question is
+        // said when the phone reports the call ended (IncidentCoordinator.handleCallEnded).
         return ok("asked" to q, "waiting_for" to "user", "attempt_id" to attemptId)
     }
 

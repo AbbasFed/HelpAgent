@@ -67,6 +67,12 @@ class AppGraph private constructor(val context: Context) {
     val ids = UuidIdGenerator()
     val persistence = SqlitePersistence(context)
     val store = IncidentStore(persistence, clock, ids)
+    /**
+     * Set by the first screen of this process. Android can recreate the screen (for example on return from
+     * the phone's call screen) without restarting the app; restoring again then would say "Resuming where we
+     * left off" over whatever was being said.
+     */
+    val restoreChecked = java.util.concurrent.atomic.AtomicBoolean(false)
     val speaker = AndroidSpeaker(context) { settings.voice }
     val location = AndroidLocationProvider(context)
     val dialer = AndroidDialer(context, { settings.allowedNumbers }, { config.policy }, speaker)

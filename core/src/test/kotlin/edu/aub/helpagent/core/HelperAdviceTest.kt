@@ -44,6 +44,8 @@ class HelperAdviceTest {
     fun `when help is confirmed and nobody is helping, the agent says once that a bystander could guide the responders`() = runTest {
         val h = app()
         h.helpConfirmed()
+        // Offered once the instructions question is answered, not over it.
+        h.send(Event.UserSpeech("no"))
         val offers = h.speaker.spoken.filter { "Are there people near you?" in it }
         assertEquals(1, offers.size, "${h.speaker.spoken}")
         assertTrue("guide the responders in from the street" in offers.single(), offers.single())

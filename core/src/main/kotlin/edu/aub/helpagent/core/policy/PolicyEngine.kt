@@ -21,6 +21,12 @@ class PolicyEngine(private val config: AppConfig) {
 
     val policy get() = config.policy
 
+    /** False when the user turned automatic calls off in Settings: only Call help (or asking for a call) dials. */
+    val automaticCalls get() = config.settings.automaticCalls
+
+    /** True only when policy.json sets a call limit and this incident has reached it. There is no limit by default. */
+    fun limitReached(state: IncidentState): Boolean = policy.retry.maxAttemptsTotal?.let { state.contactAttempts.size >= it } ?: false
+
     // ---------- Retry ----------
 
     sealed class RetryDecision {
@@ -31,11 +37,12 @@ class PolicyEngine(private val config: AppConfig) {
     fun retryEligibility(state: IncidentState): RetryDecision = when {
         // Once responders are here or the incident is closed, nothing is called again.
         state.phase != IncidentPhase.ACTIVE -> RetryDecision.NotEligible("the incident is no longer active")
+        !automaticCalls -> RetryDecision.NotEligible("automatic calls are off in Settings")
         state.activeCall != null -> RetryDecision.NotEligible("a call is active")
         state.helpStatus == HelpStatus.CONFIRMED -> RetryDecision.NotEligible("help already confirmed")
         state.retryCancelledByUser -> RetryDecision.NotEligible("user cancelled retries")
         !state.signalAvailable -> RetryDecision.NotEligible("no cellular signal")
-        state.contactAttempts.size >= policy.retry.maxAttemptsTotal ->
+        limitReached(state) ->
             RetryDecision.NotEligible("max attempts reached (${policy.retry.maxAttemptsTotal})")
         eligibleContacts(state).isEmpty() -> RetryDecision.NotEligible("no eligible contact left")
         else -> RetryDecision.Eligible
@@ -46,7 +53,10 @@ class PolicyEngine(private val config: AppConfig) {
             state.helpStatus != HelpStatus.CONFIRMED &&
             state.signalAvailable &&
             state.phase == IncidentPhase.ACTIVE &&
-            state.contactAttempts.size < policy.retry.maxAttemptsTotal
+            !limitReached(state)
+
+    /** A call the agent may start on its own (not asked for by the user). */
+    fun canCallAutomatically(state: IncidentState): Boolean = automaticCalls && canCall(state)
 
     /**
      * Why no further call can be placed for this incident, in words said to the user as they are;
@@ -57,7 +67,7 @@ class PolicyEngine(private val config: AppConfig) {
         state.phase != IncidentPhase.ACTIVE -> "The responders are already here, so I won't call anyone else."
         config.directory.contacts.none { config.settings.numberFor(it) != null } ->
             "No phone numbers are set, so I can't call anyone. Add one in Settings."
-        state.contactAttempts.size >= policy.retry.maxAttemptsTotal ->
+        limitReached(state) ->
             "I've already made ${policy.retry.maxAttemptsTotal} calls for this incident, the most I'm allowed to make, so I won't call again. If you still need help, call from your phone."
         nextContact(state) == null ->
             "Every number has already been tried without an answer, so I won't call again for this incident. If you still need help, call from your phone."
@@ -66,16 +76,20 @@ class PolicyEngine(private val config: AppConfig) {
 
     // ---------- Contacts ----------
 
-    /** Eligible contacts ordered by type preference then distance. Skips contacts that failed twice. */
+    /**
+     * Eligible contacts ordered by type preference then distance. Skips contacts that failed twice; with no call
+     * limit, once every contact has failed twice the list starts again from the least-tried contact.
+     */
     fun eligibleContacts(state: IncidentState, need: String? = null): List<Contact> {
         val pref = policy.contactPreference
         val lat = state.location.lat
         val lng = state.location.lng
-        return config.directory.contacts
-            .filter { state.failuresFor(it.id) < policy.retry.maxFailuresPerContact }
-            .filter { config.settings.numberFor(it) != null }
+        val numbered = config.directory.contacts.filter { config.settings.numberFor(it) != null }
+        val fresh = numbered.filter { state.failuresFor(it.id) < policy.retry.maxFailuresPerContact }
+        val pool = if (fresh.isEmpty() && policy.retry.maxAttemptsTotal == null) numbered else fresh
+        return pool
             .sortedWith(
-                compareBy<Contact>({ pref.indexOf(it.type).let { i -> if (i < 0) Int.MAX_VALUE else i } })
+                compareBy<Contact>({ state.failuresFor(it.id) / policy.retry.maxFailuresPerContact.coerceAtLeast(1) }, { pref.indexOf(it.type).let { i -> if (i < 0) Int.MAX_VALUE else i } })
                     .thenBy { if (lat != null && lng != null) distanceKm(lat, lng, it.lat, it.lng) else 0.0 }
             )
     }

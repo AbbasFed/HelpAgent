@@ -90,10 +90,10 @@ class IncidentCoordinator(
         }
     }
 
-    fun startIncident(goal: String? = null, mode: edu.aub.helpagent.core.events.StartMode? = null) {
+    fun startIncident(goal: String? = null, callNow: Boolean = false, findLocation: Boolean = false) {
         store.reset(goal)
         ctx.scheduler.cancelAll()
-        submit(Event.Start(goal ?: store.current.goal, mode))
+        submit(Event.Start(goal ?: store.current.goal, callNow, findLocation))
     }
 
     /** Called once on app start when a persisted incident exists: re-arms timers/retries and tells the controller. */
@@ -126,7 +126,7 @@ class IncidentCoordinator(
         }
         val current = store.current
         val spokenByController = current.lastSpoken
-        if (event is Event.UserSpeech && !initial.described && current.described &&
+        if (event is Event.UserSpeech && !initial.described && current.described && policy.automaticCalls &&
             current.phase == IncidentPhase.ACTIVE && !current.signalAvailable && current.helpStatus == HelpStatus.NOT_STARTED
         ) {
             handleSignalLoss(ctx.clock.now())
@@ -158,12 +158,19 @@ class IncidentCoordinator(
         return when (event) {
             is Event.Start -> {
                 store.update { it.copy(goal = event.goal) }
-                if (event.mode != null) {
-                    // Handled completely here: the controller's own start sequence would ask or call again.
-                    startByChoice(event.mode, now)
+                if (event.findLocation) {
+                    // Handled completely here: the controller's own start sequence would ask or call.
+                    startFindingLocation(now)
                     return null
                 }
-                if (ctx.config.settings.explainFirst) {
+                if (event.callNow && policy.automaticCalls) {
+                    // Call first: help is called before anything is asked. What happened is asked once there is
+                    // no signal, nobody to call, or the call has ended (IncidentCoordinator.askWhatHappened).
+                    store.update { it.copy(signalAvailable = ctx.signal.cellularAvailable()).withJournal(now, "agent", "call first: calling before asking what happened") }
+                    callHelpNow(now)
+                    if (store.current.activeCall == null) askWhatHappened(now)
+                    runTool(ToolNames.GET_LOCATION)
+                } else if (ctx.config.settings.explainFirst) {
                     // Ask first; look for a GPS fix quietly meanwhile. Nobody is called until the user
                     // has said what happened, or presses Call help (which always calls at once).
                     val q = "I'm here with you. Tell me what happened."
@@ -326,33 +333,27 @@ class IncidentCoordinator(
      * location card is read from GPS that was already warming up. FIND_LOCATION tells the user where
      * the phone is first; nobody is called until they press Call help or say what happened.
      */
-    private suspend fun startByChoice(mode: edu.aub.helpagent.core.events.StartMode, now: Long) {
+    /** "Help me find where I am": read the location card (or ask what they can see); nobody is called until asked. */
+    private suspend fun startFindingLocation(now: Long) {
         runTool(ToolNames.GET_LOCATION)
         handleSignal(ctx.signal.cellularAvailable(), now)
-        when (mode) {
-            edu.aub.helpagent.core.events.StartMode.CALL_NOW -> {
-                store.update { it.copy(described = true).withJournal(now, "start", "call now") }
-                if (store.current.signalAvailable) speak("Calling for help now. Your location is on the screen, ready to read to them.")
-                callHelpNow(now)
-            }
-            edu.aub.helpagent.core.events.StartMode.FIND_LOCATION -> {
-                store.journal("start", "find location first")
-                val card = store.current.location.card
-                val q = if (card != null) {
-                    "Here's where you are. ${card.text()} Check it against what you see. Tap Call help when you're ready, or tell me what happened."
-                } else {
-                    "I'm still finding your position. Tell me anything you can see, like a shop, a mosque or a street sign. Tap Call help whenever you're ready."
-                }
-                store.update { it.copy(pendingQuestion = PendingQuestion(if (card != null) QuestionKind.DESCRIBE else QuestionKind.LOCATION, q)).withJournal(now, "ask", q) }
-                ctx.speaker.speak(q); interactions++
-            }
+        store.journal("start", "find location first")
+        val card = store.current.location.card
+        val q = if (card != null) {
+            "Here's where you are. ${card.text()} Check it against what you see. Tap Call help when you're ready, or tell me what happened."
+        } else {
+            "I'm still finding your position. Tell me anything you can see, like a shop, a mosque or a street sign. Tap Call help whenever you're ready."
         }
+        store.update { it.copy(pendingQuestion = PendingQuestion(if (card != null) QuestionKind.DESCRIBE else QuestionKind.LOCATION, q)).withJournal(now, "ask", q) }
+        ctx.speaker.speak(q); interactions++
     }
 
     suspend fun callHelpNow(now: Long) {
         val s = store.current
         if (s.activeCall != null) { runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to s.activeCall!!.id); return }
         if (!s.signalAvailable) {
+            // With automatic calls off nothing would call when the signal returns, so nothing is promised.
+            if (!policy.automaticCalls) { speak("There's no signal right now. Tap Call help again once it's back."); return }
             store.update { it.copy(helpStatus = if (it.helpStatus == HelpStatus.CONFIRMED) it.helpStatus else HelpStatus.PENDING_NO_SIGNAL) }
             speak("There's no signal right now. I'll call the moment it's back."); return
         }
@@ -384,6 +385,8 @@ class IncidentCoordinator(
             return
         }
         if (task.id in s.helperOffers) return
+        // Offered after the user has said what they were told on the call, not in the middle of it.
+        if (s.pendingQuestion?.kind == QuestionKind.DISPATCH_INSTRUCTIONS) return
         store.update { it.copy(helperOffers = it.helperOffers + task.id) }
         speak(
             if (s.helperSession == null) "Are there people near you? One of them could ${HelperAdvice.job(task)}. Tap \"Show the code\" and let them scan it; I'll text them the job."
@@ -460,6 +463,50 @@ class IncidentCoordinator(
             AttemptResult.REACHED_NOT_CONFIRMED -> speak("Okay, they answered but didn't confirm help. " + retryMessage(s))
             AttemptResult.INITIATED -> Unit
         }
+        // Somebody answered: they may have told the user what to do. Asked, so it can be repeated back clearly.
+        // Their instructions come first; the app's own held steps wait until the user says there were none.
+        val answered = result == AttemptResult.ACCEPTED || result == AttemptResult.REACHED_NOT_CONFIRMED ||
+            (result == AttemptResult.UNSURE && store.current.contactAttempts.firstOrNull { it.id == attemptId }?.let { (it.connectedS ?: 0) > 0 } == true)
+        if (answered && store.current.pendingQuestion == null && store.current.phase == IncidentPhase.ACTIVE) {
+            val ask = "Did they give you any instructions? If they did, tell me what they said."
+            store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.DISPATCH_INSTRUCTIONS, ask, listOf("Yes", "No"))) }
+            speak(ask)
+        } else {
+            // Nobody answered (or nobody to ask): the held steps follow the result.
+            speakHeldSteps(now)
+            // Called before anything was said: now is the time to ask, while the retry waits.
+            if (result != AttemptResult.ACCEPTED || store.current.pendingQuestion == null) askWhatHappened(now)
+        }
+    }
+
+    /** After a call placed before anything was described: "Tell me what happened", so the steps can start. */
+    private fun askWhatHappened(now: Long) {
+        val s = store.current
+        if (s.described || s.phase != IncidentPhase.ACTIVE || s.pendingQuestion != null || s.activeCall != null) return
+        val q = "Tell me what happened, and I'll guide you."
+        store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.DESCRIBE, q)).withJournal(now, "ask", q) }
+        speak(q)
+    }
+
+    /** Repeats what the person on the call said as numbered steps, and opens the illustrated guide that shows how. */
+    private fun giveInstructions(text: String, now: Long) {
+        val steps = DispatcherInstructions.steps(text)
+        val guide = DispatcherInstructions.topics(text, ctx.config.cards.guidance)
+            .firstNotNullOfOrNull { id -> ctx.config.cards.topic(id)?.takeIf { it.steps.isNotEmpty() } }
+        val words = listOf("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten")
+        val list = if (steps.size == 1) "They told you to: ${steps[0]}."
+            else "Here is what they told you to do. " + steps.mapIndexed { i, st -> "${words.getOrElse(i) { "${i + 1}" }}: $st." }.joinToString(" ")
+        val show = guide?.let { " I'm opening the ${it.title.lowercase()} steps with pictures so you can see how. If anything is different, do what they told you." } ?: ""
+        store.update {
+            it.copy(
+                pendingQuestion = null,
+                dispatcherInstructions = it.dispatcherInstructions + steps,
+                guideRequest = guide?.let { g -> edu.aub.helpagent.core.model.GuideRequest(g.id, now) } ?: it.guideRequest,
+                // Their instructions replace the app's general steps, which stay on screen as tiles.
+                deferredSpeech = null,
+            ).withJournal(now, "dispatcher", "instructions: " + steps.joinToString("; ") + (guide?.let { g -> " (guide: ${g.id})" } ?: ""))
+        }
+        speak(list + show)
     }
 
     /**
@@ -481,6 +528,9 @@ class IncidentCoordinator(
         }
         if (!attempt.isActive || store.current.phase != IncidentPhase.ACTIVE) return
         ctx.speaker.stop()
+        // Call first: the steps held back while this call was placed come before its result when nobody
+        // answered. After an answered call they wait: the person on the line may have said what to do.
+        if (event.connectedS == 0) speakHeldSteps(now)
         when {
             event.connectedS == 0 -> {
                 applyOutcome(event.attemptId, AttemptResult.NO_ANSWER, null, now, lead = "Nobody picked up at $name. It rang for $total. ")
@@ -502,6 +552,16 @@ class IncidentCoordinator(
                 interactions++
             }
         }
+        // A model suggestion asked while the phone was ringing was held with everything else. It is asked
+        // again only when nobody answered: after an answered call the open question is the call result, and
+        // a "yes" must never be read as two different answers.
+        store.current.pendingQuestion?.takeIf { it.kind == QuestionKind.TOPIC_CONFIRM }?.let { ctx.speaker.speak(it.text) }
+    }
+
+    private fun speakHeldSteps(now: Long) {
+        val text = store.current.deferredSpeech ?: return
+        store.update { it.copy(deferredSpeech = null, lastSpoken = text).withJournal(now, "say", text) }
+        ctx.speaker.speak(text)
     }
 
     private fun retryMessage(s: edu.aub.helpagent.core.model.IncidentState): String {
@@ -520,7 +580,7 @@ class IncidentCoordinator(
         store.update { it.copy(retry = null) }
         when (val d = policy.retryEligibility(store.current)) {
             is PolicyEngine.RetryDecision.NotEligible -> {
-                if (!s.signalAvailable) {
+                if (!s.signalAvailable && policy.automaticCalls) {
                     store.update { it.copy(helpStatus = if (it.helpStatus == HelpStatus.CONFIRMED) it.helpStatus else HelpStatus.PENDING_NO_SIGNAL, retry = RetryPlan(now, contactId)) }
                     speak("There's no signal right now. I'll try again the moment it's back.")
                 } else {
@@ -540,7 +600,7 @@ class IncidentCoordinator(
     // Once help is confirmed no call will follow, so a signal change must not promise one.
     private fun canReactToSignal(state: IncidentState): Boolean =
         state.phase == IncidentPhase.ACTIVE && !state.retryCancelledByUser && state.helpStatus != HelpStatus.CONFIRMED &&
-            state.contactAttempts.size < policy.policy.retry.maxAttemptsTotal &&
+            policy.automaticCalls && !policy.limitReached(state) &&
             (state.described || (state.hasStarted && state.helpStatus == HelpStatus.PENDING_NO_SIGNAL))
 
     private suspend fun handleSignal(available: Boolean, now: Long) {
@@ -617,6 +677,37 @@ class IncidentCoordinator(
                 }
                 else -> interpretSpeech(event, now)
             }
+        }
+        // "Did they give you any instructions?" A no, a bare yes (then: what did they say?), the instructions, or
+        // something else: a question is answered with the question left open; a new sign ("he's bleeding") closes
+        // the question and is handled as usual, so a report is never mistaken for an instruction.
+        if (q?.kind == QuestionKind.DISPATCH_INSTRUCTIONS) {
+            val w = lower.trim(' ', '.', '!', ',')
+            when {
+                DispatcherInstructions.isNone(w) -> {
+                    store.update { it.copy(pendingQuestion = null).withJournal(now, "dispatcher", "no instructions given") }
+                    // No instructions from the call: now the app's own steps, held since the call started.
+                    when {
+                        store.current.deferredSpeech != null -> speakHeldSteps(now)
+                        // Called before anything was said: ask now.
+                        !store.current.described -> askWhatHappened(now)
+                        else -> speak("Okay.")
+                    }
+                }
+                DispatcherInstructions.isYesOnly(w) -> {
+                    val ask = "What did they tell you to do?"
+                    store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.DISPATCH_INSTRUCTIONS, ask, listOf("No"))) }
+                    speak(ask)
+                }
+                edu.aub.helpagent.core.agent.StatusAnswers.isQuestionLike(text) -> return said
+                DispatcherInstructions.looksLikeInstructions(text) -> giveInstructions(text, now)
+                else -> {
+                    store.update { it.copy(pendingQuestion = null).withJournal(now, "dispatcher", "no instructions reported") }
+                    speakHeldSteps(now)
+                    return interpretSpeech(said, now)
+                }
+            }
+            return null
         }
         // "The ambulance is here": asked, never assumed.
         if (s.phase == IncidentPhase.ACTIVE && s.described && SpeechParsers.respondersHere(lower)) {
