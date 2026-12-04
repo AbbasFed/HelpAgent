@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.PersistenceRestoreTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:08:01.714Z" hostname="ABBASYASSINELOQ" time="0.092">
+<testsuite name="edu.aub.helpagent.core.PersistenceRestoreTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:18:06.866Z" hostname="ABBASYASSINELOQ" time="0.46">
   <properties/>
-  <testcase name="running timers are re-armed at their original end time, finished ones are not" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.021"/>
-  <testcase name="after a restart, confirmed help stays confirmed and nobody is called" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.009"/>
-  <testcase name="after a restart, a handed-over incident stays closed and silent" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.008"/>
-  <testcase name="after a restart, automatic calls the user stopped stay stopped" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.007"/>
-  <testcase name="an incident saved by an older version of the app still loads" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.001"/>
-  <testcase name="a restart keeps helpers and their tasks and reopens the helper session" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.007"/>
-  <testcase name="a restart during a call keeps the question open and applies the answer to that same call" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.005"/>
-  <testcase name="every change during a whole incident is saved and reads back exactly" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.02"/>
-  <testcase name="unreadable saved data starts a fresh incident instead of crashing" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.014"/>
+  <testcase name="running timers are re-armed at their original end time, finished ones are not" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.121"/>
+  <testcase name="after a restart, confirmed help stays confirmed and nobody is called" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.029"/>
+  <testcase name="after a restart, a handed-over incident stays closed and silent" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.054"/>
+  <testcase name="after a restart, automatic calls the user stopped stay stopped" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.027"/>
+  <testcase name="an incident saved by an older version of the app still loads" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.002"/>
+  <testcase name="a restart keeps helpers and their tasks and reopens the helper session" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.047"/>
+  <testcase name="a restart during a call keeps the question open and applies the answer to that same call" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.029"/>
+  <testcase name="every change during a whole incident is saved and reads back exactly" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.098"/>
+  <testcase name="unreadable saved data starts a fresh incident instead of crashing" classname="edu.aub.helpagent.core.PersistenceRestoreTest" time="0.05"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.SmsHelperProtocolTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:08:02.276Z" hostname="ABBASYASSINELOQ" time="0.001">
+<testsuite name="edu.aub.helpagent.core.SmsHelperProtocolTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:18:09.473Z" hostname="ABBASYASSINELOQ" time="0.004">
   <properties/>
-  <testcase name="join with or without a name" classname="edu.aub.helpagent.core.SmsHelperProtocolTest" time="0.0"/>
-  <testcase name="emergency numbers and short codes are never texted" classname="edu.aub.helpagent.core.SmsHelperProtocolTest" time="0.001"/>
-  <testcase name="one digit or one word answers a task" classname="edu.aub.helpagent.core.SmsHelperProtocolTest" time="0.0"/>
+  <testcase name="join with or without a name" classname="edu.aub.helpagent.core.SmsHelperProtocolTest" time="0.001"/>
+  <testcase name="emergency numbers and short codes are never texted" classname="edu.aub.helpagent.core.SmsHelperProtocolTest" time="0.002"/>
+  <testcase name="one digit or one word answers a task" classname="edu.aub.helpagent.core.SmsHelperProtocolTest" time="0.001"/>
   <testcase name="task text carries only the title and the reply codes" classname="edu.aub.helpagent.core.SmsHelperProtocolTest" time="0.0"/>
   <testcase name="same phone written differently is the same helper" classname="edu.aub.helpagent.core.SmsHelperProtocolTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>

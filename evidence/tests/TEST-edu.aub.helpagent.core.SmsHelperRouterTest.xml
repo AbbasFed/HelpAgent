@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.SmsHelperRouterTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:08:02.279Z" hostname="ABBASYASSINELOQ" time="0.012">
+<testsuite name="edu.aub.helpagent.core.SmsHelperRouterTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:18:09.483Z" hostname="ABBASYASSINELOQ" time="0.027">
   <properties/>
-  <testcase name="after the app restarts, a helper's reply still reaches the right task" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.002"/>
-  <testcase name="a reply only ever updates that helper's own open task" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.001"/>
-  <testcase name="a JOIN without a name gets a neutral name, not the full phone number" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.001"/>
-  <testcase name="texts from people who did not join are ignored and never answered" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.001"/>
-  <testcase name="after leaving, a helper's texts are ignored" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.001"/>
-  <testcase name="JOIN welcomes a new helper once and reports the join" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.001"/>
-  <testcase name="an assignment text carries only the task title, and only to helpers who joined by text" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.001"/>
-  <testcase name="a reply with no open task changes nothing and says so" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.001"/>
-  <testcase name="nothing is acted on after the incident is handed over" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.001"/>
-  <testcase name="emergency numbers and short codes are never helpers and never texted" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.001"/>
-  <testcase name="with no helper session open, no text is acted on or answered, even from a helper who joined" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.001"/>
+  <testcase name="after the app restarts, a helper's reply still reaches the right task" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.005"/>
+  <testcase name="a reply only ever updates that helper's own open task" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.003"/>
+  <testcase name="a JOIN without a name gets a neutral name, not the full phone number" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.002"/>
+  <testcase name="texts from people who did not join are ignored and never answered" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.002"/>
+  <testcase name="after leaving, a helper's texts are ignored" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.002"/>
+  <testcase name="JOIN welcomes a new helper once and reports the join" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.002"/>
+  <testcase name="an assignment text carries only the task title, and only to helpers who joined by text" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.002"/>
+  <testcase name="a reply with no open task changes nothing and says so" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.002"/>
+  <testcase name="nothing is acted on after the incident is handed over" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.002"/>
+  <testcase name="emergency numbers and short codes are never helpers and never texted" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.002"/>
+  <testcase name="with no helper session open, no text is acted on or answered, even from a helper who joined" classname="edu.aub.helpagent.core.SmsHelperRouterTest" time="0.002"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

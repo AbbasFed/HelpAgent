@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.LocationCardTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:08:01.624Z" hostname="ABBASYASSINELOQ" time="0.017">
+<testsuite name="edu.aub.helpagent.core.LocationCardTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:18:06.237Z" hostname="ABBASYASSINELOQ" time="0.064">
   <properties/>
-  <testcase name="a loose fix lists the other streets it could be" classname="edu.aub.helpagent.core.LocationCardTest" time="0.013"/>
+  <testcase name="a loose fix lists the other streets it could be" classname="edu.aub.helpagent.core.LocationCardTest" time="0.051"/>
   <testcase name="accuracy grades" classname="edu.aub.helpagent.core.LocationCardTest" time="0.0"/>
-  <testcase name="at Bliss Street the card names the street, area, city and close landmarks" classname="edu.aub.helpagent.core.LocationCardTest" time="0.0"/>
+  <testcase name="at Bliss Street the card names the street, area, city and close landmarks" classname="edu.aub.helpagent.core.LocationCardTest" time="0.002"/>
   <testcase name="the same shop listed in two languages is named once" classname="edu.aub.helpagent.core.LocationCardTest" time="0.001"/>
-  <testcase name="a code decodes back to within one cell of the position" classname="edu.aub.helpagent.core.LocationCardTest" time="0.0"/>
+  <testcase name="a code decodes back to within one cell of the position" classname="edu.aub.helpagent.core.LocationCardTest" time="0.001"/>
   <testcase name="in Tariq el Jdideh the city is Beirut, not the nearer town of Ghobeiry" classname="edu.aub.helpagent.core.LocationCardTest" time="0.001"/>
   <testcase name="nothing nearby in the map still gives a usable card" classname="edu.aub.helpagent.core.LocationCardTest" time="0.0"/>
   <testcase name="plus codes match the reference test vectors" classname="edu.aub.helpagent.core.LocationCardTest" time="0.0"/>
-  <testcase name="steps and footpaths are not given as the street" classname="edu.aub.helpagent.core.LocationCardTest" time="0.0"/>
-  <testcase name="with no map the card still has the plus code and accuracy" classname="edu.aub.helpagent.core.LocationCardTest" time="0.001"/>
-  <testcase name="the code is shortened only near the reference city" classname="edu.aub.helpagent.core.LocationCardTest" time="0.0"/>
+  <testcase name="steps and footpaths are not given as the street" classname="edu.aub.helpagent.core.LocationCardTest" time="0.001"/>
+  <testcase name="with no map the card still has the plus code and accuracy" classname="edu.aub.helpagent.core.LocationCardTest" time="0.006"/>
+  <testcase name="the code is shortened only near the reference city" classname="edu.aub.helpagent.core.LocationCardTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
