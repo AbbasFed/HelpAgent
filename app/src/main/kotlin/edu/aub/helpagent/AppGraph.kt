@@ -44,8 +44,11 @@ class SettingsRepository(context: Context) {
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<Settings> = _settings
 
-    private fun load(): Settings = prefs.getString("json", null)
-        ?.let { runCatching { ConfigJson.json.decodeFromString(Settings.serializer(), it) }.getOrNull() } ?: defaults
+    private fun load(): Settings {
+        val saved = prefs.getString("json", null)
+            ?.let { runCatching { ConfigJson.json.decodeFromString(Settings.serializer(), it) }.getOrNull() }
+        return (saved ?: defaults).copy(agentMode = AgentMode.LLM)
+    }
 
     fun update(f: (Settings) -> Settings) {
         val next = f(_settings.value)
@@ -60,7 +63,7 @@ class AppGraph private constructor(val context: Context) {
     val settingsRepo = SettingsRepository(context)
     val settings: Settings get() = settingsRepo.settings.value
 
-    /** Config is rebuilt lazily when settings change (allow-list, mode). */
+    /** Config is rebuilt lazily when settings change. */
     val config: AppConfig get() = ConfigLoader.fromResources(settings)
 
     val clock = SystemClock()
@@ -137,32 +140,21 @@ class AppGraph private constructor(val context: Context) {
         edu.aub.helpagent.platform.CallWatcher(context, store, scope) { coordinator.submit(it) }.start()
     }
 
-    /**
-     * Both modes run the guided agent (fixed guidance, explain first). In AI mode a model is
-     * attached so it can suggest a topic for sentences the word matcher does not know and
-     * describe photos; nothing it produces is acted on without the user confirming.
-     */
-    private fun buildController(): Controller = when (settings.agentMode) {
-        AgentMode.BASELINE -> { conversational = false; GuidedAgent(null, executor, ctx, stepLogger) }
-        AgentMode.LLM -> {
-            // Only the larger model is used. Measured on the phone on 30 sentences the word matcher
-            // does not know: Gemma 3n suggested the right topic 27 times and never for a neutral
-            // sentence; Gemma 1B was right 11 times and suggested topics for "his name is Sami".
-            // (Gemma 1B was tried again as a fallback for 8 GB phones during testing and left out.)
-            val path = settings.chatModelPath
-            if (!File(path).exists()) {
-                conversational = false
-                GuidedAgent(null, executor, ctx, stepLogger)
-            } else {
-                val client = llm?.takeIf { it.id.endsWith(File(path).name) }
-                    ?: MediaPipeLlmClient(context, path, maxTokens = 1024, vision = true).also { llm?.close(); llm = it }
-                // Loaded when the app is on screen (preloadModel), not here: this graph is also built in the
-                // background (voice wake-up, helper texts), and a model of several GB there gets the whole app
-                // killed by Android for memory, listener included. It also loads on first use.
-                conversational = true
-                GuidedAgent(client, executor, ctx, stepLogger, vision = true)
-            }
+    /** Attach Gemma for topic suggestions and photos when its file is available. */
+    private fun buildController(): Controller {
+        val model = File(settings.chatModelPath)
+        if (!model.isFile || !model.canRead()) {
+            conversational = false
+            llm?.close()
+            llm = null
+            return GuidedAgent(null, executor, ctx, stepLogger)
         }
+
+        val client = llm?.takeIf { it.id.endsWith(model.name) }
+            ?: MediaPipeLlmClient(context, model.path, maxTokens = 1024, vision = true).also { llm?.close(); llm = it }
+        // Model contents load when the app opens or on first use. Background services do not preload it.
+        conversational = true
+        return GuidedAgent(client, executor, ctx, stepLogger, vision = true)
     }
 
     /** Call after settings change. Store, scheduler and coordinator keep running. */

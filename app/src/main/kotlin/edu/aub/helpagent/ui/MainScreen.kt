@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import edu.aub.helpagent.core.agent.StatusAnswers
 import edu.aub.helpagent.core.events.ButtonKind
+import edu.aub.helpagent.core.handover.HandoverBuilder
 import edu.aub.helpagent.core.model.AttemptResult
 import edu.aub.helpagent.core.model.HelpStatus
 import edu.aub.helpagent.core.model.IncidentPhase
@@ -80,7 +81,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-private enum class IncidentSheet { FIRST_AID, ACTIONS, DETAILS }
+private enum class IncidentSheet { FIRST_AID, ACTIONS, DETAILS, HANDOVER }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -197,16 +198,36 @@ fun MainScreen(
                             if (state.phase == IncidentPhase.ACTIVE && state.helpStatus != HelpStatus.CONFIRMED) {
                                 SheetAction("Responders are here") { sheet = null; vm.button(ButtonKind.RESPONDER_ARRIVED) }
                             }
-                            SheetAction("Read the handover summary") { sheet = null; vm.button(ButtonKind.PREPARE_HANDOVER) }
                             SheetAction("Get someone nearby to help") { sheet = null; onOpenHelpers() }
                             SheetAction("Repeat the last message") { sheet = null; vm.button(ButtonKind.REPEAT) }
                             if (vm.canSendPhotos) SheetAction("Take a photo") { sheet = null; capturePhoto() }
                         }
+                        SheetAction("Handover summary") { sheet = IncidentSheet.HANDOVER }
                         if (state.phase.isClosed) SheetAction("First aid") { sheet = IncidentSheet.FIRST_AID }
                         SheetAction("Conversation") { sheet = null; onOpenChat() }
                         SheetAction("Call history and timers") { sheet = IncidentSheet.DETAILS }
                         SheetAction("Open location map") { sheet = null; onOpenMap() }
                         SheetAction("Settings") { sheet = null; onOpenSettings() }
+                    }
+                    IncidentSheet.HANDOVER -> {
+                        SheetTitle("Handover summary")
+                        val config = vm.graph.config
+                        val report = remember(state, config, now) { HandoverBuilder(config).build(state, now) }
+                        if (openIncident) {
+                            TextButton(onClick = { vm.button(ButtonKind.PREPARE_HANDOVER) }) { Text("Read aloud") }
+                            TextButton(onClick = vm::stopTalking) { Text("Stop audio") }
+                        }
+                        report.sections.forEach { section ->
+                            Text(
+                                section.title,
+                                Modifier.padding(top = 12.dp, bottom = 4.dp),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            section.lines.forEach { line ->
+                                Text(line, Modifier.padding(bottom = 4.dp), lineHeight = 22.sp)
+                            }
+                        }
+                        TextButton(onClick = { sheet = IncidentSheet.ACTIONS }) { Text("Back to actions") }
                     }
                     IncidentSheet.DETAILS -> {
                         SheetTitle("Call history and timers")

@@ -66,6 +66,9 @@ object SpeechParsers {
         HEDGE.containsMatchIn(before.substring(clauseStart))
     }
 
+    internal fun isHedgedConfirmation(text: String): Boolean =
+        hedgedAcceptance(text.lowercase().replace('’', '\''))
+
     fun outcome(text: String): AttemptResult? {
         val t = text.lowercase().replace('’', '\'')
         return when {
