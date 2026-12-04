@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.DispatcherInstructionsTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:55:59.199Z" hostname="ABBASYASSINELOQ" time="0.142">
+<testsuite name="edu.aub.helpagent.core.DispatcherInstructionsTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:18:02.952Z" hostname="ABBASYASSINELOQ" time="0.144">
   <properties/>
   <testcase name="instructions become short steps addressed to the user, in order" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.002"/>
-  <testcase name="instructions from the call replace the app's general steps" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.01"/>
-  <testcase name="an unanswered call still reads the held steps first" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.007"/>
+  <testcase name="instructions from the call replace the app's general steps" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.011"/>
+  <testcase name="an unanswered call still reads the held steps first" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.006"/>
   <testcase name="a new report is not mistaken for an instruction" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.002"/>
-  <testcase name="after an answered call the dispatcher comes first - the app's own steps wait until there were no instructions" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.038"/>
-  <testcase name="after an answered call it asks, repeats the steps, opens the CPR guide and puts them in the handover" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.039"/>
-  <testcase name="no instructions, an unanswered call, and a new sign instead of an answer" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.039"/>
+  <testcase name="after an answered call the dispatcher comes first - the app's own steps wait until there were no instructions" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.039"/>
+  <testcase name="after an answered call it asks, repeats the steps, opens the CPR guide and puts them in the handover" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.041"/>
+  <testcase name="no instructions, an unanswered call, and a new sign instead of an answer" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.032"/>
   <testcase name="the guide shown is the one the instructions are about, never a negated one" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.004"/>
+  <testcase name="uncertain arrival stays separate from dispatcher instructions" classname="edu.aub.helpagent.core.DispatcherInstructionsTest" time="0.006"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

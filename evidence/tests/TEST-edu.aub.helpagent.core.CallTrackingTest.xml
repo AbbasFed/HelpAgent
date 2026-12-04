@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.CallTrackingTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:55:58.869Z" hostname="ABBASYASSINELOQ" time="0.075">
+<testsuite name="edu.aub.helpagent.core.CallTrackingTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-04T22:18:02.651Z" hostname="ABBASYASSINELOQ" time="0.036">
   <properties/>
-  <testcase name="unknown call log restores outcome input when a different question was open" classname="edu.aub.helpagent.core.CallTrackingTest" time="0.043"/>
+  <testcase name="unknown call log restores outcome input when a different question was open" classname="edu.aub.helpagent.core.CallTrackingTest" time="0.007"/>
   <testcase name="ambiguous or incomplete log evidence leaves the answer unknown" classname="edu.aub.helpagent.core.CallTrackingTest" time="0.003"/>
   <testcase name="status answers come from the record and never invent an ETA" classname="edu.aub.helpagent.core.CallTrackingTest" time="0.006"/>
   <testcase name="late call end preserves a closed handover without speaking or arming a retry" classname="edu.aub.helpagent.core.CallTrackingTest" time="0.005"/>
-  <testcase name="answered call still needs the user to say whether help was confirmed" classname="edu.aub.helpagent.core.CallTrackingTest" time="0.007"/>
-  <testcase name="unknown answer state keeps the normal outcome question" classname="edu.aub.helpagent.core.CallTrackingTest" time="0.005"/>
+  <testcase name="answered call still needs the user to say whether help was confirmed" classname="edu.aub.helpagent.core.CallTrackingTest" time="0.006"/>
+  <testcase name="unknown answer state keeps the normal outcome question" classname="edu.aub.helpagent.core.CallTrackingTest" time="0.004"/>
   <testcase name="call the phone log shows was never connected is NO_ANSWER without asking and retries" classname="edu.aub.helpagent.core.CallTrackingTest" time="0.005"/>
   <testcase name="outgoing log selects the destination in the attempt window rather than the newest row" classname="edu.aub.helpagent.core.CallTrackingTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
