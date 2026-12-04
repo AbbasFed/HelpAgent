@@ -99,6 +99,31 @@ class DispatcherInstructionsTest {
     }
 
     @Test
+    fun `a recipe request is never attributed to the dispatcher`() = runTest {
+        val h = app()
+        h.start()
+        h.send(Event.UserSpeech("my friend fell"))
+        h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.REACHED_NOT_CONFIRMED))
+        val pending = h.state.pendingQuestion
+        val observations = h.state.observations
+        assertEquals(QuestionKind.DISPATCH_INSTRUCTIONS, pending?.kind)
+
+        h.send(Event.UserSpeech("give me a pasta recipe"))
+        assertEquals(pending, h.state.pendingQuestion)
+        assertTrue(h.state.dispatcherInstructions.isEmpty())
+        assertEquals(observations, h.state.observations)
+        assertTrue(h.speaker.spoken.last().contains("Did they give you any instructions?"))
+
+        h.send(Event.UserSpeech("they gave me no instructions"))
+        assertNull(h.state.pendingQuestion)
+        assertTrue(h.state.dispatcherInstructions.isEmpty())
+        assertEquals(observations, h.state.observations)
+        assertTrue(h.state.helpStatus != HelpStatus.CONFIRMED)
+        assertNull(h.state.etaMin)
+        assertFalse(HandoverBuilder(h.config).build(h.state, h.clock.now()).fullText().contains("pasta"))
+    }
+
+    @Test
     fun `no instructions, an unanswered call, and a new sign instead of an answer`() = runTest {
         val h = app(); h.start(); h.send(Event.UserSpeech("my friend fell"))
         h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.NO_ANSWER))

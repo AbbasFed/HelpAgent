@@ -853,5 +853,5 @@ private const val MAX_SPEECH_CHARS = 500
 
 // Recognize clear requests for unrelated generated content before storing the text as an incident report.
 private val UNRELATED_CHAT_REQUEST = Regex(
-    """^(?:(?:please|can you|could you|would you)\s+)*(?:tell me|write|give me|show me|make(?: me)?|generate|create)\s+(?:(?:me|us)\s+)?(?:(?:a|an|the|some)\s+)?(?:jokes?|recipes?|poems?|songs?|short stories)\b""",
+    """^(?:(?:please|can you|could you|would you)\s+)*(?:tell|write|give|show|make|generate|create)\s+(?:(?:me|us)\s+)?(?:(?:a|an|the|some)\s+)?(?:[\p{L}][\p{L}\p{M}'’-]*\s+){0,3}(?:jokes?|recipes?|poems?|songs?|short stories)\b""",
 )
