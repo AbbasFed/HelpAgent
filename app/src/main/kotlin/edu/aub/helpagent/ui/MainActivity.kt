@@ -67,6 +67,11 @@ class MainActivity : ComponentActivity() {
             ) {
                 Surface {
                     var screen by remember { mutableStateOf(Screen.MAIN) }
+                    var settingsReturn by remember { mutableStateOf(Screen.MAIN) }
+                    val openSettings: () -> Unit = {
+                        settingsReturn = screen
+                        screen = Screen.SETTINGS
+                    }
                     var guideTopic by remember { mutableStateOf("") }
                     var libraryFromIncident by remember { mutableStateOf(false) }
                     val openGuide: (String) -> Unit = { id -> vm.openGuide(id); guideTopic = id; screen = Screen.GUIDE }
@@ -84,11 +89,17 @@ class MainActivity : ComponentActivity() {
                         vm.speaking.first { !it }
                         openGuide(request.topicId)
                     }
-                    BackHandler(enabled = screen != Screen.MAIN) { screen = Screen.MAIN }
+                    BackHandler(enabled = screen != Screen.MAIN) {
+                        screen = when (screen) {
+                            Screen.SETTINGS -> settingsReturn
+                            Screen.DEBUG, Screen.FEASIBILITY -> Screen.SETTINGS
+                            else -> Screen.MAIN
+                        }
+                    }
                     when (screen) {
                         Screen.MAIN -> MainScreen(
                             vm,
-                            onOpenSettings = { screen = Screen.SETTINGS },
+                            onOpenSettings = openSettings,
                             onOpenHelpers = { screen = Screen.HELPERS },
                             onOpenMap = { screen = Screen.MAP },
                             onOpenGuide = openGuide,
@@ -99,14 +110,16 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                         Screen.ANIMATIONS -> AnimationLibraryScreen(libraryFromIncident, onClose = { screen = Screen.MAIN })
-                        Screen.CHAT -> ChatScreen(vm, onBack = { screen = Screen.MAIN }, onOpenGuide = openGuide)
+                        Screen.CHAT -> ChatScreen(
+                            vm, onBack = { screen = Screen.MAIN }, onOpenGuide = openGuide, onOpenSettings = openSettings,
+                        )
                         Screen.GUIDE -> GuideScreen(vm, guideTopic, onClose = { screen = Screen.MAIN })
                         Screen.SETTINGS -> SettingsScreen(
-                            vm, onBack = { screen = Screen.MAIN },
+                            vm, onBack = { screen = settingsReturn },
                             onOpenFeasibility = { screen = Screen.FEASIBILITY }, onOpenDebug = { screen = Screen.DEBUG },
                         )
-                        Screen.DEBUG -> DebugScreen(vm, onBack = { screen = Screen.MAIN })
-                        Screen.FEASIBILITY -> FeasibilityScreen(vm, onBack = { screen = Screen.MAIN })
+                        Screen.DEBUG -> DebugScreen(vm, onBack = { screen = Screen.SETTINGS })
+                        Screen.FEASIBILITY -> FeasibilityScreen(vm, onBack = { screen = Screen.SETTINGS })
                         Screen.HELPERS -> HelperScreen(vm, onBack = { screen = Screen.MAIN })
                         Screen.MAP -> MapScreen(vm, onBack = { screen = Screen.MAIN })
                     }

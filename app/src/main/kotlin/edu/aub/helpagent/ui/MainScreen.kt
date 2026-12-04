@@ -150,9 +150,8 @@ fun MainScreen(
                         if (openIncident) {
                             TextButton(onClick = { confirmEnd = true }) { Text("End incident", color = Palette.Red) }
                         }
-                    } else {
-                        IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, "Settings") }
                     }
+                    IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, "Settings") }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
             )
@@ -207,7 +206,6 @@ fun MainScreen(
                         SheetAction("Conversation") { sheet = null; onOpenChat() }
                         SheetAction("Call history and timers") { sheet = IncidentSheet.DETAILS }
                         SheetAction("Open location map") { sheet = null; onOpenMap() }
-                        SheetAction("Settings") { sheet = null; onOpenSettings() }
                     }
                     IncidentSheet.HANDOVER -> {
                         SheetTitle("Handover summary")
@@ -494,7 +492,12 @@ private fun TalkBar(vm: MainViewModel, state: IncidentState, onPhoto: (() -> Uni
 /** The full transcript, which can also be reviewed after an incident ends. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatScreen(vm: MainViewModel, onBack: () -> Unit, onOpenGuide: (String) -> Unit) {
+fun ChatScreen(
+    vm: MainViewModel,
+    onBack: () -> Unit,
+    onOpenGuide: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     val state by vm.state.collectAsState()
     val photo = rememberPhotoAction(vm)
     Scaffold(
@@ -502,6 +505,9 @@ fun ChatScreen(vm: MainViewModel, onBack: () -> Unit, onOpenGuide: (String) -> U
             TopAppBar(
                 title = { Text("Conversation", fontWeight = FontWeight.Bold) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                actions = {
+                    IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, "Settings") }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
             )
         },
