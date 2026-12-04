@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.ScenarioSuiteTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:20:16.464Z" hostname="ABBASYASSINELOQ" time="0.73">
+<testsuite name="edu.aub.helpagent.core.ScenarioSuiteTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T19:29:49.655Z" hostname="ABBASYASSINELOQ" time="0.231">
   <properties/>
-  <testcase name="all scenarios pass with baseline B" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.401"/>
-  <testcase name="only the model controller turns an unmatched sentence into steps, and only after Yes" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.079"/>
-  <testcase name="scenario files load and there are at least 20" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.003"/>
-  <testcase name="metrics csv has one row per scenario and controller" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.052"/>
-  <testcase name="all scenarios pass with the agent loop" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.087"/>
-  <testcase name="guided and rules use the same cases and preserve dial counts across restart" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.108"/>
+  <testcase name="all scenarios pass with baseline B" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.051"/>
+  <testcase name="only the model controller turns an unmatched sentence into steps, and only after Yes" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.035"/>
+  <testcase name="scenario files load and there are at least 20" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.001"/>
+  <testcase name="metrics csv has one row per scenario and controller" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.02"/>
+  <testcase name="all scenarios pass with the agent loop" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.054"/>
+  <testcase name="guided and rules use the same cases and preserve dial counts across restart" classname="edu.aub.helpagent.core.ScenarioSuiteTest" time="0.069"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.CostSweepTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:20:17.380Z" hostname="ABBASYASSINELOQ" time="0.189">
+<testsuite name="edu.aub.helpagent.core.CostSweepTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-04T19:29:48.509Z" hostname="ABBASYASSINELOQ" time="0.262">
   <properties/>
-  <testcase name="when every call is answered and help is promised, one dial confirms help in 50 s" classname="edu.aub.helpagent.core.CostSweepTest" time="0.107"/>
-  <testcase name="the retry interval is the gap between a missed call and the next dial" classname="edu.aub.helpagent.core.CostSweepTest" time="0.004"/>
-  <testcase name="when nobody answers, the app stops at the attempt limit and never claims help" classname="edu.aub.helpagent.core.CostSweepTest" time="0.078"/>
+  <testcase name="when every call is answered and help is promised, one dial confirms help in 50 s" classname="edu.aub.helpagent.core.CostSweepTest" time="0.136"/>
+  <testcase name="the retry interval is the gap between a missed call and the next dial" classname="edu.aub.helpagent.core.CostSweepTest" time="0.005"/>
+  <testcase name="when nobody answers, the app stops at the attempt limit and never claims help" classname="edu.aub.helpagent.core.CostSweepTest" time="0.121"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

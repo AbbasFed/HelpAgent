@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.HedgedCallResultTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:20:17.875Z" hostname="ABBASYASSINELOQ" time="0.002">
+<testsuite name="edu.aub.helpagent.core.HedgedCallResultTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-04T19:29:49.216Z" hostname="ABBASYASSINELOQ" time="0.002">
   <properties/>
-  <testcase name="plain acceptances are still accepted" classname="edu.aub.helpagent.core.HedgedCallResultTest" time="0.001"/>
+  <testcase name="plain acceptances are still accepted" classname="edu.aub.helpagent.core.HedgedCallResultTest" time="0.0"/>
   <testcase name="known safe misses stay on the safe side" classname="edu.aub.helpagent.core.HedgedCallResultTest" time="0.0"/>
   <testcase name="hedged or reported wording is never read as accepted" classname="edu.aub.helpagent.core.HedgedCallResultTest" time="0.001"/>
-  <testcase name="an arrival time is only taken from an accepted sentence" classname="edu.aub.helpagent.core.HedgedCallResultTest" time="0.0"/>
+  <testcase name="an arrival time is only taken from an accepted sentence" classname="edu.aub.helpagent.core.HedgedCallResultTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
