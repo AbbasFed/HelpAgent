@@ -148,10 +148,11 @@ class GuidedAgent(
             checked != null -> out += ControllerOutcome(say(checked.say), steps = 1).also { ctx.store.journal("guidance", checked.id) }
             wantsSteps && free -> return out + startChecks(flow!!.start, text)
         }
-        // 6. Nothing matched and nothing else is being asked: let the model suggest a topic, and ask.
+        // 6. Nothing recognisable: the checks ask first ("Do they respond?"). On the phone the small model's
+        //    guesses for vague reports were often an urgent topic ("not ok" -> not breathing), so it never goes first.
+        if (free && willCheck(text, matchedHere, placeNote, onlyPlace)) return out + startChecks(flow!!.start, text)
+        // 7. After the checks: let the model suggest a topic, and ask.
         if (matched.isEmpty() && checked == null && !StatusAnswers.isQuestion(text) && llm != null && ctx.store.current.pendingQuestion == null) out += suggest(text)
-        // 7. Still open (no model, no usable suggestion): the checks ask instead of just noting it.
-        if (ctx.store.current.pendingQuestion == null && willCheck(text, matchedHere, placeNote, onlyPlace)) out += startChecks(flow!!.start, text)
         return out
     }
 
@@ -184,24 +185,27 @@ class GuidedAgent(
         if (f == null || node == null) { endChecks(); return speech(Event.UserSpeech(text)) }
         var step = CheckEngine.next(f, node, text, topics)
         var answer: CheckAnswer? = if (step is CheckStep.Unclear || node.free) null else CheckEngine.answer(node, text)
-        var latency = 0L
-        if (step is CheckStep.Unclear) {
-            // A question to the app ("how long will they be?") is answered, and the check asked again. It is not an unclear reply.
-            if (StatusAnswers.isQuestionLike(text)) {
-                val reply = if (StatusAnswers.isQuestion(text) && !isNextStepQuestion(text)) StatusAnswers.answer(text, ctx.store.current, ctx.config, ctx.clock.now()) + " " else ""
-                return outcome(say(reply + node.ask))
-            }
-            if (llm != null && !node.free) {
-                val (read, ms) = readAnswer(node, text); latency = ms
-                // A model reading may only take the cautious branches; a "yes" from it is asked again plainly.
-                if (read != null && read != CheckAnswer.YES) { answer = read; step = CheckEngine.follow(f, node, read, topics) }
-            }
+        // A question to the app ("how long will they be?") is answered, and the check asked again. It is not an unclear reply.
+        // Replies are read by fixed words only: on the phone the model read "blue car outside" as "no".
+        if (step is CheckStep.Unclear && StatusAnswers.isQuestionLike(text)) {
+            val reply = if (StatusAnswers.isQuestion(text) && !isNextStepQuestion(text)) StatusAnswers.answer(text, ctx.store.current, ctx.config, ctx.clock.now()) + " " else ""
+            return outcome(say(reply + node.ask))
+        }
+        // "What's wrong?" answered in words no topic knows, about someone who is awake: the model may suggest a topic,
+        // which the user confirms. A No carries on with the checks (see confirmTopic).
+        // What the user says is wrong goes in the record for the responders, in their words.
+        if (node.free) executor.run(ToolCall(ToolNames.RECORD_OBSERVATION, buildJsonObject {
+            put("text", JsonPrimitive(text.trim().take(200))); put("source", JsonPrimitive("USER")); put("confirmed", JsonPrimitive(false))
+        }))
+        if (node.free && step !is CheckStep.Topics && llm != null) {
+            val asked = suggest(text)
+            if (ctx.store.current.pendingQuestion?.kind == QuestionKind.TOPIC_CONFIRM) return asked
         }
         if (step is CheckStep.Unclear) {
             val s = ctx.store.current
             if (s.checkReasks < f.maxReasks) {
                 ctx.store.update { it.copy(checkReasks = it.checkReasks + 1) }
-                return ControllerOutcome(say("Sorry, I didn't catch that. " + node.ask + if (node.free) "" else " Yes, no, or not sure?"), steps = 1, llmLatencyMs = latency)
+                return ControllerOutcome(say("Sorry, I didn't catch that. " + node.ask + if (node.free) "" else " Yes, no, or not sure?"), steps = 1)
             }
             // Asked twice with no clear answer: never stall in an emergency. Take the not-sure branch, which is the safer one.
             ctx.store.journal("check", "${node.id}: no clear answer, took the not-sure branch")
@@ -214,7 +218,7 @@ class GuidedAgent(
             put("source", JsonPrimitive("USER")); put("confirmed", JsonPrimitive(false))
         }))
         ctx.store.journal("check", "${node.id}: ${answer?.name?.lowercase() ?: "words"} -> ${describe(step)}")
-        return apply(step, node, answer).let { it.copy(llmLatencyMs = it.llmLatencyMs + latency) }
+        return apply(step, node, answer)
     }
 
     private suspend fun apply(step: CheckStep, from: CheckNode, answer: CheckAnswer?): ControllerOutcome = when (step) {
@@ -261,18 +265,6 @@ class GuidedAgent(
         CheckStep.Unclear -> "unclear"
     }
 
-    /** The model may turn an unclear reply into yes / no / not sure. Nothing else from it is used. */
-    private suspend fun readAnswer(node: CheckNode, text: String): Pair<CheckAnswer?, Long> {
-        val prompt = answerPrompt(node.ask, text)
-        val response = try { llm!!.complete(LlmRequest("", prompt, maxTokens = 4, freeText = true)) } catch (e: Exception) {
-            ctx.store.journal("agent", "LLM error: ${e.javaClass.simpleName} ${e.message?.take(100)}"); null
-        }
-        val word = response?.text?.trim()?.lowercase()?.split(Regex("[^a-z]+"))?.firstOrNull { it.isNotBlank() }
-        val read = when (word) { "yes" -> CheckAnswer.YES; "no" -> CheckAnswer.NO; "unsure", "not" -> CheckAnswer.UNSURE; else -> null }
-        logger.log(StepRecord(ctx.clock.now(), ctx.store.current.incidentId, "check answer: ${text.take(60)}", 1, prompt.length, response?.text?.take(40) ?: "", if (response == null) "llm failure" else "ok", "read: ${read?.name ?: "none"}", null, null, response?.latencyMs ?: 0, 0, llm!!.id))
-        return read to (response?.latencyMs ?: 0)
-    }
-
     private fun asksTheApp(text: String): Boolean = StatusAnswers.isQuestionLike(text)
 
     private fun isNextStepQuestion(text: String): Boolean = text.lowercase().replace('’', '\'').let { t -> NEXT_STEP.any { it in t } }
@@ -297,6 +289,16 @@ class GuidedAgent(
         val topic = topics.firstOrNull { it.id == ctx.store.current.suggestedTopicId }
         ctx.store.update { it.copy(pendingQuestion = null, suggestedTopicId = null) }
         val reply = GuidanceMatcher.tokens(text).joinToString(" ")
+        // Suggested during the checks (at "What's wrong?"): yes ends them with that topic, no carries on with them.
+        val within = flow?.node(ctx.store.current.checkNodeId)
+        if (within != null) return when {
+            topic != null && reply in YES && '?' !in text -> { endChecks(done = true); outcome(say(topic.say)).also { ctx.store.journal("guidance", topic.id) } + sequencer.progress() }
+            reply in NO -> apply(CheckEngine.go(flow!!, within.fallback, topics) ?: CheckStep.Unclear, within, null)
+            else -> {
+                ctx.store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.CHECK, within.ask)) }
+                checkReply(text)
+            }
+        }
         return when {
             topic != null && reply in YES && '?' !in text -> outcome(say(topic.say))
             // Not that topic: the checks find out what does apply, once per incident.
@@ -335,14 +337,6 @@ class GuidedAgent(
         private val YES = setOf("yes", "yeah", "yep", "ok", "okay", "sure", "yes please")
         private val NO = setOf("no", "nope", "not now", "not yet", "no thanks", "no thank you")
         private val NEXT_STEP = listOf("what should i do", "what do i do", "what can i do", "what do we do", "what should we do", "what now", "help me", "how do i help", "how can i help")
-
-        fun answerPrompt(question: String, reply: String): String = buildString {
-            appendLine("A bystander helping an injured person was asked a question. Does their reply mean yes, no, or unsure? Answer with one word: yes, no or unsure.")
-            appendLine("Question: \"Are they breathing normally?\" Reply: \"he's making snoring gasps\" -> no")
-            appendLine("Question: \"Do they respond?\" Reply: \"he mumbled something\" -> yes")
-            appendLine("Question: \"Do they respond?\" Reply: \"i can't see well\" -> unsure")
-            append("Question: \"" + question.replace("\"", "'") + "\" Reply: \"" + reply.replace("\"", "'").take(200) + "\" ->")
-        }
 
         const val PHOTO_PROMPT = "Describe only what is clearly visible in this photo, in one or two short plain sentences. Do not guess, do not give advice."
 

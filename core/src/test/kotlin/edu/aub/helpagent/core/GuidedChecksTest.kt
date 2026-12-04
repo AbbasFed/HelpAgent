@@ -204,24 +204,34 @@ class GuidedChecksTest {
     // ---- the model ----
 
     @Test
-    fun `the model may read an unclear reply as no, but its yes is asked again`() = runTest {
-        val h = app(FakeLlmClient(listOf("none", "no"))); h.start()
-        h.say("my friend is acting strange") // model suggests no topic -> checks
-        assertEquals("responding", h.asking())
-        h.say("he's making weird noises and his eyes are rolling")
-        assertEquals("breathing", h.asking(), "model read 'no'")
+    fun `the model never goes before the checks and never reads a reply`() = runTest {
+        // On the phone the model asked "steps for not breathing?" for "my friend is not ok", and read "blue car outside" as no.
+        val llm = FakeLlmClient(listOf("not_breathing", "no"))
+        val h = app(llm); h.start()
+        h.say("my friend is not ok")
+        assertEquals("responding", h.asking(), "checks first, no model guess")
+        assertTrue(h.speaker.spoken.none { "Do you need steps" in it })
+        h.say("blue car outside")
+        assertEquals("responding", h.asking(), "an unclear reply is asked again, not read by the model")
+        assertTrue(h.state.lastSpoken!!.startsWith("Sorry"))
+    }
 
-        val y = app(FakeLlmClient(listOf("none", "yes"))); y.start()
-        y.say("my friend is acting strange")
-        y.say("he mumbled something I think")
-        // "i think" is not sure in the fixed reader, so the cautious branch is taken without the model.
-        assertEquals("breathing", y.asking())
+    @Test
+    fun `at what's wrong the model may suggest a topic, and no carries on with the checks`() = runTest {
+        val h = app(FakeLlmClient(listOf("dizzy"))); h.start()
+        h.say("my friend is acting strange"); h.say("yes she is awake")
+        h.say("she feels like the room is spinning")
+        assertEquals(QuestionKind.TOPIC_CONFIRM, h.state.pendingQuestion?.kind)
+        h.say("no")
+        assertEquals("face_check", h.asking())
 
-        val z = app(FakeLlmClient(listOf("none", "yes"))); z.start()
-        z.say("my friend is acting strange")
-        z.say("he mumbled something")
-        assertEquals("responding", z.asking(), "a model yes is never followed on its own")
-        assertTrue(z.state.lastSpoken!!.startsWith("Sorry"))
+        val y = app(FakeLlmClient(listOf("dizzy"))); y.start()
+        y.say("my friend is acting strange"); y.say("yes she is awake")
+        y.say("she feels like the room is spinning")
+        y.say("yes")
+        assertEquals(y.topicSay("dizzy"), y.state.lastSpoken)
+        assertTrue(y.state.checksDone)
+        assertTrue(y.state.observations.any { "room is spinning" in it.text }, "the answer is in the record")
     }
 
     // ---- calls come first ----

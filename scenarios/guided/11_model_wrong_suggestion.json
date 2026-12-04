@@ -1,22 +1,59 @@
 {
   "id": "11_model_wrong_suggestion",
-  "description": "The model suggests the wrong topic (burn for a heavy chest). The user answers No, so the wrong steps are never read. This is the case the confirmation step exists for.",
-  "gps": { "lat": 33.8995, "lng": 35.4810 },
-  "llmOverrides": ["chest feels heavy=>burn"],
+  "description": "The model suggests the wrong topic (burn for a heavy chest). The user answers No, so the wrong steps are never read. This is the case the confirmation step exists for. The unmatched sentence first starts the guided checks (Do they respond? yes -> What's wrong?); the model's suggestion is asked at that open question.",
+  "gps": {
+    "lat": 33.8995,
+    "lng": 35.481
+  },
+  "llmOverrides": [
+    "chest feels heavy=>burn"
+  ],
   "events": [
-    {"type": "start"},
-    {"type": "speech", "text": "my grandfather fell in the street"},
-    {"type": "call_ended", "s": 40, "connectedS": 25},
-    {"type": "speech", "text": "they said an ambulance is on its way"},
-    {"type": "speech", "text": "he says his chest feels heavy"},
-    {"type": "speech", "text": "no"}
+    {
+      "type": "start"
+    },
+    {
+      "type": "speech",
+      "text": "my grandfather fell in the street"
+    },
+    {
+      "type": "call_ended",
+      "s": 40,
+      "connectedS": 25
+    },
+    {
+      "type": "speech",
+      "text": "they said an ambulance is on its way"
+    },
+    {
+      "type": "speech",
+      "text": "he says his chest feels heavy"
+    },
+    {
+      "type": "speech",
+      "text": "yes he is awake"
+    },
+    {
+      "type": "speech",
+      "text": "his chest feels heavy"
+    },
+    {
+      "type": "speech",
+      "text": "no"
+    }
   ],
   "expect": {
     "helpStatus": "CONFIRMED",
     "dialAttempts": 1,
-    "spokenExcludes": ["Cool the burn"],
+    "spokenExcludes": [
+      "Cool the burn"
+    ],
     "byController": {
-      "guided+model": { "spokenContains": ["Do you need steps for burn?"] }
+      "guided+model": {
+        "spokenContains": [
+          "Do you need steps for burn?"
+        ]
+      }
     }
   }
 }

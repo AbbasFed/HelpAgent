@@ -10,7 +10,7 @@ This is how HelpAgent does it.
 | Retrieval | Look a topic up by id. With about 16 procedures a vector database adds nothing; strict word matching (`GuidanceMatcher`) plus the checks below find the right one. | `guidance/Guidance.kt` |
 | Workflow / state machine | The **guided checks**: a fixed question tree. Each answer leads to another question or to a topic id. | `cards.json` → `checks`, `guidance/Checks.kt` |
 | Triage red flags in code | An urgent topic in any reply ("he stopped breathing", "a lot of blood") jumps straight to it, whatever was asked. "Not sure" always takes the safer branch. | `CheckEngine.next`, `CheckEngine.follow` |
-| The LLM understands, it doesn't decide | The model may (a) suggest one topic id, which the user confirms, and (b) read an unclear reply as *no* or *not sure*. A model "yes" is never followed: the question is asked again. | `GuidedAgent.suggest`, `GuidedAgent.readAnswer` |
+| The LLM understands, it doesn't decide | The model may only suggest one topic id at "What's wrong?" (the person is known to be awake), or after the checks; the user confirms it, and a No carries on with the checks. Replies to questions are read by fixed words only. | `GuidedAgent.suggest` |
 | Safety validator on the output | Not needed: no model writes first-aid text. Everything said comes from `cards.json`. | — |
 | Escalation is separate | Calling, retries and the no-signal path are the policy and coordinator. A call question always comes before a check question. | `PolicyEngine`, `IncidentCoordinator` |
 
@@ -45,6 +45,13 @@ breathing") skips them.
    "asked 'Do they respond?': no".
 7. **A question is not an answer.** "How long until they come?" during a check is answered, and the check is asked again.
 8. **The question is said last.** Notices said after it (no signal, helpers) are followed by the question again.
+
+## What phone testing changed (Redmi Note 13 Pro+, on-device model)
+
+- The model's topic guess used to go first. For "my friend is not ok" it asked "Do you need steps for not
+  breathing?", and a Yes read out CPR. Now the checks always go first for a vague report.
+- The model used to read unclear replies; it read "the weather is bad" and "blue car outside" as *no*. Now an
+  unclear reply is asked again plainly, then the not-sure branch is taken.
 
 ## Editing the tree
 

@@ -133,10 +133,10 @@ class IncidentCoordinator(
         }
         matchHelpers()
         askPlaceDetail()
-        // A guided-check question ("Do they respond?") must be the last thing heard, not buried under notices said after it.
+        // A guided-check or topic question ("Do they respond?") must be the last thing heard, not buried under notices said after it.
         store.current.let { after ->
             val q = after.pendingQuestion
-            if (q?.kind == QuestionKind.CHECK && after.lastSpoken != spokenByController) {
+            if ((q?.kind == QuestionKind.CHECK || q?.kind == QuestionKind.TOPIC_CONFIRM) && after.lastSpoken != spokenByController) {
                 ctx.speaker.speak(q.text)
                 store.update { it.copy(lastSpoken = q.text) }
             }
