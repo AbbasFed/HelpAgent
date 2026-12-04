@@ -145,7 +145,7 @@ class GuidedAgentTest {
 
     @Test
     fun `model suggestion is asked, not acted on, and yes gives the fixed text`() = runTest {
-        val llm = FakeLlmClient(listOf("burn"))
+        val llm = FakeLlmClient(listOf("none", "burn"))
         val h = app(llm); h.start(); h.send(Event.UserSpeech("we need help"))
         h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))
         h.send(Event.UserSpeech("she touched the stove"))
@@ -157,9 +157,19 @@ class GuidedAgentTest {
     }
 
     @Test
+    fun `the first description gets a model suggestion even though it starts the call`() = runTest {
+        // Found on the phone: the call opened "how did the call go?" first, so the model was never asked.
+        val h = app(FakeLlmClient(listOf("not_breathing")))
+        h.start(); h.send(Event.UserSpeech("his face looks grey and he will not wake up properly"))
+        assertEquals(1, h.dialer.dialed.size, "the call is not delayed or skipped")
+        assertEquals(QuestionKind.TOPIC_CONFIRM, h.state.pendingQuestion?.kind)
+        assertTrue(h.speaker.spoken.any { "Do you need steps for not breathing?" in it }, "${h.speaker.spoken}")
+    }
+
+    @Test
     fun `polite requests and uncertain replies do not approve a suggested topic`() = runTest {
         for (reply in listOf("please", "please tell me where I am", "okay, where am I?", "yes?", "yes?!")) {
-            val h = app(FakeLlmClient(listOf("burn")))
+            val h = app(FakeLlmClient(listOf("none", "burn")))
             h.start()
             h.send(Event.UserSpeech("we need help"))
             h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))

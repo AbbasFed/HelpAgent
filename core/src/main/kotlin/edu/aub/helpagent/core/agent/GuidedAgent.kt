@@ -115,10 +115,14 @@ class GuidedAgent(
         if (matched.isNotEmpty()) ctx.store.journal("guidance", matched.joinToString(",") { it.id })
 
         // 4. The policy carries on with location -> contacts -> call.
+        // Whether a question was open BEFORE this sentence: the call placed just below opens "how did
+        // the call go?", and that must not stop the model from looking at the first description (found on
+        // the phone: "his lips are turning blue" got no suggestion because the call had just started).
+        val questionOpenBefore = ctx.store.current.pendingQuestion != null
         out += sequencer.progress()
 
-        // 5. Nothing matched and nothing else is being asked: let the model suggest a topic, and ask.
-        if (matched.isEmpty() && !StatusAnswers.isQuestion(text) && llm != null && ctx.store.current.pendingQuestion == null) out += suggest(text)
+        // 5. Nothing matched and nothing else was being asked: let the model suggest a topic, and ask.
+        if (matched.isEmpty() && !StatusAnswers.isQuestion(text) && llm != null && !questionOpenBefore) out += suggest(text)
         return out
     }
 
