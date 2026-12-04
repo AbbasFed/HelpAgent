@@ -119,12 +119,16 @@ class GuidedAgent(
         val wantsSteps = matchedHere.isEmpty() && isNextStepQuestion(text) && flow != null && !state.checksDone &&
             state.journal.none { it.type == "guidance" }
         val matched = matchedHere - setOfNotNull(checked)
+        // A condition the app has no steps for ("I think he has an infection"): one honest fixed line, kept in the
+        // record, instead of a guessed topic or a round of questions. Never when a topic matched (urgent first).
+        val noTopic = ctx.config.cards.noTopic?.takeIf { n -> matchedHere.isEmpty() && !StatusAnswers.isQuestion(text) && n.names(text) }
         // Said only when this sentence is what told us the place.
         val located = if (!clarified && locationBefore != LocationStatus.RESOLVED && state.location.status == LocationStatus.RESOLVED) "Got it, you're at ${state.location.label}." else null
         val spoken: String? = when {
             matched.isNotEmpty() -> listOfNotNull(located, GuidanceMatcher.say(matched)).joinToString(" ")
             checked != null || wantsSteps -> located
             StatusAnswers.isQuestion(text) -> StatusAnswers.answer(text, state, ctx.config, ctx.clock.now())
+            noTopic != null -> listOfNotNull(located, noTopic.say).joinToString(" ")
             located != null -> located
             placeNote != null -> "Got it. I'll tell the responders where you are: ${placeNote.trim().trimEnd('.')}."
             clarified || acknowledged -> null
@@ -149,7 +153,7 @@ class GuidedAgent(
             val progressed = sequencer.progress()
             val callPlaced = ctx.store.current.contactAttempts.size > before.contactAttempts.size && ctx.store.current.activeCall != null
             out = if (callPlaced) {
-                val steps = listOfNotNull(located, if (matched.isNotEmpty()) GuidanceMatcher.say(matched) else null).joinToString(" ").ifEmpty { null }
+                val steps = listOfNotNull(located, if (matched.isNotEmpty()) GuidanceMatcher.say(matched) else noTopic?.say).joinToString(" ").ifEmpty { null }
                 if (steps != null) ctx.store.update { it.copy(deferredSpeech = steps).withJournal(ctx.clock.now(), "agent", "call first: steps held until the call ends") }
                 ControllerOutcome(steps = results.size + 1, toolResults = results)
             } else ControllerOutcome(spoken?.let(::say), steps = results.size + 1, toolResults = results)
@@ -179,13 +183,17 @@ class GuidedAgent(
         //    guesses for vague reports were often an urgent topic ("not ok" -> not breathing), so it never goes first.
         if (free && vague) return out + startChecks(flow!!.start, text)
         // 7. After the checks: let the model suggest a topic, and ask.
-        if (matched.isEmpty() && checked == null && !vague && !StatusAnswers.isQuestion(text) && llm != null && !questionOpenBefore) out += suggest(text)
+        //    Not for a condition the app knows it has no steps for: any topic the model named would be a wrong answer.
+        if (matched.isEmpty() && checked == null && noTopic == null && !vague && !StatusAnswers.isQuestion(text) && llm != null && !questionOpenBefore) out += suggest(text)
         return out
     }
 
     /** An unrecognised statement about the person, before the checks have run: the checks find out what applies. */
     private fun willCheck(text: String, matched: List<GuidanceTopic>, placeNote: String?, onlyPlace: Boolean, duringCall: Boolean = false): Boolean {
         val s = ctx.store.current
+        // A clear condition with no topic is not vague, unless it also hints they may not respond ("very drowsy").
+        val noTopic = ctx.config.cards.noTopic
+        if (noTopic != null && noTopic.names(text) && !noTopic.mayMeanUnresponsive(text)) return false
         return flow != null && !s.checksDone && matched.isEmpty() && placeNote == null && !onlyPlace &&
             !StatusAnswers.isQuestionLike(text) && s.phase == edu.aub.helpagent.core.model.IncidentPhase.ACTIVE &&
             (s.pendingQuestion == null || s.pendingQuestion.kind == QuestionKind.CHECK || (duringCall && s.pendingQuestion.kind == QuestionKind.CALL_OUTCOME))
@@ -207,7 +215,7 @@ class GuidedAgent(
         val f = flow ?: return ControllerOutcome()
         val node = f.node(nodeId) ?: return ControllerOutcome()
         ctx.store.journal("check", "start at ${node.id}")
-        val answered = if (node.free) null else CheckEngine.answer(node, said)
+        val answered = if (node.free) null else CheckEngine.answerFromReport(node, said)
         if (answered != null) {
             ctx.store.journal("check", "${node.id}: ${answered.name.lowercase()} (from what was said)")
             return apply(CheckEngine.follow(f, node, answered, topics), node, answered)

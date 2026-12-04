@@ -8,6 +8,7 @@ import edu.aub.helpagent.core.eval.TEST_SETTINGS
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.guidance.CheckAnswer
 import edu.aub.helpagent.core.guidance.CheckEngine
+import edu.aub.helpagent.core.handover.HandoverBuilder
 import edu.aub.helpagent.core.model.QuestionKind
 import edu.aub.helpagent.core.ports.LocationFix
 import edu.aub.helpagent.core.testing.Harness
@@ -243,5 +244,96 @@ class GuidedChecksTest {
         assertEquals(1, h.dialer.dialed.size)
         assertEquals(QuestionKind.CALL_OUTCOME, h.state.pendingQuestion?.kind, "no check question during the call")
         assertFalse(h.state.checksDone)
+    }
+
+    // ---- reports the app has no topic for (an infection): honest, never the wrong steps ----
+
+    /** Call first, nobody answers: the repro start from the report (Start(callNow) -> CallEnded(connectedS = 0)). */
+    private suspend fun unansweredStart(): Harness {
+        val h = Harness(config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = true)), llm = null,
+            controllerFactory = { hh -> GuidedAgent(null, hh.executor, hh.ctx) }).also { it.location.fix = LocationFix(33.8995, 35.4810, 8.0, 2) }
+        h.send(Event.Start(callNow = true))
+        h.send(Event.CallEnded(h.state.activeCall!!.id, totalS = 25, connectedS = 0))
+        return h
+    }
+
+    private fun Harness.handoverText() = HandoverBuilder(config).build(state, clock.now()).fullText(moreDetail = true)
+
+    @Test
+    fun `an infected wound does not get the bleeding steps`() = runTest {
+        val h = unansweredStart()
+        val dialled = h.dialer.dialed.size
+        h.say("his wound looks infected and he has a fever")
+        assertTrue(h.speaker.spoken.none { it.contains(h.topicSay("heavy_bleeding")) }, "${h.speaker.spoken.takeLast(3)}")
+        assertEquals(h.config.cards.noTopic!!.say, h.state.lastSpoken)
+        assertNull(h.asking(), "no checks for a clear report")
+        assertEquals(dialled, h.dialer.dialed.size, "no new call")
+        assertTrue("infected" in h.handoverText(), "the sentence is in the handover")
+    }
+
+    @Test
+    fun `an infection gets an honest line, not a breathing question`() = runTest {
+        val h = unansweredStart()
+        val dialled = h.dialer.dialed.size
+        h.say("I think he has an infection")
+        assertEquals(h.config.cards.noTopic!!.say, h.state.lastSpoken)
+        assertNull(h.asking(), "no 'Are they breathing normally?' from a hedge")
+        assertTrue(h.speaker.spoken.none { "breathing normally" in it })
+        assertEquals(dialled, h.dialer.dialed.size, "no new call")
+        assertTrue("infection" in h.handoverText(), "the sentence is in the handover")
+    }
+
+    @Test
+    fun `no-topic conditions get the honest line`() = runTest {
+        for (t in listOf("she has a fever", "he has a rash on his arm", "she has a bad toothache", "he is diabetic and his sugar is high", "she has an allergy, her skin is itchy")) {
+            val h = unansweredStart()
+            h.say(t)
+            assertEquals(h.config.cards.noTopic!!.say, h.state.lastSpoken, t)
+            assertNull(h.asking(), t)
+            assertTrue(h.speaker.spoken.none { s -> h.config.cards.guidance.any { it.say == s } }, t)
+        }
+    }
+
+    @Test
+    fun `a no-topic report that may mean not responding still runs the checks`() = runTest {
+        val h = unansweredStart()
+        h.say("he has a fever and he is very drowsy")
+        assertEquals("responding", h.asking(), "safety first: the checks still ask")
+        assertTrue(h.speaker.spoken.any { it == h.config.cards.noTopic!!.say })
+    }
+
+    @Test
+    fun `an urgent sign with a no-topic condition goes straight to its steps`() = runTest {
+        val h = unansweredStart()
+        h.say("his wound is infected and now he's not breathing")
+        assertTrue(h.speaker.spoken.any { it.contains(h.topicSay("not_breathing")) }, "${h.speaker.spoken.takeLast(3)}")
+        assertTrue(h.speaker.spoken.none { it == h.config.cards.noTopic!!.say })
+    }
+
+    @Test
+    fun `genuinely vague reports still start the checks`() = runTest {
+        for (t in listOf("he collapsed", "she isn't well")) {
+            val h = unansweredStart()
+            h.say(t)
+            assertEquals("responding", h.asking(), t)
+        }
+        // "What do I do?" with no condition named: same start as `what do I do before any step starts the checks`.
+        val h = app(); h.start()
+        h.say("we are on the street, my friend")
+        h.say("what do I do?")
+        assertEquals("responding", h.asking())
+        assertTrue(h.speaker.spoken.none { it == h.config.cards.noTopic!!.say })
+    }
+
+    @Test
+    fun `a hedge never answers a check question that was not asked`() = runTest {
+        val responding = app().flow.node("responding")!!
+        assertNull(CheckEngine.answerFromReport(responding, "I think something is wrong with him"))
+        assertNull(CheckEngine.answerFromReport(responding, "maybe he is sick"))
+        assertEquals(CheckAnswer.NO, CheckEngine.answerFromReport(responding, "I think he's unconscious"))
+        assertEquals(CheckAnswer.YES, CheckEngine.answerFromReport(responding, "he's talking but feels strange"))
+        val h = unansweredStart()
+        h.say("I think something is wrong with my dad")
+        assertEquals("responding", h.asking(), "asked, not skipped")
     }
 }
