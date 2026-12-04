@@ -34,13 +34,13 @@ responders. Everything runs on the phone with no internet.
 
 | What | Where | Size | Needed? |
 |---|---|---|---|
-| **The app** `HelpAgent-1.0.3.apk` | <https://github.com/AbbasFed/HelpAgent/releases/tag/v1.0.3> → *Assets* → `HelpAgent-1.0.3.apk` | about 150 MB (includes the offline map of Lebanon and the animations) | Yes |
+| **The app** `HelpAgent-1.0.4.apk` | <https://github.com/AbbasFed/HelpAgent/releases/tag/v1.0.4> → *Assets* → `HelpAgent-1.0.4.apk` | about 150 MB (includes the offline map of Lebanon and the animations) | Yes |
 | **The AI model** `gemma-3n-E2B-it-int4.task` (Gemma 3n E2B) | <https://huggingface.co/google/gemma-3n-E2B-it-litert-preview>: sign in to Hugging Face, accept the Gemma licence on that page, then *Files and versions* → `gemma-3n-E2B-it-int4.task` → download | about 3.1 GB | Optional (section 4) |
 | **adb** (Android Platform Tools) | <https://developer.android.com/tools/releases/platform-tools> → download for your computer, unzip | about 15 MB | Only to install the model |
 | **JDK 17** | <https://adoptium.net/temurin/releases/?version=17> | about 200 MB | Only for section 9 |
 | The source code | <https://github.com/AbbasFed/HelpAgent> → *Code* → *Download ZIP*, or `git clone` | | For section 9 |
 
-`HelpAgent-1.0.3.apk` SHA-256: `30fd500fded16cd7dd9c85a77bab2af891979f32e81a5465799f2bd985f7c547` (built from tag `v1.0.3`).
+`HelpAgent-1.0.4.apk` SHA-256: `6afa2f8b418513fc81e0125577218d0fe4f652ad80e16a7bcbd23647a6738e8a` (built from tag `v1.0.4`).
 
 The app works fully **without** the AI model. The model only adds topic suggestions for sentences
 the app does not recognise, and photo descriptions.
@@ -49,7 +49,7 @@ the app does not recognise, and photo descriptions.
 
 ## 3. Install the app on phone A
 
-1. Copy `HelpAgent-1.0.3.apk` to phone A (USB, email to yourself, or download it on the phone from
+1. Copy `HelpAgent-1.0.4.apk` to phone A (USB, email to yourself, or download it on the phone from
    the release page).
 2. Open the file on the phone (from *Files* or *Downloads*). Android asks once to **allow installing
    apps from this source**: allow it, go back, tap **Install**, then **Open**.
