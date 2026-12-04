@@ -368,6 +368,9 @@ internal fun QuickReplies(vm: MainViewModel, state: IncidentState, kind: Questio
         }
         QuestionKind.PLACE_CLARIFY -> choices(options.map { it to { vm.userSaid(it) } })
         QuestionKind.TOPIC_CONFIRM -> choices(listOf("Yes" to { vm.userSaid("yes") }, "No" to { vm.userSaid("no") }))
+        QuestionKind.DISPATCH_INSTRUCTIONS -> choices(
+            (if ("Yes" in options) listOf("Yes" to { vm.userSaid("yes") }) else emptyList()) + listOf("No instructions" to { vm.userSaid("no") }),
+        )
         QuestionKind.RESPONDER_CONFIRM -> choices(listOf("Yes, they’re here" to { vm.userSaid("yes") }, "Not yet" to { vm.userSaid("no") }))
         QuestionKind.CALL_OUTCOME -> {
             var eta by rememberSaveable(state.activeCall?.id) { mutableStateOf("") }

@@ -344,6 +344,8 @@ class IncidentCoordinator(
             return
         }
         if (task.id in s.helperOffers) return
+        // Offered after the user has said what they were told on the call, not in the middle of it.
+        if (s.pendingQuestion?.kind == QuestionKind.DISPATCH_INSTRUCTIONS) return
         store.update { it.copy(helperOffers = it.helperOffers + task.id) }
         speak(
             if (s.helperSession == null) "Are there people near you? One of them could ${HelperAdvice.job(task)}. Tap \"Show the code\" and let them scan it; I'll text them the job."
@@ -421,6 +423,33 @@ class IncidentCoordinator(
         }
         // No call-log result came (the user reported it): the held steps follow the result.
         speakHeldSteps(now)
+        // Somebody answered: they may have told the user what to do. Asked, so it can be repeated back clearly.
+        val answered = result == AttemptResult.ACCEPTED || result == AttemptResult.REACHED_NOT_CONFIRMED ||
+            (result == AttemptResult.UNSURE && store.current.contactAttempts.firstOrNull { it.id == attemptId }?.let { (it.connectedS ?: 0) > 0 } == true)
+        if (answered && store.current.pendingQuestion == null && store.current.phase == IncidentPhase.ACTIVE) {
+            val ask = "Did they give you any instructions? If they did, tell me what they said."
+            store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.DISPATCH_INSTRUCTIONS, ask, listOf("Yes", "No"))) }
+            speak(ask)
+        }
+    }
+
+    /** Repeats what the person on the call said as numbered steps, and opens the illustrated guide that shows how. */
+    private fun giveInstructions(text: String, now: Long) {
+        val steps = DispatcherInstructions.steps(text)
+        val guide = DispatcherInstructions.topics(text, ctx.config.cards.guidance)
+            .firstNotNullOfOrNull { id -> ctx.config.cards.topic(id)?.takeIf { it.steps.isNotEmpty() } }
+        val words = listOf("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten")
+        val list = if (steps.size == 1) "They told you to: ${steps[0]}."
+            else "Here is what they told you to do. " + steps.mapIndexed { i, st -> "${words.getOrElse(i) { "${i + 1}" }}: $st." }.joinToString(" ")
+        val show = guide?.let { " I'm opening the ${it.title.lowercase()} steps with pictures so you can see how. If anything is different, do what they told you." } ?: ""
+        store.update {
+            it.copy(
+                pendingQuestion = null,
+                dispatcherInstructions = it.dispatcherInstructions + steps,
+                guideRequest = guide?.let { g -> edu.aub.helpagent.core.model.GuideRequest(g.id, now) } ?: it.guideRequest,
+            ).withJournal(now, "dispatcher", "instructions: " + steps.joinToString("; ") + (guide?.let { g -> " (guide: ${g.id})" } ?: ""))
+        }
+        speak(list + show)
     }
 
     /**
@@ -590,6 +619,30 @@ class IncidentCoordinator(
                 }
                 else -> interpretSpeech(event, now)
             }
+        }
+        // "Did they give you any instructions?" A no, a bare yes (then: what did they say?), the instructions, or
+        // something else: a question is answered with the question left open; a new sign ("he's bleeding") closes
+        // the question and is handled as usual, so a report is never mistaken for an instruction.
+        if (q?.kind == QuestionKind.DISPATCH_INSTRUCTIONS) {
+            val w = lower.trim(' ', '.', '!', ',')
+            when {
+                DispatcherInstructions.isNone(w) -> {
+                    store.update { it.copy(pendingQuestion = null).withJournal(now, "dispatcher", "no instructions given") }
+                    speak("Okay.")
+                }
+                DispatcherInstructions.isYesOnly(w) -> {
+                    val ask = "What did they tell you to do?"
+                    store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.DISPATCH_INSTRUCTIONS, ask, listOf("No"))) }
+                    speak(ask)
+                }
+                edu.aub.helpagent.core.agent.StatusAnswers.isQuestionLike(text) -> return said
+                DispatcherInstructions.looksLikeInstructions(text) -> giveInstructions(text, now)
+                else -> {
+                    store.update { it.copy(pendingQuestion = null).withJournal(now, "dispatcher", "no instructions reported") }
+                    return interpretSpeech(said, now)
+                }
+            }
+            return null
         }
         // "The ambulance is here": asked, never assumed.
         if (s.phase == IncidentPhase.ACTIVE && s.described && SpeechParsers.respondersHere(lower)) {
