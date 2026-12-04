@@ -303,11 +303,13 @@ private fun IncidentControls(
                     }
                     state.redCrossCall == RedCrossCallStatus.INSTRUCTIONS ->
                         BigButton("Receiving instructions", Palette.Teal, onClick = onOpenInstructions)
-                    state.redCrossCall == RedCrossCallStatus.NO_ANSWER || state.redCrossCall == RedCrossCallStatus.NO_HELP ->
+                    state.canCallForHelpAgain -> {
                         BigButton("Open chat", Palette.Blue, onClick = onOpenChat)
+                        BigOutlinedButton("Call for help again", Palette.Red) { vm.openRedCrossDialer() }
+                    }
                     else -> BigButton(
                         if (edu.aub.helpagent.BuildConfig.DEBUG) "Call for help" else "Call Red Cross · 140",
-                        Palette.Red, icon = Icons.Default.Call, onClick = vm::openRedCrossDialer,
+                        Palette.Red, icon = Icons.Default.Call, onClick = { vm.openRedCrossDialer() },
                     )
                 }
                 if (!state.phase.isClosed) TalkBar(vm, state, onPhoto)
@@ -446,6 +448,10 @@ private fun TalkBar(vm: MainViewModel, state: IncidentState, onPhoto: (() -> Uni
     }
 }
 
+private val IncidentState.canCallForHelpAgain: Boolean
+    get() = phase == IncidentPhase.ACTIVE &&
+        (redCrossCall == RedCrossCallStatus.NO_ANSWER || redCrossCall == RedCrossCallStatus.NO_HELP)
+
 /** The full transcript, which can also be reviewed after an incident ends. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -463,7 +469,15 @@ fun ChatScreen(vm: MainViewModel, onBack: () -> Unit, onOpenGuide: (String) -> U
         bottomBar = {
             if (!state.phase.isClosed) {
                 Surface(color = Color.White) {
-                    Column(Modifier.navigationBarsPadding().imePadding().padding(12.dp)) {
+                    Column(
+                        Modifier.navigationBarsPadding().imePadding().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (state.canCallForHelpAgain) {
+                            BigOutlinedButton("Call for help again", Palette.Red) {
+                                if (vm.openRedCrossDialer()) onBack()
+                            }
+                        }
                         TalkBar(vm, state, photo)
                     }
                 }
