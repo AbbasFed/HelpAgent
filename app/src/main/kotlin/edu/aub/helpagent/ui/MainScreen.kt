@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -144,7 +145,7 @@ fun MainScreen(
                 },
                 actions = {
                     if (state.hasStarted) {
-                        TextButton(onClick = { sheet = IncidentSheet.ACTIONS }) { Text("More") }
+                        TextButton(onClick = { sheet = IncidentSheet.ACTIONS }) { Text("More", color = Palette.Ink) }
                         if (openIncident) {
                             TextButton(onClick = { confirmEnd = true }) { Text("End incident", color = Palette.Red) }
                         }
@@ -173,7 +174,11 @@ fun MainScreen(
 
     val currentSheet = sheet
     if (currentSheet != null) {
-        ModalBottomSheet(onDismissRequest = { sheet = null }, containerColor = Color.White) {
+        ModalBottomSheet(
+            onDismissRequest = { sheet = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = Color.White,
+        ) {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 20.dp),
             ) {
