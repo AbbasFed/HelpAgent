@@ -1,0 +1,49 @@
+name: Agentic review checks
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "core/**"
+      - "gradle/**"
+      - "scenarios/**"
+      - "**/*.gradle.kts"
+      - ".github/workflows/agentic-review.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Install the Android SDK platform
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+      - name: Run core regressions
+        id: core_tests
+        run: bash gradlew --no-daemon :core:test
+      - name: Run the guided controller comparison
+        if: success() || steps.core_tests.outcome == 'failure'
+        run: bash gradlew --no-daemon :core:run --args="--suite guided"
+      - name: Compile Android and run JVM tests
+        run: bash gradlew --no-daemon :app:testDebugUnitTest
+      - name: Archive the traces and test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: helpagent-review-evidence
+          path: |
+            eval-out/guided/
+            core/build/test-results/test/
+            app/build/test-results/testDebugUnitTest/

@@ -3,7 +3,11 @@ package edu.aub.helpagent.core
 import edu.aub.helpagent.core.agent.GuidedAgent
 import edu.aub.helpagent.core.data.ConfigLoader
 import edu.aub.helpagent.core.eval.TEST_SETTINGS
+import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.events.Event
+import edu.aub.helpagent.core.model.IncidentPhase
+import edu.aub.helpagent.core.model.HelpStatus
+import edu.aub.helpagent.core.model.AttemptResult
 import edu.aub.helpagent.core.guidance.GuidanceMatcher
 import edu.aub.helpagent.core.handover.HandoverBuilder
 import edu.aub.helpagent.core.model.QuestionKind
@@ -57,14 +61,88 @@ class RealUserCasesTest {
     }
 
     @Test
-    fun `with no signal at the start, the first thing asked is what happened, and no signal is said once`() = runTest {
-        val h = app(); h.start()
-        h.send(Event.SignalChanged(false)); h.send(Event.SignalChanged(false))
-        assertTrue(h.speaker.spoken.none { "Are there people near you" in it }, "helpers were asked for before the user said what happened: ${h.speaker.spoken}")
+    fun `losing and regaining cellular service on the home screen leaves the app idle`() = runTest {
+        val h = app()
+        h.send(Event.SignalChanged(false))
+        assertFalse(h.state.signalAvailable)
+        h.send(Event.SignalChanged(true))
+
+        assertTrue(h.state.signalAvailable)
+        assertFalse(h.state.hasStarted)
+        assertTrue(h.state.journal.isEmpty())
+        assertEquals(HelpStatus.NOT_STARTED, h.state.helpStatus)
+        assertTrue(h.speaker.spoken.isEmpty())
+        assertTrue(h.dialer.dialed.isEmpty())
+    }
+
+    @Test
+    fun `no signal stays quiet before a report and enables recovery after the report`() = runTest {
+        val h = app()
+        h.signal.available = false
+        h.start()
         val card = h.config.cards.card("no_signal")!!.spoken
-        assertEquals(1, h.speaker.spoken.count { it == card }, "the no-signal advice was repeated: ${h.speaker.spoken}")
+        assertFalse(h.state.signalAvailable)
+        assertFalse(h.state.described)
+        val before = h.speaker.spoken.toList()
+        assertTrue(before.any { "Tell me what happened" in it })
+        assertFalse(card in before)
+        h.send(Event.SignalChanged(true))
+        h.send(Event.SignalChanged(false))
+        assertEquals(before, h.speaker.spoken)
+        assertTrue(h.dialer.dialed.isEmpty())
+
         h.send(Event.UserSpeech("my friend fell and hit his head"))
-        assertTrue(h.speaker.spoken.any { "Are there people near you" in it }, "after the description, the agent may ask for people")
+        assertEquals(1, h.speaker.spoken.count { it == card })
+        assertTrue(h.speaker.spoken.any { "Are there people near you" in it })
+        assertEquals(HelpStatus.PENDING_NO_SIGNAL, h.state.helpStatus)
+        h.send(Event.SignalChanged(true))
+        h.send(Event.SignalChanged(true))
+        assertEquals(1, h.dialer.dialed.size)
+    }
+
+    @Test
+    fun `cellular service changes stay silent after automatic calls have been stopped`() = runTest {
+        val h = app()
+        h.start()
+        h.send(Event.Button(ButtonKind.CALL_HELP))
+        h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.NO_ANSWER))
+        h.send(Event.Button(ButtonKind.CANCEL))
+        val spoken = h.speaker.spoken.toList()
+
+        h.send(Event.SignalChanged(false))
+        assertFalse(h.state.signalAvailable)
+        h.send(Event.SignalChanged(true))
+        assertTrue(h.state.signalAvailable)
+
+        assertEquals(spoken, h.speaker.spoken)
+        assertEquals(1, h.dialer.dialed.size)
+        assertEquals(null, h.state.retry)
+    }
+
+    @Test
+    fun `ending an incident cancels pending work without recording a handover`() = runTest {
+        val h = app()
+        h.start()
+        h.send(Event.Button(ButtonKind.CALL_HELP))
+        val attempt = h.state.activeCall!!
+        h.send(Event.CallOutcome(attempt.id, AttemptResult.NO_ANSWER))
+        assertTrue(h.state.retry != null)
+
+        h.send(Event.Button(ButtonKind.END_INCIDENT))
+        val spoken = h.speaker.spoken.toList()
+        assertEquals(IncidentPhase.ENDED, h.state.phase)
+        assertTrue(h.state.journal.any { it.type == "phase" && it.text == "incident ended by user" })
+        assertEquals(null, h.state.pendingQuestion)
+        assertEquals(null, h.state.retry)
+        assertEquals(listOf(AttemptResult.NO_ANSWER), h.state.contactAttempts.map { it.result })
+
+        h.coordinator.restore()
+        h.send(Event.SignalChanged(false))
+        h.send(Event.SignalChanged(true))
+        h.send(Event.RetryDue(null))
+        h.send(Event.TimerFinished("late"))
+        assertEquals(spoken, h.speaker.spoken)
+        assertEquals(1, h.dialer.dialed.size)
     }
 
     @Test

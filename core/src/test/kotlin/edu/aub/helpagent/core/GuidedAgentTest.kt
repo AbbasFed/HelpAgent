@@ -151,9 +151,27 @@ class GuidedAgentTest {
         h.send(Event.UserSpeech("she touched the stove"))
         assertEquals(QuestionKind.TOPIC_CONFIRM, h.state.pendingQuestion?.kind)
         assertTrue(h.speaker.spoken.none { it == h.config.cards.topic("burn")!!.say }, "nothing is said on the model's word alone")
-        h.send(Event.UserSpeech("yes"))
+        h.send(Event.UserSpeech("Yes, please."))
         assertEquals(h.config.cards.topic("burn")!!.say, h.state.lastSpoken)
         assertNull(h.state.pendingQuestion)
+    }
+
+    @Test
+    fun `polite requests and uncertain replies do not approve a suggested topic`() = runTest {
+        for (reply in listOf("please", "please tell me where I am", "okay, where am I?", "yes?", "yes?!")) {
+            val h = app(FakeLlmClient(listOf("burn")))
+            h.start()
+            h.send(Event.UserSpeech("we need help"))
+            h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))
+            h.send(Event.UserSpeech("she touched the stove"))
+            assertEquals(QuestionKind.TOPIC_CONFIRM, h.state.pendingQuestion?.kind)
+            val before = h.speaker.spoken.size
+
+            h.send(Event.UserSpeech(reply))
+
+            assertTrue(h.config.cards.topic("burn")!!.say !in h.speaker.spoken.drop(before), reply)
+            assertEquals(1, h.dialer.dialed.size)
+        }
     }
 
     @Test

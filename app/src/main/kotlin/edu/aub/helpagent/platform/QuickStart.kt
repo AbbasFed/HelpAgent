@@ -2,7 +2,6 @@ package edu.aub.helpagent.platform
 
 import android.content.Context
 import edu.aub.helpagent.AppGraph
-import edu.aub.helpagent.core.model.IncidentPhase
 
 /**
  * Starting an incident without going through the home screen: the "Help me, agent" phrase and the
@@ -20,7 +19,7 @@ object QuickStart {
      */
     fun inProgress(graph: AppGraph): Boolean {
         val s = graph.store.current
-        if (s.phase == IncidentPhase.HANDED_OVER || s.journal.isEmpty()) return false
+        if (s.phase.isClosed || !s.hasStarted) return false
         val last = listOfNotNull(
             s.startedAt,
             s.observations.maxOfOrNull { it.timestamp },

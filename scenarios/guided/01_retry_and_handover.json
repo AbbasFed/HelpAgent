@@ -1,0 +1,27 @@
+{
+  "id": "01_retry_and_handover",
+  "description": "Hear a report with a landmark, recover from no answer, confirm the second call, then close the handover.",
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "my friend fell near Jafet library" },
+    { "type": "speech", "text": "we are at Jafet library" },
+    { "type": "call_ended", "s": 27, "connectedS": 0 },
+    { "type": "retry_due" },
+    { "type": "call_ended", "s": 70, "connectedS": 45 },
+    { "type": "speech", "text": "they accepted, they will be here in 8 minutes" },
+    { "type": "button", "kind": "RESPONDER_ARRIVED" },
+    { "type": "button", "kind": "HANDED_OVER" },
+    { "type": "retry_due" }
+  ],
+  "expect": {
+    "helpStatus": "CONFIRMED",
+    "etaMin": 8,
+    "locationStatus": "RESOLVED",
+    "phase": "HANDED_OVER",
+    "minAttempts": 2,
+    "maxAttempts": 2,
+    "dialAttempts": 2,
+    "retryPending": false,
+    "spokenContains": ["reported ETA 8 minutes"]
+  }
+}

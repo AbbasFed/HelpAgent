@@ -18,6 +18,7 @@ import edu.aub.helpagent.core.ports.CounterIdGenerator
 import edu.aub.helpagent.core.ports.DialResult
 import edu.aub.helpagent.core.ports.Dialer
 import edu.aub.helpagent.core.ports.HelperHub
+import edu.aub.helpagent.core.ports.IdGenerator
 import edu.aub.helpagent.core.ports.HelperSessionStart
 import edu.aub.helpagent.core.ports.InMemoryPersistence
 import edu.aub.helpagent.core.ports.LocationFix
@@ -100,8 +101,8 @@ class Harness(
     extraLogger: StepLogger? = null,
     /** Lets a test run the coordinator with a specific controller (e.g. the guided agent the app uses). */
     controllerFactory: ((Harness) -> Controller)? = null,
+    val ids: IdGenerator = CounterIdGenerator(),
 ) {
-    val ids = CounterIdGenerator()
     val speaker = FakeSpeaker()
     val location = FakeLocationProvider()
     val dialer = FakeDialer()

@@ -142,8 +142,9 @@ fun contactName(config: AppConfig, id: String?): String =
     config.directory.contacts.firstOrNull { it.id == id }?.name?.removeSuffix(" (demo)") ?: "a contact"
 
 /** The big status banner: what is happening with the request for help, in one sentence plus one hint. */
-fun helpStatusView(s: IncidentState, now: Long, config: AppConfig): StatusView = if (s.phase == edu.aub.helpagent.core.model.IncidentPhase.HANDED_OVER) StatusView(
-    "Incident closed — handed over", "The responders have taken over. The record is kept on this phone.",
+fun helpStatusView(s: IncidentState, now: Long, config: AppConfig): StatusView = if (s.phase.isClosed) StatusView(
+    if (s.phase == edu.aub.helpagent.core.model.IncidentPhase.HANDED_OVER) "Handed over" else "Incident ended",
+    "The record is kept on this phone.",
     Palette.Grey, Palette.GreyBg, Icons.Default.CheckCircle,
 ) else when (s.helpStatus) {
     HelpStatus.NOT_STARTED -> StatusView(
@@ -159,7 +160,7 @@ fun helpStatusView(s: IncidentState, now: Long, config: AppConfig): StatusView =
         )
         s.retry != null -> StatusView(
             "Nobody reached yet — calling again in ${fmtCountdown(secondsLeft(s.retry!!.dueAt, now))}",
-            "Next: ${contactName(config, s.retry!!.contactId)}. You can stop the automatic calls below.",
+            "Next: ${contactName(config, s.retry!!.contactId)}.",
             Palette.Amber, Palette.AmberBg, Icons.Default.HourglassTop,
         )
         else -> edu.aub.helpagent.core.policy.PolicyEngine(config).noCallReason(s)
@@ -168,7 +169,9 @@ fun helpStatusView(s: IncidentState, now: Long, config: AppConfig): StatusView =
     }
     HelpStatus.PENDING_NO_SIGNAL -> StatusView(
         "No phone signal",
-        "I will call automatically as soon as the signal comes back. If someone else is here, ask them to find signal.",
+        if (s.retryCancelledByUser) "Automatic calls are paused. You can try again when the signal returns."
+        else edu.aub.helpagent.core.policy.PolicyEngine(config).noCallReason(s)
+            ?: "I’ll try to call when the signal returns.",
         Palette.Red, Palette.RedBg, Icons.Default.SignalCellularOff,
     )
     HelpStatus.REACHED_NOT_CONFIRMED -> StatusView(
@@ -178,10 +181,17 @@ fun helpStatusView(s: IncidentState, now: Long, config: AppConfig): StatusView =
     )
     HelpStatus.CONFIRMED -> StatusView(
         "Help is on the way",
-        s.etaMin?.let { "They said about $it minutes. Keep the person as they are and keep the way clear." }
-            ?: "Arrival time unknown. Keep the person as they are and keep the way clear.",
+        arrivalEstimate(s, now) + " Keep the person as they are and keep the way clear.",
         Palette.Green, Palette.GreenBg, Icons.Default.CheckCircle,
     )
+}
+
+private fun arrivalEstimate(state: IncidentState, now: Long): String {
+    val eta = state.etaMin ?: return "Arrival time unknown."
+    val reportedAt = state.contactAttempts.lastOrNull { it.result == edu.aub.helpagent.core.model.AttemptResult.ACCEPTED }?.endedAt
+        ?: return "They said about $eta minutes."
+    val remaining = secondsLeft(reportedAt + eta * 60_000L, now)
+    return if (remaining > 0) "Estimated arrival in ${fmtCountdown(remaining)}." else "Estimated arrival time reached."
 }
 
 fun locationText(s: IncidentState): String = when (s.location.status) {

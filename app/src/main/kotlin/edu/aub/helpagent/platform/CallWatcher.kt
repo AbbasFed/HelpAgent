@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.model.ContactAttempt
 import edu.aub.helpagent.core.store.IncidentStore
+import edu.aub.helpagent.core.tools.OutgoingCallLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -38,23 +39,41 @@ class CallWatcher(private val context: Context, private val store: IncidentStore
         if (!inCall()) { Log.i(TAG, "no call seen for ${attempt.id}"); return }
         val offHookAt = System.currentTimeMillis()
         while (inCall()) delay(300)
-        val totalS = ((System.currentTimeMillis() - offHookAt) / 1000).toInt()
+        val endedAt = System.currentTimeMillis()
+        val totalS = ((endedAt - offHookAt) / 1000).toInt()
         // The call log row is written shortly after the call ends.
         var connected: Int? = null
-        repeat(6) { if (connected == null) { delay(500); connected = connectedSeconds(attempt.startedAt) } }
+        if (attempt.dialedNumber != null &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED
+        ) {
+            repeat(6) {
+                if (connected == null) {
+                    delay(500)
+                    connected = connectedSeconds(attempt, endedAt)
+                }
+            }
+        }
         Log.i(TAG, "call ${attempt.id} ended: total=${totalS}s connected=${connected}s")
         if (store.current.contactAttempts.any { it.id == attempt.id }) submit(Event.CallEnded(attempt.id, totalS, connected))
     }
 
-    /** Duration of the newest outgoing call placed after [since], or null if the log cannot be read. */
-    private fun connectedSeconds(since: Long): Int? {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) return null
+    /** Return unknown when the Android log cannot identify exactly one matching call. */
+    private fun connectedSeconds(attempt: ContactAttempt, endedAt: Long): Int? {
         return runCatching {
             context.contentResolver.query(
-                CallLog.Calls.CONTENT_URI, arrayOf(CallLog.Calls.DURATION),
-                "${CallLog.Calls.TYPE} = ? AND ${CallLog.Calls.DATE} >= ?", arrayOf(CallLog.Calls.OUTGOING_TYPE.toString(), (since - 5_000).toString()),
+                CallLog.Calls.CONTENT_URI,
+                arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.DATE, CallLog.Calls.DURATION),
+                "${CallLog.Calls.TYPE} = ? AND ${CallLog.Calls.DATE} BETWEEN ? AND ?",
+                arrayOf(CallLog.Calls.OUTGOING_TYPE.toString(), attempt.startedAt.toString(), endedAt.toString()),
                 "${CallLog.Calls.DATE} DESC",
-            )?.use { c -> if (c.moveToFirst()) c.getInt(0) else null }
+            )?.use { cursor ->
+                val entries = generateSequence {
+                    if (cursor.moveToNext()) {
+                        OutgoingCallLog.Entry(cursor.getString(0), cursor.getLong(1), if (cursor.isNull(2)) null else cursor.getInt(2))
+                    } else null
+                }
+                OutgoingCallLog.connectedSeconds(attempt, endedAt, entries)
+            }
         }.getOrNull()
     }
 

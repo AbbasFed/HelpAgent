@@ -1,16 +1,21 @@
 package edu.aub.helpagent.core
 
 import edu.aub.helpagent.core.agent.StatusAnswers
+import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.model.AttemptResult
+import edu.aub.helpagent.core.model.ContactAttempt
 import edu.aub.helpagent.core.model.HelpStatus
+import edu.aub.helpagent.core.model.IncidentPhase
 import edu.aub.helpagent.core.model.QuestionKind
 import edu.aub.helpagent.core.ports.LocationFix
 import edu.aub.helpagent.core.testing.Harness
+import edu.aub.helpagent.core.tools.OutgoingCallLog
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** What the phone itself can verify about a call: that it ended, how long it took, whether it was answered. */
@@ -21,6 +26,7 @@ class CallTrackingTest {
     fun `call the phone log shows was never connected is NO_ANSWER without asking and retries`() = runTest {
         val h = started(); h.start()
         val attempt = h.state.activeCall!!
+        assertEquals(h.dialer.dialed.single(), attempt.dialedNumber)
         h.send(Event.CallEnded(attempt.id, totalS = 27, connectedS = 0))
         val a = h.state.contactAttempts.single()
         assertEquals(AttemptResult.NO_ANSWER, a.result)
@@ -49,7 +55,71 @@ class CallTrackingTest {
         h.send(Event.CallEnded(h.state.activeCall!!.id, totalS = 15, connectedS = null))
         assertEquals(AttemptResult.INITIATED, h.state.contactAttempts.single().result)
         assertEquals(15, h.state.contactAttempts.single().totalS)
+        assertNull(h.state.retry)
+        assertEquals(1, h.dialer.dialed.size)
         assertEquals(QuestionKind.CALL_OUTCOME, h.state.pendingQuestion!!.kind)
+    }
+
+    @Test
+    fun `unknown call log restores outcome input when a different question was open`() = runTest {
+        val h = started()
+        h.start()
+        val attemptId = h.state.activeCall!!.id
+        h.send(Event.Button(ButtonKind.SOMETHING_CHANGED))
+        assertEquals(QuestionKind.FREE_TEXT, h.state.pendingQuestion?.kind)
+
+        h.send(Event.CallEnded(attemptId, totalS = 15, connectedS = null))
+        assertNull(h.state.retry)
+        val question = assertNotNull(h.state.pendingQuestion)
+        assertEquals(QuestionKind.CALL_OUTCOME, question.kind)
+        assertTrue("No answer" in question.options)
+        h.send(Event.UserSpeech("nobody answered"))
+
+        assertEquals(AttemptResult.NO_ANSWER, h.state.contactAttempts.single().result)
+        assertNotNull(h.state.retry)
+        assertEquals(1, h.dialer.dialed.size)
+    }
+
+    @Test
+    fun `late call end preserves a closed handover without speaking or arming a retry`() = runTest {
+        val h = started()
+        h.start()
+        val attemptId = h.state.activeCall!!.id
+        h.send(Event.Button(ButtonKind.HANDED_OVER))
+        val spokenBefore = h.speaker.spoken.toList()
+
+        h.send(Event.CallEnded(attemptId, totalS = 15, connectedS = 0))
+
+        assertEquals(IncidentPhase.HANDED_OVER, h.state.phase)
+        assertEquals(15, h.state.contactAttempts.single().totalS)
+        assertNull(h.state.pendingQuestion)
+        assertNull(h.state.retry)
+        assertEquals(spokenBefore, h.speaker.spoken)
+        assertEquals(1, h.dialer.dialed.size)
+    }
+
+    @Test
+    fun `outgoing log selects the destination in the attempt window rather than the newest row`() {
+        val attempt = ContactAttempt("attempt", "contact", 1_000L, dialedNumber = "+96170000001")
+        val matched = OutgoingCallLog.Entry("+961 70 000 001", 1_001L, 0)
+        val unrelated = OutgoingCallLog.Entry("+96170000002", 1_030L, 27)
+        val stale = OutgoingCallLog.Entry(attempt.dialedNumber, 999L, 48)
+        val future = OutgoingCallLog.Entry(attempt.dialedNumber, 2_001L, 18)
+
+        assertEquals(0, OutgoingCallLog.connectedSeconds(attempt, 2_000L, sequenceOf(unrelated, stale, matched, future)))
+        assertNull(OutgoingCallLog.connectedSeconds(attempt, 2_000L, sequenceOf(unrelated, stale, future)))
+    }
+
+    @Test
+    fun `ambiguous or incomplete log evidence leaves the answer unknown`() {
+        val attempt = ContactAttempt("attempt", "contact", 1_000L, dialedNumber = "+96170000001")
+        val first = OutgoingCallLog.Entry(attempt.dialedNumber, 1_001L, 0)
+        val second = OutgoingCallLog.Entry(attempt.dialedNumber, 1_100L, 40)
+
+        assertNull(OutgoingCallLog.connectedSeconds(attempt, 2_000L, sequenceOf(first, second)))
+        assertNull(OutgoingCallLog.connectedSeconds(attempt, 2_000L, sequenceOf(first.copy(connectedSeconds = null))))
+        assertNull(OutgoingCallLog.connectedSeconds(attempt.copy(dialedNumber = null), 2_000L, sequenceOf(first)))
+        assertEquals(40, OutgoingCallLog.connectedSeconds(attempt, 2_000L, sequenceOf(second)))
     }
 
     @Test

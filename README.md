@@ -12,6 +12,8 @@ internet.
 `NOTES.md` is the engineering log: every decision, measurement and bug found on a real phone.
 `PLAN.md` is the original plan.
 
+For a review of the current Android controller, start with the [guided evaluation](docs/agentic-review.md).
+
 ## What it does
 
 | Feature | How it works |
@@ -109,9 +111,11 @@ The map file is not in this repository (`.gitignore`). Map data © OpenStreetMap
 
 Calling (`CALL_PHONE`, `READ_PHONE_STATE`, `READ_CALL_LOG`), location, microphone, text messages
 for helpers (`SEND_SMS`, `RECEIVE_SMS`, `READ_PHONE_NUMBERS`), notifications and a foreground
-service for timers, and Wi-Fi for the helper hotspot. There is **no `INTERNET` permission**: the
-app cannot make network connections. Incoming texts are read only while a helper session is open,
-and only JOIN and replies from people who joined are acted on.
+service for timers, and Wi-Fi for the helper hotspot. Android's `INTERNET` permission allows
+the helper page to serve requests over that local hotspot. Model inference, incident storage
+and local lookups run on the phone. The test calls and SMS use cellular service. Incoming texts
+are read only while a helper session is open, and only JOIN and replies from people who joined
+are acted on.
 
 ## Tests and measured accuracy
 

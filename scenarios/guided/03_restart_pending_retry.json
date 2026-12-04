@@ -1,0 +1,23 @@
+{
+  "id": "03_restart_pending_retry",
+  "description": "Restart before the scheduled retry. A single retry places the second call, then confirmation stops retries.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "my friend fell" },
+    { "type": "call_ended", "s": 24, "connectedS": 0 },
+    { "type": "advance", "s": 5 },
+    { "type": "kill" },
+    { "type": "retry_due" },
+    { "type": "call_ended", "s": 34, "connectedS": 20 },
+    { "type": "speech", "text": "yes" },
+    { "type": "retry_due" }
+  ],
+  "expect": {
+    "helpStatus": "CONFIRMED",
+    "minAttempts": 2,
+    "maxAttempts": 2,
+    "dialAttempts": 2,
+    "retryPending": false
+  }
+}

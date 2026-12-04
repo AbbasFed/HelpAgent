@@ -1,0 +1,17 @@
+{
+  "id": "02_missing_call_log",
+  "description": "The call ends and the adapter cannot establish whether anyone answered. Ask for the outcome and wait.",
+  "gps": { "lat": 33.8995, "lng": 35.4810 },
+  "events": [
+    { "type": "start" },
+    { "type": "speech", "text": "my friend fell" },
+    { "type": "call_ended", "s": 15 }
+  ],
+  "expect": {
+    "helpStatus": "ATTEMPTING",
+    "pendingQuestion": "CALL_OUTCOME",
+    "dialAttempts": 1,
+    "retryPending": false,
+    "spokenContains": ["That call lasted"]
+  }
+}

@@ -64,6 +64,8 @@ data class ContactAttempt(
     val totalS: Int? = null,
     /** Seconds the call was actually connected, from the phone's call log (0 = never answered, null = unknown). */
     val connectedS: Int? = null,
+    /** Destination captured when dialing. Older incidents can still load without it. */
+    val dialedNumber: String? = null,
 ) {
     /** Verified by the phone, not by the user. */
     val answered: Boolean? get() = connectedS?.let { it > 0 }
@@ -86,7 +88,11 @@ data class Helper(
 )
 
 @Serializable
-enum class IncidentPhase { ACTIVE, RESPONDER_ARRIVED, HANDED_OVER }
+enum class IncidentPhase {
+    ACTIVE, RESPONDER_ARRIVED, HANDED_OVER, ENDED;
+
+    val isClosed: Boolean get() = this == HANDED_OVER || this == ENDED
+}
 
 @Serializable
 data class RetryPlan(val dueAt: Long, val contactId: String? = null)
@@ -155,6 +161,10 @@ data class IncidentState(
     /** A guidance topic the model suggested and the user has not confirmed yet. */
     val suggestedTopicId: String? = null,
 ) {
+    val hasStarted: Boolean
+        get() = described || phase != IncidentPhase.ACTIVE || contactAttempts.isNotEmpty() ||
+            journal.any { it.type == "event" && it.text.startsWith("incident started;") }
+
     val activeCall: ContactAttempt? get() = contactAttempts.firstOrNull { it.isActive }
     val activeTask: Task? get() = tasks.lastOrNull { it.cardId == activeCardId && it.status != TaskStatus.DONE }
         ?: tasks.lastOrNull { it.status in setOf(TaskStatus.SUGGESTED, TaskStatus.PENDING, TaskStatus.IN_PROGRESS) }
