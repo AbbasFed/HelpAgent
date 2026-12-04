@@ -101,6 +101,25 @@ class RealUserCasesTest {
     }
 
     @Test
+    fun `cellular service changes stay silent after automatic calls have been stopped`() = runTest {
+        val h = app()
+        h.start()
+        h.send(Event.Button(ButtonKind.CALL_HELP))
+        h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.NO_ANSWER))
+        h.send(Event.Button(ButtonKind.CANCEL))
+        val spoken = h.speaker.spoken.toList()
+
+        h.send(Event.SignalChanged(false))
+        assertFalse(h.state.signalAvailable)
+        h.send(Event.SignalChanged(true))
+        assertTrue(h.state.signalAvailable)
+
+        assertEquals(spoken, h.speaker.spoken)
+        assertEquals(1, h.dialer.dialed.size)
+        assertEquals(null, h.state.retry)
+    }
+
+    @Test
     fun `ending an incident cancels pending work without recording a handover`() = runTest {
         val h = app()
         h.start()

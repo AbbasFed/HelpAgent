@@ -494,15 +494,24 @@ class IncidentCoordinator(
     }
 
     private fun canReactToSignal(state: IncidentState): Boolean =
-        state.phase == IncidentPhase.ACTIVE && (state.described ||
-            (state.hasStarted && state.helpStatus == HelpStatus.PENDING_NO_SIGNAL))
+        state.phase == IncidentPhase.ACTIVE && !state.retryCancelledByUser &&
+            state.contactAttempts.size < policy.policy.retry.maxAttemptsTotal &&
+            (state.described || (state.hasStarted && state.helpStatus == HelpStatus.PENDING_NO_SIGNAL))
 
     private suspend fun handleSignal(available: Boolean, now: Long) {
         val before = store.current
         // Android can report the same state twice; saying "no signal" twice helps nobody.
         if (available == before.signalAvailable) return
-        store.update { it.copy(signalAvailable = available) }
-        if (!canReactToSignal(before)) return
+        val reacts = canReactToSignal(before)
+        store.update {
+            val status = if (available && !reacts && it.phase == IncidentPhase.ACTIVE && it.helpStatus == HelpStatus.PENDING_NO_SIGNAL) {
+                if (it.contactAttempts.isEmpty()) HelpStatus.NOT_STARTED else HelpStatus.ATTEMPTING
+            } else {
+                it.helpStatus
+            }
+            it.copy(signalAvailable = available, helpStatus = status)
+        }
+        if (!reacts) return
         if (!available) {
             handleSignalLoss(now)
         } else {
