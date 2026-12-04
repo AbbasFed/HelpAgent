@@ -61,8 +61,9 @@ in the 20-scenario suite.
 twice (tool and Android dialer); one call at a time, 30 s between them, 2 failures per contact before the
 next contact; no call limit by default (retries stop when help is confirmed, when the user taps Stop
 automatic calls, or when the incident closes; `policy.json` can set a limit); with **Settings → Automatic
-calls** off, no call the user did not ask for; no call before the user has said what happened unless they
-press Call help; no claim that help is coming unless a person reported an accepted call; nothing acted on
+calls** off, no call the user did not ask for; the first call is placed when the incident is started on
+purpose (button or shortcut), before anything is asked, while the wake phrase calls nobody until the user has
+spoken; no claim that help is coming unless a person reported an accepted call; nothing acted on
 after the incident is closed.
 
 **What a person must approve.** That help was promised (and the ETA). That responders arrived.
@@ -74,7 +75,7 @@ nothing added, and a negated action ("don't do CPR") never opens a guide. Closin
 
 | Evidence | Result | Where |
 |---|---|---|
-| Unit and integration tests | 211 tests in 32 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
+| Unit and integration tests | 216 tests in 33 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
 | Legacy scenario suite (ReAct agent vs rules) | 20/20 each; agent: 4 invalid tool calls caught, 1 fallback | [`evidence/legacy-suite/`](../evidence/legacy-suite/) |
 | Guided scenario suite (no model, scripted topic model, rules) | 13/13 each, 0 dials outside the allow-list in 39 runs | [`evidence/guided-suite/`](../evidence/guided-suite/) |
 | Held-out sentences written outside the team | Protocol, thresholds and freeze record committed; scoring pending | [`eval/heldout/`](../eval/heldout/README.md) |
@@ -129,6 +130,8 @@ in [agentic-review.md](agentic-review.md#failure-matrix-and-protected-actions).
 | Phone (case 1) | A misheard question, "is health coming" with no question mark, was taken as the description and started the calls | Spoken questions recognised by how they start (`RealUserCasesTest`) |
 | Phone (case 1) | "I'm calling…" was cut off by the dialler, which also delayed the call | The call is shown on screen, not announced, and placed at once (call first) |
 | Phone (case 1) | "his lips are turning blue" gave no steps, and the model was not asked | Breathing phrasings added (not the bare "turning blue": a blue foot is a fracture sign); the model now sees the first description (`FeatureAccuracyTest`, `GuidedAgentTest`) |
+| Phone (user) | Asking what happened before calling delayed the first call | Start incident dials at once; what happened is asked when there is no signal or the call has ended (`CallOnStartTest`) |
+| Phone (user) | "How did the call go?" was spoken while the call was ringing | Shown on screen during the call, asked when it ends |
 | Phone (user) | Steps read before the first call delayed it | Call first: steps held while it rings, read when it ends, at once with no signal (`RealUserCasesTest`) |
 | Phone (user) | After an answered call the app read its general steps before asking what the dispatcher said | The caller's instructions come first; general steps only if there were none (`DispatcherInstructionsTest`) |
 | Fresh reviewer case (Habib) | "they didn't say if they're coming" and "I hope they're coming" were read as **help confirmed**, which stopped the retries | Hedge words before an acceptance give UNSURE; questions are left unrecognised ([diagnosis](diagnosis-hedged-confirmation.md), `HedgedCallResultTest`, fixtures 07 and 08) |
@@ -175,7 +178,7 @@ from the 2024 guidelines, has not been reviewed by a clinician.
 
 ```powershell
 .\scripts\record-evidence.ps1                               # everything in evidence/, stamped with the commit (JDK 17 only)
-.\gradlew.bat :core:test                                   # 211 tests
+.\gradlew.bat :core:test                                   # 216 tests
 .\gradlew.bat :core:run --args="--suite guided"            # 13 guided fixtures, three controllers
 .\gradlew.bat :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"   # 20 scenarios
 .\gradlew.bat :app:assembleRelease                         # the APK
