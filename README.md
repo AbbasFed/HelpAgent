@@ -43,7 +43,7 @@ model writes medical advice: the first-aid steps it reads are fixed text taken f
 you can answer (yours or a friend's) lets you see the calling and helper features; everything else
 works with one phone.
 
-1. **Install:** copy `HelpAgent-1.0.apk` (from the submission or the GitHub release) to the phone and
+1. **Install:** copy `HelpAgent-1.0.1.apk` (from the submission or the GitHub release `v1.0.1`) to the phone and
    open it. Android asks to allow installing from this source once: allow it, then tap **Install**.
 2. **First start:** allow the permissions it asks for (calls, location, microphone, text messages,
    notifications). Each one is explained in the app; nothing is sent to the internet.
