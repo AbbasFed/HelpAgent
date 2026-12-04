@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.RestoreTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:05:22.778Z" hostname="ABBASYASSINELOQ" time="0.013">
+<testsuite name="edu.aub.helpagent.core.RestoreTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:56:06.217Z" hostname="ABBASYASSINELOQ" time="0.118">
   <properties/>
-  <testcase name="incident survives app kill mid-incident and resumes retry" classname="edu.aub.helpagent.core.RestoreTest" time="0.008"/>
-  <testcase name="overdue retry fires immediately after restore" classname="edu.aub.helpagent.core.RestoreTest" time="0.005"/>
+  <testcase name="incident survives app kill mid-incident and resumes retry" classname="edu.aub.helpagent.core.RestoreTest" time="0.079"/>
+  <testcase name="overdue retry fires immediately after restore" classname="edu.aub.helpagent.core.RestoreTest" time="0.038"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

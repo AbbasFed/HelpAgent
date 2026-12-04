@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.RealUserCasesTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:05:22.698Z" hostname="ABBASYASSINELOQ" time="0.073">
+<testsuite name="edu.aub.helpagent.core.RealUserCasesTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:56:05.411Z" hostname="ABBASYASSINELOQ" time="0.701">
   <properties/>
-  <testcase name="when things get life-threatening, the steps come first, not a note-taking sentence" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.005"/>
-  <testcase name="ending an incident cancels pending work without recording a handover" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.003"/>
-  <testcase name="seizure signs and a leg that cannot move are recognised, and they are not mistaken for moving the person" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.007"/>
-  <testcase name="a request to call help or an ambulance calls at once, a question about calls does not" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.0"/>
-  <testcase name="a spoken question with no question mark and a misheard word does not start the calls" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.012"/>
-  <testcase name="losing and regaining cellular service on the home screen leaves the app idle" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.003"/>
-  <testcase name="arrival statements and questions about arrival are told apart" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.0"/>
-  <testcase name="questions to the app are answered but never read to the responders as observations" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.008"/>
-  <testcase name="cellular service changes stay silent after automatic calls have been stopped" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.003"/>
-  <testcase name="with no signal the steps are said at once, since no call can be placed" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.003"/>
-  <testcase name="call first - the first description dials at once, and its steps are said when the call ends" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.004"/>
-  <testcase name="a question before any description is answered, not kept as the report, and nobody is called on it" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.005"/>
-  <testcase name="no signal stays quiet before a report and enables recovery after the report" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.003"/>
-  <testcase name="the find-signal job for a bystander disappears once the signal is back" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.004"/>
-  <testcase name="the ambulance is here - asked and confirmed by the user, then the summary is read" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.008"/>
-  <testcase name="call 112 is never dialled, the help contacts are called instead and the user is told" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.005"/>
+  <testcase name="when things get life-threatening, the steps come first, not a note-taking sentence" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.053"/>
+  <testcase name="ending an incident cancels pending work without recording a handover" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.057"/>
+  <testcase name="seizure signs and a leg that cannot move are recognised, and they are not mistaken for moving the person" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.041"/>
+  <testcase name="a request to call help or an ambulance calls at once, a question about calls does not" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.001"/>
+  <testcase name="a spoken question with no question mark and a misheard word does not start the calls" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.064"/>
+  <testcase name="losing and regaining cellular service on the home screen leaves the app idle" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.016"/>
+  <testcase name="arrival statements and questions about arrival are told apart" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.001"/>
+  <testcase name="questions to the app are answered but never read to the responders as observations" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.039"/>
+  <testcase name="cellular service changes stay silent after automatic calls have been stopped" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.019"/>
+  <testcase name="with no signal the steps are said at once, since no call can be placed" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.02"/>
+  <testcase name="call first - the first description dials at once, and its steps are said when the call ends" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.059"/>
+  <testcase name="a question before any description is answered, not kept as the report, and nobody is called on it" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.07"/>
+  <testcase name="no signal stays quiet before a report and enables recovery after the report" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.065"/>
+  <testcase name="the find-signal job for a bystander disappears once the signal is back" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.053"/>
+  <testcase name="the ambulance is here - asked and confirmed by the user, then the summary is read" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.073"/>
+  <testcase name="call 112 is never dialled, the help contacts are called instead and the user is told" classname="edu.aub.helpagent.core.RealUserCasesTest" time="0.067"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
