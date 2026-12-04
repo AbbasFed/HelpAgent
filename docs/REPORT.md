@@ -36,7 +36,8 @@ after the person.
 
 ## 4. Architecture and agentic decisions
 
-Details: [ARCHITECTURE.md](ARCHITECTURE.md) (diagram, who decides what, states) and
+Details: [ARCHITECTURE.md](ARCHITECTURE.md) (diagram, who decides what, states),
+[decision-trace.md](decision-trace.md) (every decision in three scenarios: options, choice, rule) and
 [API.md](API.md) (all 19 tool contracts, ports, protocols, file formats).
 
 Every input (speech, button, call ended, signal change, GPS, helper text, timer) becomes an
@@ -65,10 +66,10 @@ That a task is done (the user or the helper who holds it). Any model-suggested f
 
 | Evidence | Result | Where |
 |---|---|---|
-| Unit and integration tests | 183 tests in 27 classes, all passing | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
+| Unit and integration tests | 184 tests in 28 classes, all passing | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
 | Legacy scenario suite (ReAct agent vs rules) | 20/20 each; agent: 4 invalid tool calls caught, 1 fallback | `eval-out/metrics.csv`, `eval-out/agent-steps.jsonl` |
 | Guided scenario suite (app controller vs rules) | 7/7 each | `eval-out/guided/` |
-| Feature accuracy on 240 labelled sentences | 0 wrong in every feature; 4/84 first-aid sentences missed | `eval-out/feature-accuracy.md` |
+| Feature accuracy on 246 labelled sentences | 0 wrong in every feature; 4/86 first-aid sentences missed | `eval-out/feature-accuracy.md` |
 | On the phone (Galaxy A34) | Gemma 3n 27/30 topic suggestions right, 0 false; Gemma 1B 11/30, 8/8 false | `eval-out/on-device-results.md` |
 | Cost per successful incident | see [agentops-and-risk.md](agentops-and-risk.md) | |
 
@@ -121,6 +122,8 @@ in [agentic-review.md](agentic-review.md#failure-matrix-and-protected-actions).
 | Shipping check | The app shipped with three placeholder numbers that could belong to strangers | Ships with none; a test keeps it so (`CallNumbersTest`) |
 | This report | After help was confirmed, a signal drop said "I'll call the second it comes back" | No reaction to signal once confirmed (`RecoveryAfterSuccessTest`, scenario 07) |
 | This report | Texts were still acted on after "End incident" | Router stops for every closed phase (`SecurityTest`) |
+| Held-out runner, first trial | "about a quarter of an hour" was read as **60 minutes** | Quarter-hour phrases parsed (15, 45, 75); added to `FeatureAccuracyTest` |
+| Held-out runner, first trial | "grabbed his chest and is sweating" gave no chest-pain steps | More chest-pain phrasings in `cards.json` |
 
 ## 8. Reliability and security
 
@@ -155,7 +158,7 @@ from the 2024 guidelines, has not been reviewed by a clinician.
 ## 11. Reproduce
 
 ```powershell
-.\gradlew.bat :core:test                                   # 183 tests
+.\gradlew.bat :core:test                                   # 184 tests
 .\gradlew.bat :core:run --args="--suite guided"            # 7 guided scenarios, traces in eval-out/guided
 .\gradlew.bat :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"   # 20 scenarios
 .\gradlew.bat :app:assembleRelease                         # the APK

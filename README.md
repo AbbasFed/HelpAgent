@@ -26,6 +26,8 @@ model writes medical advice: the first-aid steps it reads are fixed text taken f
 | Tool contracts, ports, protocols, file formats | [docs/API.md](docs/API.md) |
 | Cost, latency and residual risk | [docs/agentops-and-risk.md](docs/agentops-and-risk.md) |
 | App versus phoning directly | [docs/baseline-comparison.md](docs/baseline-comparison.md) |
+| Each agent decision with its options and rule | [docs/decision-trace.md](docs/decision-trace.md) |
+| A held-out test set (written without seeing the code) | [fresh-cases/](fresh-cases/) |
 | Saved traces | [eval-out/](eval-out/): `guided/events.jsonl` (per-event trace), `agent-steps.jsonl` (model steps) |
 
 `NOTES.md` is the engineering log: every decision, measurement and bug found on a real phone.
@@ -65,7 +67,7 @@ Optional: **More → Get someone nearby to help** (a second phone texts JOIN and
 by voice** ("Help me, agent" with the app closed), and the AI model below, which is not in the APK:
 without it the app runs its rule-based mode, which has the same calls, safety rules and guidance.
 
-**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 183 unit tests and both
+**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 184 unit tests and both
 scenario suites (20 + 7) on any computer with JDK 17 (see Build below).
 
 ## What it does
@@ -120,7 +122,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools 36). The Gradle wrap
 ```powershell
 $env:JAVA_HOME = "C:\Users\<you>\.jdks\jdk-17.0.21+9"     # or any JDK 17
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat :core:test            # 183 JVM tests
+.\gradlew.bat :core:test            # 184 JVM tests
 .\gradlew.bat :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -173,7 +175,7 @@ are acted on.
 
 ## Tests and measured accuracy
 
-`.\gradlew.bat :core:test` runs 183 tests in 27 classes (about 2 minutes). The main groups:
+`.\gradlew.bat :core:test` runs 184 tests in 28 classes (about 2 minutes). The main groups:
 
 | Group | Classes (tests) | Covers |
 |---|---|---|
@@ -182,16 +184,16 @@ are acted on.
 | Safety and security | `InvariantsTest` (7), `NumberSafetyTest` (5), `SecurityTest` (6), `ValidatorAndParserTest` (7) | only a person completes a task or confirms help; emergency numbers refused; injection-style input; texts after an incident ends |
 | Helpers | `SmsHelperRouterTest` (11), `HelperWorkflowTest` (9), `HelperAdviceTest` (6), `SmsHelperProtocolTest` (5) | who may text, task ownership, reassignment, nothing after close |
 | Record and handover | `PersistenceRestoreTest` (9), `RestoreTest` (2), `HandoverAccuracyTest` (8), `PlaceAndHandoverTest` (4), `LocationDetailTest` (6), `FullIncidentTest` (2) | restart mid-incident, summary wording, landmarks and GPS accuracy |
-| Content and evaluation | `GuidelineContentTest` (8), `WakePhraseTest` (2), `ScenarioSuiteTest` (5), `FeatureAccuracyTest` (1) | guideline text, wake phrase, both scenario suites, the accuracy table below |
+| Content and evaluation | `GuidelineContentTest` (8), `WakePhraseTest` (2), `ScenarioSuiteTest` (5), `FeatureAccuracyTest` (1), `FreshCasesTest` (1) | guideline text, wake phrase, both scenario suites, the accuracy table below, the held-out test runner |
 
-Accuracy on 240 labelled sentences. *Wrong* means the app would say or do something that does
+Accuracy on 246 labelled sentences. *Wrong* means the app would say or do something that does
 not fit; *missed* means it did not recognise the sentence and stays quiet or asks.
 
 | Feature | Cases | Correct | Missed | Wrong |
 |---|---|---|---|---|
-| First-aid topic from a sentence | 84 | 80 | 4 | 0 |
+| First-aid topic from a sentence | 86 | 82 | 4 | 0 |
 | Call result from a sentence | 41 | 41 | 0 | 0 |
-| Arrival time from a sentence | 26 | 26 | 0 | 0 |
+| Arrival time from a sentence | 30 | 30 | 0 | 0 |
 | Landmark from a sentence | 44 | 44 | 0 | 0 |
 | Question about the incident | 15 | 15 | 0 | 0 |
 | Helper text message | 14 | 14 | 0 | 0 |

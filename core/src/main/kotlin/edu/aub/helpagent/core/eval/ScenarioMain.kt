@@ -13,6 +13,7 @@ import java.io.File
  *   gradlew :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"
  *   gradlew :core:run --args="--scenarios ../scenarios --out ../eval-out --llm llama --url http://127.0.0.1:8080"
  *
+ * Use --fresh <csv> to score a held-out sentence set (see FreshCases).
  * Use --suite guided for the Android guided controller and a rules comparator on simulated ports.
  * Writes metrics.csv, results.json, events.jsonl and agent-steps.jsonl.
  */
@@ -20,6 +21,8 @@ object ScenarioMain {
     @JvmStatic
     fun main(args: Array<String>) {
         val opts = args.toList().windowed(2, 2, partialWindows = true).associate { it[0] to it.getOrElse(1) { "" } }
+        // Held-out sentences written without seeing the code: --fresh <csv> [--out <md>]
+        opts["--fresh"]?.let { FreshCases.main(File(it), File(opts["--out"] ?: "../eval-out/fresh-cases.md")); return }
         val suite = opts["--suite"] ?: "legacy"
         require(suite in setOf("legacy", "guided")) { "Use --suite legacy or --suite guided." }
         val guided = suite == "guided"

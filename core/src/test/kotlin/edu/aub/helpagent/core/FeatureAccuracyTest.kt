@@ -83,6 +83,7 @@ class FeatureAccuracyTest {
             "he is having a seizure" to setOf("seizure"), "she is shaking all over" to setOf("seizure"), "he has epilepsy and is convulsing" to setOf("seizure"),
             // chest pain
             "he has chest pain" to setOf("chest_pain"), "she says her chest hurts" to setOf("chest_pain"), "I think it is a heart attack" to setOf("chest_pain"),
+            "my dad grabbed his chest and is sweating a lot" to setOf("chest_pain"), "she is clutching her chest" to setOf("chest_pain"),
             // burn
             "she burned her hand" to setOf("burn"), "boiling water spilled on him" to setOf("burn"), "he has a burn on his arm" to setOf("burn"),
             // fall / head / neck
@@ -161,6 +162,7 @@ class FeatureAccuracyTest {
             "ten minutes" to 10, "10 minutes" to 10, "about 15 min" to 15, "they said twenty minutes" to 20, "twenty five minutes" to 25, "twenty-five minutes" to 25,
             "in 5 mins" to 5, "one minute" to 1, "forty minutes" to 40, "ten to fifteen minutes" to 15, "15-20 minutes" to 20, "half an hour" to 30, "an hour" to 60,
             "one hour" to 60, "two hours" to 120, "an hour and a half" to 90, "1 hour 20 minutes" to 80, "thirteen minutes" to 13,
+            "a quarter of an hour" to 15, "about a quarter of an hour" to 15, "three quarters of an hour" to 45, "an hour and a quarter" to 75,
             // no explicit time: must stay unknown
             "soon" to null, "they are coming" to null, "a few minutes" to null, "a couple of minutes" to null, "he is 40 years old" to null, "there are 3 people" to null,
             "at 5 pm" to null, "room 12" to null,
