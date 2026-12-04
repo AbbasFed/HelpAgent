@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -41,18 +42,34 @@ class RealUserCasesTest {
     }
 
     @Test
-    fun `the first-aid steps for the first description are not cut by the call, and the call is shown, not spoken`() = runTest {
-        // Found on the phone: the call tool stopped the speech to say "I'm calling X now", so the steps were
-        // never heard, and the call itself cut the announcement after "I'm".
+    fun `call first - the first description dials at once, and its steps are said when the call ends`() = runTest {
+        // Decided on the phone: nothing is read before the first call, and "I'm calling X now" is only shown
+        // (spoken, it was cut by the call after "I'm" and it had stopped the steps).
         val h = app(); h.start()
         h.send(Event.UserSpeech("my friend is lying on the floor and his lips are turning blue"))
         assertEquals(1, h.dialer.dialed.size)
         val steps = h.config.cards.topic("not_breathing")!!.say
-        val at = h.speaker.spoken.indexOfFirst { steps in it }
-        assertTrue(at >= 0, "the steps were not spoken: ${h.speaker.spoken}")
-        assertTrue(h.speaker.stops.none { it > at }, "speech was stopped after the steps started: stops ${h.speaker.stops}")
+        assertTrue(h.speaker.spoken.none { steps in it }, "steps were read before the call: ${h.speaker.spoken}")
         assertTrue(h.speaker.spoken.none { "I'm calling" in it }, "${h.speaker.spoken}")
         assertTrue(h.state.lastSpoken.orEmpty().startsWith("Calling "), "the screen shows the call: ${h.state.lastSpoken}")
+        assertEquals(listOf("not_breathing"), h.state.journal.filter { it.type == "guidance" }.map { it.text }, "the steps are offered on screen")
+
+        // Input: the call ends unanswered. Expected: the steps first, then the call result, said once.
+        h.send(Event.CallEnded(h.state.activeCall!!.id, 25, 0))
+        val after = h.speaker.spoken
+        val at = after.indexOfFirst { steps in it }
+        assertTrue(at >= 0 && after.indexOfFirst { "Nobody picked up" in it } > at, "$after")
+        assertNull(h.state.deferredSpeech)
+        h.send(Event.CallOutcome("x", AttemptResult.NO_ANSWER))
+        assertEquals(1, h.speaker.spoken.count { steps in it }, "the steps were said twice")
+    }
+
+    @Test
+    fun `with no signal the steps are said at once, since no call can be placed`() = runTest {
+        val h = app(); h.signal.available = false; h.start()
+        h.send(Event.UserSpeech("my friend is lying on the floor and his lips are turning blue"))
+        assertEquals(0, h.dialer.dialed.size)
+        assertTrue(h.speaker.spoken.any { h.config.cards.topic("not_breathing")!!.say in it }, "${h.speaker.spoken}")
     }
 
     @Test

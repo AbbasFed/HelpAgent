@@ -417,6 +417,8 @@ class IncidentCoordinator(
             AttemptResult.REACHED_NOT_CONFIRMED -> speak("Okay, they answered but didn't confirm help. " + retryMessage(s))
             AttemptResult.INITIATED -> Unit
         }
+        // No call-log result came (the user reported it): the held steps follow the result.
+        speakHeldSteps(now)
     }
 
     /**
@@ -438,6 +440,8 @@ class IncidentCoordinator(
         }
         if (!attempt.isActive || store.current.phase != IncidentPhase.ACTIVE) return
         ctx.speaker.stop()
+        // Call first: the steps held back while this call was placed come before its result.
+        speakHeldSteps(now)
         when {
             event.connectedS == 0 -> {
                 applyOutcome(event.attemptId, AttemptResult.NO_ANSWER, null, now, lead = "Nobody picked up at $name. It rang for $total. ")
@@ -459,6 +463,16 @@ class IncidentCoordinator(
                 interactions++
             }
         }
+        // A model suggestion asked while the phone was ringing was held with everything else. It is asked
+        // again only when nobody answered: after an answered call the open question is the call result, and
+        // a "yes" must never be read as two different answers.
+        store.current.pendingQuestion?.takeIf { it.kind == QuestionKind.TOPIC_CONFIRM }?.let { ctx.speaker.speak(it.text) }
+    }
+
+    private fun speakHeldSteps(now: Long) {
+        val text = store.current.deferredSpeech ?: return
+        store.update { it.copy(deferredSpeech = null, lastSpoken = text).withJournal(now, "say", text) }
+        ctx.speaker.speak(text)
     }
 
     private fun retryMessage(s: edu.aub.helpagent.core.model.IncidentState): String {

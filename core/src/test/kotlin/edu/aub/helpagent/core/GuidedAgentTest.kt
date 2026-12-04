@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The app as the user meets it: explain first, fixed guidance only, the model may only suggest. */
@@ -49,7 +50,10 @@ class GuidedAgentTest {
         assertTrue(h.state.observations.any { it.field == "report" && "bleeding from his arm" in it.text })
         assertEquals(1, h.state.observations.count { "bleeding from his arm" in it.text }, "stored once, not twice")
         assertEquals(1, h.dialer.dialed.size)
-        assertTrue("Press hard on the wound" in h.said)
+        // Call first: the steps are held while the phone rings and said when the call ends.
+        assertFalse("Press hard on the wound" in h.said, h.said)
+        h.send(Event.CallEnded(h.state.activeCall!!.id, 25, 0))
+        assertTrue("Press hard on the wound" in h.said, h.said)
     }
 
     @Test
@@ -78,6 +82,7 @@ class GuidedAgentTest {
         h.send(Event.UserSpeech("a man collapsed near Jafet library"))
         assertEquals(LocationStatus.RESOLVED, h.state.location.status)
         assertEquals(1, h.dialer.dialed.size)
+        h.send(Event.CallEnded(h.state.activeCall!!.id, 25, 0))
         assertTrue("Jafet Library" in h.said && "Tap both shoulders" in h.said, h.said)
     }
 

@@ -160,6 +160,8 @@ data class IncidentState(
     val described: Boolean = false,
     /** A guidance topic the model suggested and the user has not confirmed yet. */
     val suggestedTopicId: String? = null,
+    /** Call first: first-aid steps held back while the first call was placed, said when it ends. */
+    val deferredSpeech: String? = null,
 ) {
     val hasStarted: Boolean
         get() = described || phase != IncidentPhase.ACTIVE || contactAttempts.isNotEmpty() ||
