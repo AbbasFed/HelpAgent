@@ -109,7 +109,10 @@ data class TimerState(
 
 /** What the app is currently waiting for from the user. */
 @Serializable
-enum class QuestionKind { NONE, LOCATION, PLACE_CLARIFY, CALL_OUTCOME, FREE_TEXT, HANDOVER_CORRECTION, DESCRIBE, TOPIC_CONFIRM, RESPONDER_CONFIRM }
+enum class QuestionKind { NONE, LOCATION, PLACE_CLARIFY, CALL_OUTCOME, FREE_TEXT, HANDOVER_CORRECTION, DESCRIBE, TOPIC_CONFIRM, RESPONDER_CONFIRM, DISPATCH_INSTRUCTIONS }
+
+@Serializable
+data class GuideRequest(val topicId: String, val at: Long)
 
 @Serializable
 data class PendingQuestion(val kind: QuestionKind, val text: String, val options: List<String> = emptyList())
@@ -160,6 +163,12 @@ data class IncidentState(
     val described: Boolean = false,
     /** A guidance topic the model suggested and the user has not confirmed yet. */
     val suggestedTopicId: String? = null,
+    /** Call first: first-aid steps held back while the first call was placed, said when it ends. */
+    val deferredSpeech: String? = null,
+    /** What the person on an answered call told the user to do, as the user reported it (for the handover). */
+    val dispatcherInstructions: List<String> = emptyList(),
+    /** An illustrated guide to show now (e.g. CPR after "they told me to do CPR"); the screen opens it once the voice stops. */
+    val guideRequest: GuideRequest? = null,
 ) {
     val hasStarted: Boolean
         get() = described || phase != IncidentPhase.ACTIVE || contactAttempts.isNotEmpty() ||

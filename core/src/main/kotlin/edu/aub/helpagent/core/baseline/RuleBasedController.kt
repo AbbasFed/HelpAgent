@@ -141,7 +141,7 @@ class RuleBasedController(
             }
         }
         s = ctx.store.current
-        if (s.contactAttempts.isEmpty() && ctx.policy.canCall(s) && s.retry == null) {
+        if (s.contactAttempts.isEmpty() && ctx.policy.canCallAutomatically(s) && s.retry == null) {
             r(ToolNames.FIND_ASSISTANCE_CONTACTS, "need" to "ambulance")
             val contact = ctx.policy.nextContact(ctx.store.current) ?: run { say("I don't have anyone left to call right now."); return }
             val call = r(ToolNames.CALL_DEMO_CONTACT, "contact_id" to contact.id)

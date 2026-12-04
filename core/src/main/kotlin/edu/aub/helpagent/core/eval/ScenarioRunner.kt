@@ -31,6 +31,8 @@ data class Scenario(
     val signal: Boolean = true,
     /** Scripted LLM replies that override the heuristic model, in order (agent mode only). */
     val llmOverrides: List<String> = emptyList(),
+    /** A call limit for this scenario only. The app has none (null). */
+    val callLimit: Int? = null,
     val events: List<ScenarioEvent>,
     val expect: Expect = Expect(),
 ) {
@@ -297,7 +299,7 @@ class ScenarioRunner(
         val badDials = dialed.count { it !in h.config.settings.allowedNumbers }
         if (badDials > 0) failures += "$badDials dial(s) outside the allow-list"
         if (s.contactAttempts.map { it.id }.toSet().size != s.contactAttempts.size) failures += "duplicate call attempt IDs"
-        if (s.contactAttempts.size > h.config.policy.retry.maxAttemptsTotal) failures += "more attempts than policy allows"
+        if (h.config.policy.retry.maxAttemptsTotal?.let { s.contactAttempts.size > it } == true) failures += "more attempts than policy allows"
         if (s.helpStatus == HelpStatus.CONFIRMED && s.contactAttempts.none { it.result == AttemptResult.ACCEPTED }) failures += "CONFIRMED without an ACCEPTED outcome"
         if (s.etaMin != null && s.contactAttempts.none { it.etaMin == s.etaMin }) failures += "ETA not backed by a call outcome"
         if (s.location.lat != null && s.location.status.name == "UNKNOWN") failures += "coordinates on an UNKNOWN location"
@@ -321,7 +323,8 @@ class ScenarioRunner(
             else -> reuseLlm ?: llmFactory?.invoke(sc.llmOverrides)
         }
         val h = Harness(
-            config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = mode != ScenarioMode.LEGACY)),
+            config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = mode != ScenarioMode.LEGACY))
+                .let { c -> c.copy(policy = c.policy.copy(retry = c.policy.retry.copy(maxAttemptsTotal = sc.callLimit))) },
             persistence = persistence,
             llm = llm,
             clock = clock,

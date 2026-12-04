@@ -12,8 +12,9 @@ SCENARIOS = ["01_retry_and_handover", "04_signal_returns", "13_success_then_repe
 
 # Journal entry type -> the rule or approval behind that kind of decision (see docs/ARCHITECTURE.md).
 WHY = {
-    "call": "Rule: allow-listed number only, best contact first (dispatch > ambulance > hospital, nearest), max 3 calls (`PolicyEngine.nextContact`, `canCall`)",
-    "retry": "Rule: retry 30 s after no answer, unless cancelled by the person (`PolicyEngine.retryEligibility`)",
+    "call": "Rule: allow-listed number only, best contact first (dispatch > ambulance > hospital, nearest), one call at a time, no call limit by default, only the person or Settings stops the agent's own calls (`PolicyEngine.nextContact`, `canCall`, `canCallAutomatically`)",
+    "retry": "Rule: retry 30 s after no answer, unless cancelled by the person or Automatic calls is off (`PolicyEngine.retryEligibility`)",
+    "dispatcher": "Person: only the user's report of what the caller said is repeated, as numbered steps; the guide is chosen by word rules (`DispatcherInstructions`)",
     "outcome": "Person: only the person's report of an accepted call confirms help; the phone log can only say \"not answered\"",
     "ask": "Needs the person: the agent asks instead of assuming",
     "guidance": "Rule: fixed first-aid text chosen by word matching, urgent signs first (`GuidanceMatcher`)",

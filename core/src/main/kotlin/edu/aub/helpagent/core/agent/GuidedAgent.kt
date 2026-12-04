@@ -110,15 +110,37 @@ class GuidedAgent(
             else -> StatusAnswers.noted(state)
         }
         logger.log(StepRecord(ctx.clock.now(), state.incidentId, event.describe(), 1, 0, "", "ok", if (matched.isNotEmpty()) "guidance: " + matched.joinToString { it.id } else "no topic", null, null, 0, 0, "fixed"))
-        var out = ControllerOutcome(spoken?.let(::say), steps = results.size + 1, toolResults = results)
-        // Lets the screen offer "show me the steps" under this answer.
-        if (matched.isNotEmpty()) ctx.store.journal("guidance", matched.joinToString(",") { it.id })
+        // Whether a question was open BEFORE this sentence: the call placed below opens "how did the call
+        // go?", and that must not stop the model from looking at the first description (found on the
+        // phone: "his lips are turning blue" got no suggestion because the call had just started).
+        val before = ctx.store.current
+        val questionOpenBefore = before.pendingQuestion != null
 
-        // 4. The policy carries on with location -> contacts -> call.
-        out += sequencer.progress()
+        // 4. Call first. When this sentence can start the first call, nothing is read before dialling:
+        //    the steps are on the screen at once and are said as soon as that call ends. When no call can
+        //    be placed (no signal, nobody to call), the steps are said now, as before.
+        val callExpected = before.contactAttempts.isEmpty() && before.retry == null && ctx.policy.canCallAutomatically(before) &&
+            (before.described || !ctx.config.settings.explainFirst)
+        var out: ControllerOutcome
+        if (callExpected) {
+            val progressed = sequencer.progress()
+            val callPlaced = ctx.store.current.contactAttempts.size > before.contactAttempts.size && ctx.store.current.activeCall != null
+            out = if (callPlaced) {
+                val steps = listOfNotNull(located, if (matched.isNotEmpty()) GuidanceMatcher.say(matched) else null).joinToString(" ").ifEmpty { null }
+                if (steps != null) ctx.store.update { it.copy(deferredSpeech = steps).withJournal(ctx.clock.now(), "agent", "call first: steps held until the call ends") }
+                ControllerOutcome(steps = results.size + 1, toolResults = results)
+            } else ControllerOutcome(spoken?.let(::say), steps = results.size + 1, toolResults = results)
+            // Lets the screen offer "show me the steps" under this answer.
+            if (matched.isNotEmpty()) ctx.store.journal("guidance", matched.joinToString(",") { it.id })
+            out += progressed
+        } else {
+            out = ControllerOutcome(spoken?.let(::say), steps = results.size + 1, toolResults = results)
+            if (matched.isNotEmpty()) ctx.store.journal("guidance", matched.joinToString(",") { it.id })
+            out += sequencer.progress()
+        }
 
-        // 5. Nothing matched and nothing else is being asked: let the model suggest a topic, and ask.
-        if (matched.isEmpty() && !StatusAnswers.isQuestion(text) && llm != null && ctx.store.current.pendingQuestion == null) out += suggest(text)
+        // 5. Nothing matched and nothing else was being asked: let the model suggest a topic, and ask.
+        if (matched.isEmpty() && !StatusAnswers.isQuestion(text) && llm != null && !questionOpenBefore) out += suggest(text)
         return out
     }
 

@@ -29,7 +29,7 @@ class PolicyTest {
 
     @Test
     fun `no answer schedules a retry after 30s and max 3 attempts total`() = runTest {
-        val h = Harness(llm = null)
+        val h = Harness(llm = null, config = edu.aub.helpagent.core.data.ConfigLoader.fromResources(edu.aub.helpagent.core.eval.TEST_SETTINGS).let { c -> c.copy(policy = c.policy.copy(retry = c.policy.retry.copy(maxAttemptsTotal = 3))) })
         h.location.fix = edu.aub.helpagent.core.ports.LocationFix(33.8995, 35.4810, 8.0, 2)
         h.start() // baseline calls immediately
         assertEquals(1, h.state.contactAttempts.size)

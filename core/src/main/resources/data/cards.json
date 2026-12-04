@@ -91,7 +91,14 @@
         "doesnt breathe",
         "not breathe",
         "no pulse",
-        "no heartbeat"
+        "no heartbeat",
+        "lips are blue",
+        "lips turning blue",
+        "lips are turning blue",
+        "blue lips",
+        "gasping",
+        "is gasping",
+        "gasping for air"
       ],
       "say": "If they are not breathing, start chest compressions now. Put both hands on the centre of the chest and push hard and fast, about two pushes every second. Don't stop until help takes over or they start breathing.",
       "steps": [

@@ -125,9 +125,10 @@ class AndroidDialer(
         val hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         val intent = Intent(if (hasPermission) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        // Only the short "Calling X now" is waited for (the tool cut everything else), then the
-        // phone keeps quiet until the call is over so nothing is spoken into the call.
-        speaker?.awaitIdle(3_000)
+        // Wait for what is being said (the first-aid steps for the first description) to finish, then the
+        // phone keeps quiet until the call is over so nothing is spoken into the call. The longest step
+        // takes about 14 s; 3 s cut it on the phone.
+        speaker?.awaitIdle(15_000)
         return try {
             context.startActivity(intent)
             speaker?.holdUntilCallEnds()

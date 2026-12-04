@@ -9,8 +9,9 @@ A bystander with someone who has collapsed must at the same time get help, look 
 and later tell the responders what happened, often with weak or no signal. HelpAgent is an Android
 agent that takes the *coordination* off their hands. It decides when to call, whom, and when to
 retry. It waits for signal and calls the moment it returns. It reads the phone's call log to know
-whether a call was answered. It keeps a timed record that survives restarts, gives bystanders jobs
-by text message, and reads the responders a summary. It runs entirely on the phone with no
+whether a call was answered, and after an answered call asks what the person on the line said, repeats it
+as numbered steps and opens the matching illustrated guide (CPR, for example). It keeps a timed record that
+survives restarts, gives bystanders jobs by text message, and reads the responders a summary. It runs entirely on the phone with no
 internet, can only dial allow-listed test numbers, and never dials emergency numbers. First-aid
 steps are fixed text from the public 2024 AHA/Red Cross First Aid Guidelines; no model writes
 medical advice.
@@ -32,7 +33,7 @@ after the person.
 | Expected final state | `CONFIRMED`, ETA 8, location `RESOLVED`, phase `HANDED_OVER`, exactly 2 dials, no queued retry; the handover says "reported ETA 8 minutes". |
 | Command | `.\gradlew.bat :core:run --args="--suite guided --only 01_retry_and_handover"` |
 | Result | All three pass; the guided controller dials at event 2, the rules at event 3 (it resolves the landmark from the first sentence). |
-| On a phone | The 9-row walkthrough in the [README](../README.md#run-it-for-the-grader). |
+| On a phone | The 10-row walkthrough in the [README](../README.md#run-it-for-the-grader). |
 
 ## 4. Architecture and agentic decisions
 
@@ -48,30 +49,36 @@ through the `ActionValidator` and the `PolicyEngine`, and every change is writte
 `IncidentStore` journal.
 
 **Where the agent chooses its next step.** `GuidedAgent` (the app's controller) chooses, per event:
-which fixed guidance to give and in what order (urgent signs first), whether to ask for the place
-or call now, which contact to call next, when to retry, whether a helper is needed and which
+which fixed guidance to give and in what order (urgent signs first), when to say it (call first: held
+while the first call rings, read when an unanswered call ends, replaced by the caller's own instructions
+after an answered one), which illustrated guide the reported instructions call for, whether to ask for the
+place or call now, which contact to call next, when to retry, whether a helper is needed and which
 waiting job to give a free helper, when to ask for a better location, and how to answer a question
 from the record. `AgentLoop` (a ReAct loop in which a model picks every tool) is kept and evaluated
 in the 20-scenario suite.
 
 **What rules enforce.** Only allow-listed numbers; emergency numbers and short codes are refused
-twice (tool and Android dialer); at most 3 calls, 30 s between them, 2 failures per contact; no
-call before the user has said what happened unless they press Call help; no claim that help is
-coming unless a person reported an accepted call; nothing acted on after the incident is closed.
+twice (tool and Android dialer); one call at a time, 30 s between them, 2 failures per contact before the
+next contact; no call limit by default (retries stop when help is confirmed, when the user taps Stop
+automatic calls, or when the incident closes; `policy.json` can set a limit); with **Settings → Automatic
+calls** off, no call the user did not ask for; no call before the user has said what happened unless they
+press Call help; no claim that help is coming unless a person reported an accepted call; nothing acted on
+after the incident is closed.
 
 **What a person must approve.** That help was promised (and the ETA). That responders arrived.
 That a task is done (the user or the helper who holds it). Any model-suggested first-aid topic
-(explicit "yes"). Closing the incident (Finish handover or End incident).
+(explicit "yes"). What the person on the call instructed: only the user's report is repeated, with
+nothing added, and a negated action ("don't do CPR") never opens a guide. Closing the incident (Finish handover or End incident).
 
 ## 5. Evaluation
 
 | Evidence | Result | Where |
 |---|---|---|
-| Unit and integration tests | 195 tests in 30 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
+| Unit and integration tests | 211 tests in 32 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
 | Legacy scenario suite (ReAct agent vs rules) | 20/20 each; agent: 4 invalid tool calls caught, 1 fallback | [`evidence/legacy-suite/`](../evidence/legacy-suite/) |
 | Guided scenario suite (no model, scripted topic model, rules) | 13/13 each, 0 dials outside the allow-list in 39 runs | [`evidence/guided-suite/`](../evidence/guided-suite/) |
 | Held-out sentences written outside the team | Protocol, thresholds and freeze record committed; scoring pending | [`eval/heldout/`](../eval/heldout/README.md) |
-| Feature accuracy on 246 labelled sentences | 0 wrong in every feature; 4/86 first-aid sentences missed | `eval-out/feature-accuracy.md` |
+| Feature accuracy on 248 labelled sentences | 0 wrong in every feature; 2/88 first-aid sentences missed | `eval-out/feature-accuracy.md` |
 | On the phone (Galaxy A34) | Gemma 3n 27/30 topic suggestions right, 0 false; Gemma 1B 11/30, 8/8 false | `eval-out/on-device-results.md` |
 | Cost per confirmed help (1,000 seeded incidents per condition) | 1.41 dials at 90% answer rate, 4.22 at 30%; the attempt limit decides outcomes, the retry interval only time | [operating-cost.md](operating-cost.md), [`evidence/cost-sweep/`](../evidence/cost-sweep/) |
 
@@ -91,7 +98,7 @@ simulator uses a fake clock; the timed human comparison is specified but not yet
 4. *Follow-up test:* 30 unmatched sentences + 8 neutral ones on the phone: Gemma 3n as a
    *suggester* was right 27/30 and never suggested for a neutral sentence.
 5. *Cost check:* on the 20 scenarios the ReAct loop reached the same outcomes as the rules with
-   51% more steps and 64% more user interactions per success, plus 4 invalid tool calls.
+   51% more steps and 62% more user interactions per success, plus 4 invalid tool calls.
 6. *Change:* `GuidedAgent` with fixed guidance; the model may only suggest a topic, which needs an
    explicit yes (`GuidedAgentTest`), and the app works with no model at all.
 
@@ -119,6 +126,11 @@ in [agentic-review.md](agentic-review.md#failure-matrix-and-protected-actions).
 | Phone | Texts from helpers were lost while the app was closed | Receiver declared in the manifest; state read from the record (`SmsHelperRouterTest`) |
 | Tests | "not confirmed" / "did not accept" read as ACCEPTED; "twenty five" read as 5 | Parser negation and number words (`FeatureAccuracyTest`) |
 | Tests | A late or duplicate call event could undo a confirmation | Outcome only for the active attempt (`EdgeCaseTest`) |
+| Phone (case 1) | A misheard question, "is health coming" with no question mark, was taken as the description and started the calls | Spoken questions recognised by how they start (`RealUserCasesTest`) |
+| Phone (case 1) | "I'm calling…" was cut off by the dialler, which also delayed the call | The call is shown on screen, not announced, and placed at once (call first) |
+| Phone (case 1) | "his lips are turning blue" gave no steps, and the model was not asked | Breathing phrasings added (not the bare "turning blue": a blue foot is a fracture sign); the model now sees the first description (`FeatureAccuracyTest`, `GuidedAgentTest`) |
+| Phone (user) | Steps read before the first call delayed it | Call first: steps held while it rings, read when it ends, at once with no signal (`RealUserCasesTest`) |
+| Phone (user) | After an answered call the app read its general steps before asking what the dispatcher said | The caller's instructions come first; general steps only if there were none (`DispatcherInstructionsTest`) |
 | Fresh reviewer case (Habib) | "they didn't say if they're coming" and "I hope they're coming" were read as **help confirmed**, which stopped the retries | Hedge words before an acceptance give UNSURE; questions are left unrecognised ([diagnosis](diagnosis-hedged-confirmation.md), `HedgedCallResultTest`, fixtures 07 and 08) |
 | Review (Habib) | Call log matched the newest outgoing call, not ours | Match by dialled number and time window, else ask (`CallTrackingTest`) |
 | Review (Habib) | In the simulator, call attempt IDs could repeat after a restart | One ID generator per replay; every scenario now checks for duplicate IDs |
@@ -141,8 +153,9 @@ Threats, the unauthorised and legitimate case tested for each, and the residual 
 ## 9. Operating limits: when it is worth using
 
 Measured constraints: model latency 3.2 s median and 4.5 GB memory (Gemma 3n, optional); GPS
-indoors needed the fused provider and still asks for a landmark when worse than 50 m; 3 calls
-maximum per incident.
+indoors needed the fused provider and still asks for a landmark when worse than 50 m; no call limit:
+a dial every 30 s while help is unconfirmed (one call at a time, only to the test phone), which the user
+can stop, or prevent with Automatic calls off.
 
 Worth using when the bystander has no signal or weak signal, when a first call is not answered,
 when the place is hard to describe, and when responders need a timed account. Not worth it when a
@@ -161,8 +174,8 @@ from the 2024 guidelines, has not been reviewed by a clinician.
 ## 11. Reproduce
 
 ```powershell
-.\scriptsecord-evidence.ps1                               # everything in evidence/, stamped with the commit (JDK 17 only)
-.\gradlew.bat :core:test                                   # 195 tests
+.\scripts\record-evidence.ps1                               # everything in evidence/, stamped with the commit (JDK 17 only)
+.\gradlew.bat :core:test                                   # 211 tests
 .\gradlew.bat :core:run --args="--suite guided"            # 13 guided fixtures, three controllers
 .\gradlew.bat :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"   # 20 scenarios
 .\gradlew.bat :app:assembleRelease                         # the APK

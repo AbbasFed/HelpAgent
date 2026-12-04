@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The app as the user meets it: explain first, fixed guidance only, the model may only suggest. */
@@ -49,7 +50,10 @@ class GuidedAgentTest {
         assertTrue(h.state.observations.any { it.field == "report" && "bleeding from his arm" in it.text })
         assertEquals(1, h.state.observations.count { "bleeding from his arm" in it.text }, "stored once, not twice")
         assertEquals(1, h.dialer.dialed.size)
-        assertTrue("Press hard on the wound" in h.said)
+        // Call first: the steps are held while the phone rings and said when the call ends.
+        assertFalse("Press hard on the wound" in h.said, h.said)
+        h.send(Event.CallEnded(h.state.activeCall!!.id, 25, 0))
+        assertTrue("Press hard on the wound" in h.said, h.said)
     }
 
     @Test
@@ -78,6 +82,7 @@ class GuidedAgentTest {
         h.send(Event.UserSpeech("a man collapsed near Jafet library"))
         assertEquals(LocationStatus.RESOLVED, h.state.location.status)
         assertEquals(1, h.dialer.dialed.size)
+        h.send(Event.CallEnded(h.state.activeCall!!.id, 25, 0))
         assertTrue("Jafet Library" in h.said && "Tap both shoulders" in h.said, h.said)
     }
 
@@ -145,7 +150,7 @@ class GuidedAgentTest {
 
     @Test
     fun `model suggestion is asked, not acted on, and yes gives the fixed text`() = runTest {
-        val llm = FakeLlmClient(listOf("burn"))
+        val llm = FakeLlmClient(listOf("none", "burn"))
         val h = app(llm); h.start(); h.send(Event.UserSpeech("we need help"))
         h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))
         h.send(Event.UserSpeech("she touched the stove"))
@@ -157,9 +162,19 @@ class GuidedAgentTest {
     }
 
     @Test
+    fun `the first description gets a model suggestion even though it starts the call`() = runTest {
+        // Found on the phone: the call opened "how did the call go?" first, so the model was never asked.
+        val h = app(FakeLlmClient(listOf("not_breathing")))
+        h.start(); h.send(Event.UserSpeech("his face looks grey and he will not wake up properly"))
+        assertEquals(1, h.dialer.dialed.size, "the call is not delayed or skipped")
+        assertEquals(QuestionKind.TOPIC_CONFIRM, h.state.pendingQuestion?.kind)
+        assertTrue(h.speaker.spoken.any { "Do you need steps for not breathing?" in it }, "${h.speaker.spoken}")
+    }
+
+    @Test
     fun `polite requests and uncertain replies do not approve a suggested topic`() = runTest {
         for (reply in listOf("please", "please tell me where I am", "okay, where am I?", "yes?", "yes?!")) {
-            val h = app(FakeLlmClient(listOf("burn")))
+            val h = app(FakeLlmClient(listOf("none", "burn")))
             h.start()
             h.send(Event.UserSpeech("we need help"))
             h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 10))

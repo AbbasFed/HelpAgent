@@ -35,8 +35,8 @@ class CallNumbersTest {
     private val oldNumbers = mapOf("test1" to "+96170000001", "test2" to "+96170000002", "test3" to "+96170000003")
     private val newNumbers = mapOf("test1" to "+96170000009", "test2" to "", "test3" to "")
 
-    private fun app(): Harness =
-        Harness(config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = true)), llm = null, controllerFactory = { h -> GuidedAgent(null, h.executor, h.ctx) })
+    private fun app(callLimit: Int? = null): Harness =
+        Harness(config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = true)).let { c -> c.copy(policy = c.policy.copy(retry = c.policy.retry.copy(maxAttemptsTotal = callLimit))) }, llm = null, controllerFactory = { h -> GuidedAgent(null, h.executor, h.ctx) })
             .also { it.location.fix = LocationFix(33.8995, 35.4810, 8.0, 2) }
 
     @Test
@@ -101,14 +101,15 @@ class CallNumbersTest {
 
     @Test
     fun `after the last allowed call, the app never says that pressing Call help will try again`() = runTest {
-        val h = app(); h.start(); h.send(Event.UserSpeech("my friend fell"))
+        // The limit is optional (none by default); this checks the wording when policy.json sets one.
+        val h = app(callLimit = 3); h.start(); h.send(Event.UserSpeech("my friend fell"))
         // Input: every allowed call goes unanswered, then the user presses Call help and asks about help.
-        repeat(h.config.policy.retry.maxAttemptsTotal) {
+        repeat(3) {
             val call = h.state.activeCall ?: run { h.send(Event.Button(ButtonKind.CALL_HELP)); h.state.activeCall!! }
             h.send(Event.CallOutcome(call.id, AttemptResult.NO_ANSWER))
             h.state.retry?.let { r -> h.clock.advance(60_000); h.send(Event.RetryDue(r.contactId)) }
         }
-        assertEquals(h.config.policy.retry.maxAttemptsTotal, h.state.contactAttempts.size)
+        assertEquals(3, h.state.contactAttempts.size)
         val dialled = h.dialer.dialed.size
         val spoken = h.speaker.spoken.size
         h.send(Event.Button(ButtonKind.CALL_HELP))

@@ -83,6 +83,7 @@ class FeatureAccuracyTest {
             "he is having a seizure" to setOf("seizure"), "she is shaking all over" to setOf("seizure"), "he has epilepsy and is convulsing" to setOf("seizure"),
             // chest pain
             "he has chest pain" to setOf("chest_pain"), "she says her chest hurts" to setOf("chest_pain"), "I think it is a heart attack" to setOf("chest_pain"),
+            "his foot is turning blue" to setOf(), "my friend is lying on the floor and his lips are turning blue" to setOf("not_breathing"),
             "my dad grabbed his chest and is sweating a lot" to setOf("chest_pain"), "she is clutching her chest" to setOf("chest_pain"),
             // burn
             "she burned her hand" to setOf("burn"), "boiling water spilled on him" to setOf("burn"), "he has a burn on his arm" to setOf("burn"),
