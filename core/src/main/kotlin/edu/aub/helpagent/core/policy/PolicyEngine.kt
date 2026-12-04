@@ -17,7 +17,7 @@ import kotlin.math.sqrt
  * Deterministic rules from section 5 of the spec, driven by policy.json.
  * The LLM never decides any of this; it only gets the result as "allowed actions".
  */
-class PolicyEngine(private val config: AppConfig) {
+class PolicyEngine(private val config: AppConfig, val automatedCallsEnabled: Boolean = true) {
 
     val policy get() = config.policy
 
@@ -29,6 +29,7 @@ class PolicyEngine(private val config: AppConfig) {
     }
 
     fun retryEligibility(state: IncidentState): RetryDecision = when {
+        !automatedCallsEnabled -> RetryDecision.NotEligible("calls use the phone dialer")
         // Once responders are here or the incident is closed, nothing is called again.
         state.phase != IncidentPhase.ACTIVE -> RetryDecision.NotEligible("the incident is no longer active")
         state.activeCall != null -> RetryDecision.NotEligible("a call is active")
@@ -42,7 +43,7 @@ class PolicyEngine(private val config: AppConfig) {
     }
 
     fun canCall(state: IncidentState): Boolean =
-        state.activeCall == null &&
+        automatedCallsEnabled && state.activeCall == null &&
             state.helpStatus != HelpStatus.CONFIRMED &&
             state.signalAvailable &&
             state.phase == IncidentPhase.ACTIVE &&
@@ -54,6 +55,7 @@ class PolicyEngine(private val config: AppConfig) {
      * help", so it never suggests a button that would do nothing.
      */
     fun noCallReason(state: IncidentState): String? = when {
+        !automatedCallsEnabled -> "Tap Call Red Cross to open the phone dialer."
         state.phase != IncidentPhase.ACTIVE -> "The responders are already here, so I won't call anyone else."
         config.directory.contacts.none { config.settings.numberFor(it) != null } ->
             "No phone numbers are set, so I can't call anyone. Add one in Settings."

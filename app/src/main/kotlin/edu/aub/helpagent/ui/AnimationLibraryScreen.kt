@@ -59,7 +59,7 @@ internal fun AnimationLibraryScreen(fromIncident: Boolean, onClose: () -> Unit) 
         modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
-                title = { Text(if (selected == null) "Browse animations" else "Animation preview") },
+                title = { Text(if (selected == null) if (fromIncident) "Receiving instructions" else "Browse animations" else "Animation preview") },
                 navigationIcon = {
                     IconButton(onClick = { if (selected != null) openVisual = null else onClose() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, if (selected != null) "Back to animations" else "Close animations")

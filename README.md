@@ -1,5 +1,11 @@
 # HelpAgent — offline emergency-coordination assistant
 
+## Android call flow
+
+**Call Red Cross · 140** opens Android’s dialer. Place the call from the phone app, then return to HelpAgent and choose the outcome. **No answer** and **Answered, but no help** go to chat. **Answered — show instructions** opens the animation library. The camera sits beside the message field and uses the optional photo-capable model.
+
+The automatic test-contact and retry walkthrough below describes the earlier evaluation APK from commit `6a21452`. The simulator still exercises that workflow. Use consenting test contacts and the earlier comparison APK for paired phone trials. Exercise the new UI in a simulator or with call-outcome buttons after backing out of the phone dialer.
+
 Android app for the *Agentic Systems* course (AUB). You tell it what happened; it finds where you
 are, calls for help and keeps trying until someone confirms, walks you through illustrated
 first-aid steps, and reads a summary to the responders. Everything runs on the phone with no

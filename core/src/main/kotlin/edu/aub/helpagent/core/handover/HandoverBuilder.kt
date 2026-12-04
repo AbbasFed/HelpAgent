@@ -93,7 +93,7 @@ class HandoverBuilder(private val config: AppConfig) {
 
         // 6. Help status + ETA
         val contactName = s.confirmedContactId?.let { id -> config.directory.contacts.firstOrNull { it.id == id }?.name }
-        val helpLine = when (s.helpStatus) {
+        val helpLine = s.redCrossCall?.summary ?: when (s.helpStatus) {
             HelpStatus.CONFIRMED -> "Help confirmed by ${contactName ?: "a contact"}" +
                 (s.etaMin?.let { ", reported ETA $it minutes" } ?: ", ETA unknown") + "."
             HelpStatus.REACHED_NOT_CONFIRMED -> "A contact was reached but did not confirm help."

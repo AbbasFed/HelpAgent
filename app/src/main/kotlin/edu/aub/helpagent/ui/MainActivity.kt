@@ -43,8 +43,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         requestPermissions.launch(
             buildList {
-                add(Manifest.permission.CALL_PHONE); add(Manifest.permission.ACCESS_FINE_LOCATION); add(Manifest.permission.RECORD_AUDIO)
-                add(Manifest.permission.READ_PHONE_STATE); add(Manifest.permission.READ_CALL_LOG)
+                add(Manifest.permission.ACCESS_FINE_LOCATION); add(Manifest.permission.RECORD_AUDIO)
+                add(Manifest.permission.READ_PHONE_STATE)
                 add(Manifest.permission.SEND_SMS); add(Manifest.permission.RECEIVE_SMS); add(Manifest.permission.READ_PHONE_NUMBERS)
                 if (Build.VERSION.SDK_INT >= 33) { add(Manifest.permission.POST_NOTIFICATIONS); add(Manifest.permission.NEARBY_WIFI_DEVICES) }
             }.toTypedArray()

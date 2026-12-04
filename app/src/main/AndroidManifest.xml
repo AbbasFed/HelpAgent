@@ -6,13 +6,10 @@
          phone serves on its own Wi-Fi hotspot, so it is needed for that local page only. Nothing in the app talks
          to the internet; Google's telemetry library is excluded in build.gradle.kts and the build checks it. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    <!-- Only to read the duration of the calls this app placed (answered or not). -->
-    <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <!-- Helpers by text message: send a task, read the one-digit reply (only while a helper session is open). -->
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
