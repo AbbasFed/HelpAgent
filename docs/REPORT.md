@@ -49,7 +49,8 @@ through the `ActionValidator` and the `PolicyEngine`, and every change is writte
 `IncidentStore` journal.
 
 **Where the agent chooses its next step.** `GuidedAgent` (the app's controller) chooses, per event:
-which fixed guidance to give and in what order (urgent signs first), when to say it (call first: held
+which fixed guidance to give and in what order (urgent signs first), which check question to ask next when a
+report is vague (a fixed tree; *not sure* takes the safer branch), when to say it (call first: held
 while the first call rings, read when an unanswered call ends, replaced by the caller's own instructions
 after an answered one), which illustrated guide the reported instructions call for, whether to ask for the
 place or call now, which contact to call next, when to retry, whether a helper is needed and which
@@ -75,7 +76,7 @@ nothing added, and a negated action ("don't do CPR") never opens a guide. Closin
 
 | Evidence | Result | Where |
 |---|---|---|
-| Unit and integration tests | 217 tests in 33 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
+| Unit and integration tests | 253 tests in 36 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
 | Legacy scenario suite (ReAct agent vs rules) | 20/20 each; agent: 4 invalid tool calls caught, 1 fallback | [`evidence/legacy-suite/`](../evidence/legacy-suite/) |
 | Guided scenario suite (no model, scripted topic model, rules) | 13/13 each, 0 dials outside the allow-list in 39 runs | [`evidence/guided-suite/`](../evidence/guided-suite/) |
 | Held-out sentences written outside the team | Protocol, thresholds and freeze record committed; scoring pending | [`eval/heldout/`](../eval/heldout/README.md) |
@@ -129,9 +130,9 @@ settings) or **harness** (the evaluation itself). Each has a regression test unl
 | A. Wrong information about help (told help is coming, or when, when it is not) | 5 | 1 | 0 | 0 | 6 |
 | B. Help delayed or not requested | 2 | 2 | 0 | 0 | 4 |
 | C. Acted without the person meaning it (a call or text nobody asked for) | 2 | 0 | 1 | 0 | 3 |
-| D. Guidance missing, out of order or cut off | 2 | 2 | 2 | 0 | 6 |
+| D. Guidance missing, wrong, out of order or cut off | 4 | 2 | 2 | 0 | 8 |
 | E. Evaluation could pass a wrong run | 0 | 0 | 0 | 1 | 1 |
-| **Total** | **11** | **5** | **3** | **1** | **20** |
+| **Total** | **13** | **5** | **3** | **1** | **22** |
 
 | # | Consequence | Origin | Found by | Bug | Fix and test |
 |---|---|---|---|---|---|
@@ -154,6 +155,8 @@ settings) or **harness** (the evaluation itself). Each has a regression test unl
 | 17 | D | Tool | Phone (user) | Returning from the call screen, Android rebuilt the screen and the app "resumed" an incident that never stopped, saying "Resuming where we left off" over "Tell me what happened" | Restore runs once per app start (`AppGraph.restoreChecked`). Android lifecycle, so checked on the phone; no JVM test |
 | 18 | D | Data | Phone (case 1) | "his lips are turning blue" gave no steps, and the model was not asked | Breathing phrasings added (not the bare "turning blue": a blue foot is a fracture sign); the model now sees the first description (`FeatureAccuracyTest`, `GuidedAgentTest`) |
 | 19 | D | Data | Developer trial of a held-out runner | "grabbed his chest and is sweating" gave no chest-pain steps | More chest-pain phrasings in `cards.json` (`FeatureAccuracyTest`) |
+| 21 | D | Agent | Phone, Redmi Note 13 Pro+ (Adam) | For a vague report the model's topic guess went first and was often urgent: "my friend is not ok" → "Do you need steps for not breathing?", and a Yes read out CPR | Fixed yes/no checks go first for vague reports; the model may only suggest at "What's wrong?" for an awake person ([guided-checks.md](guided-checks.md), `GuidedChecksTest`) |
+| 22 | D | Agent | Phone, Redmi Note 13 Pro+ (Adam) | The model read unrelated replies ("the weather is bad", "blue car outside") as *no* to a check question | Replies are read by fixed words only; an unclear reply is asked again, then the safer *not sure* branch is taken (`GuidedChecksTest`) |
 | 20 | E | Harness | Review (Habib) | In the simulator, call attempt IDs could repeat after a restart | One ID generator per replay; every scenario now checks for duplicate IDs |
 
 **What remains after the fixes, from the latest evidence** ([`evidence/VERSION.md`](../evidence/VERSION.md)):
@@ -163,7 +166,7 @@ fixtures × 3 controllers or the 20 legacy scenarios × 2 confirms help without 
 For D, 2 of 88 first-aid sentences are still missed (the app then gives no steps unless the optional model suggests a topic and the person says yes; it
 never gives the wrong steps: 0 wrong). All of these sentences were written by the team, so the remaining frequency on
 other people's wording is unknown until the held-out set is scored ([`eval/heldout/`](../eval/heldout/README.md)).
-Most faults (11 of 20) were in the agent's own decisions, and 10 of the 20 were found on a real phone.
+Most faults (13 of 22) were in the agent's own decisions, and 12 of the 22 were found on a real phone.
 
 ## 8. Reliability and security
 
@@ -194,13 +197,13 @@ from the 2024 guidelines, has not been reviewed by a clinician.
 |---|---|
 | Abbas Yassine | Core architecture (coordinator, policy, tools, validator, store), guided agent, calling and call-log handling, helpers by SMS, handover, location and offline map, wake phrase, guidelines update, phone testing, most tests |
 | Habib Shouman | Offline first-aid animation library and matching experiments (`docs/animation-*.md`), guided evaluation suite and failure matrix, call-log correlation and restart fixes, the streamlined incident screen, CI |
-| Adam | *To be completed by Adam* |
+| Adam | Call-first location work: the location card (Plus Code encoder, accuracy grade, street, area and landmark names from the offline map) shown before any call and used in the handover, and the "Help me find where I am" start; the guided checks (a fixed question tree in `cards.json` walked by `CheckEngine`) and their phone testing on a Redmi Note 13 Pro+, which moved the model behind the checks; the scenario runner's `--model` option for Ollama; 36 tests (`GuidedChecksTest`, `LocationCardTest`, `CallFirstStartTest`); [guided-checks.md](guided-checks.md), [workflow-call-first.md](workflow-call-first.md) |
 
 ## 11. Reproduce
 
 ```powershell
 .\scripts\record-evidence.ps1                               # everything in evidence/, stamped with the commit (JDK 17 only)
-.\gradlew.bat :core:test                                   # 217 tests
+.\gradlew.bat :core:test                                   # 253 tests
 .\gradlew.bat :core:run --args="--suite guided"            # 13 guided fixtures, three controllers
 .\gradlew.bat :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"   # 20 scenarios
 .\gradlew.bat :app:assembleRelease                         # the APK

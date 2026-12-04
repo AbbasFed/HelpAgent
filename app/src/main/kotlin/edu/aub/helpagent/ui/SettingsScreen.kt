@@ -129,12 +129,13 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
 
             SectionLabel("Assistant mode")
             Panel(Palette.GreyBg) {
-                val modelFound = File(settings.modelPath).exists()
+                // AI mode uses only Gemma 3n (the conversation model below); Gemma 3 1B is not used.
+                val modelFound = File(settings.chatModelPath).exists()
                 ModeRow(
                     selected = settings.agentMode == AgentMode.LLM,
                     title = "AI agent",
                     detail = "Understands what you say with an on-device language model. " +
-                        if (modelFound) "Model file found ✓" else "Model file NOT found — it will fall back to fixed rules.",
+                        if (modelFound) "Gemma 3n found ✓" else "Gemma 3n NOT found: it will run without a model (fixed rules).",
                     warn = !modelFound,
                 ) { vm.setMode(AgentMode.LLM) }
                 ModeRow(
@@ -156,20 +157,7 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
                 }
             }
 
-            SectionLabel("AI model file")
-            Panel(Palette.GreyBg) {
-                var mp by remember { mutableStateOf(settings.modelPath) }
-                OutlinedTextField(mp, { mp = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Path to the .task file on this phone") })
-                LaunchedEffect(mp) { delay(700); if (mp.trim() != settings.modelPath) vm.setModelPath(mp) }
-                VSpace(6)
-                Text(
-                    if (File(settings.modelPath).exists()) "Found (${File(settings.modelPath).length() / (1024 * 1024)} MB)."
-                    else "Not found. Copy it with:  adb push gemma3-1b-it-int4.task /data/local/tmp/llm/",
-                    fontSize = 13.sp, color = Palette.Muted, lineHeight = 18.sp,
-                )
-            }
-
-            SectionLabel("Conversation model (text + photos)")
+            SectionLabel("AI model file (Gemma 3n, text + photos)")
             Panel(Palette.GreyBg) {
                 var cp by remember { mutableStateOf(settings.chatModelPath) }
                 OutlinedTextField(cp, { cp = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Path to the Gemma 3n .task file") })

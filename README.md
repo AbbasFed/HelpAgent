@@ -19,6 +19,7 @@ model writes medical advice: the first-aid steps it reads are fixed text taken f
 
 | You want | Read |
 |---|---|
+| **Everything to install, set up and test, step by step**: downloads (APK, model), every feature, one test case covering all of them, every limitation | **[GUIDE.md](GUIDE.md)** |
 | The project in 10 minutes | [docs/REPORT.md](docs/REPORT.md): problem, design, results, failures, limits |
 | Each claim, the command that reproduces it, and the committed result | [docs/evidence-map.md](docs/evidence-map.md) |
 | To run it on a phone | [Run it (for the grader)](#run-it-for-the-grader) below |
@@ -43,7 +44,7 @@ model writes medical advice: the first-aid steps it reads are fixed text taken f
 you can answer (yours or a friend's) lets you see the calling and helper features; everything else
 works with one phone.
 
-1. **Install:** copy `HelpAgent-1.0.1.apk` (from the submission or the GitHub release `v1.0.1`) to the phone and
+1. **Install:** copy `HelpAgent-1.0.2.apk` (from the submission or the GitHub release `v1.0.2`) to the phone and
    open it. Android asks to allow installing from this source once: allow it, then tap **Install**.
 2. **First start:** allow the permissions it asks for (calls, location, microphone, text messages,
    notifications). Each one is explained in the app; nothing is sent to the internet.
@@ -59,8 +60,9 @@ works with one phone.
 
 | Do this | You should see / hear |
 |---|---|
-| Tap **Start incident** (airplane mode on) | It tries to call first. No signal: "There's no signal right now. I'll call the moment it's back. Tell me what happened, and I'll guide you." (With signal it rings the second phone at once, before asking anything.) |
-| Type or say "my friend fell and is bleeding from his arm" | The bleeding steps are spoken at once. Tap **First aid** for the animated step-by-step guide. |
+| Look under the home-screen buttons | The **location card**: Plus Code, GPS accuracy, street and area names from the offline map. |
+| Tap **Call for help now** (airplane mode on) | It tries to call first. No signal: "There's no signal right now. I'll call the moment it's back. Tell me what happened, and I'll guide you." (With signal it rings the second phone at once, before asking anything.) |
+| Type or say "my friend fell and is bleeding from his arm" | The bleeding steps are spoken at once. Tap **First aid** for the animated step-by-step guide. (A vague report such as "my friend collapsed" gets yes/no checks instead: "Do they respond?", "Are they breathing normally?") |
 | Turn airplane mode off | It calls the second phone at once. Nothing is spoken during a call. |
 | Don't answer the second phone | "Nobody picked up", and it tries again in 30 seconds, until someone confirms help (there is no call limit; **Stop automatic calls** ends the retries). |
 | Answer, then say "they accepted, 8 minutes" (or tap **Accepted** and enter 8) | "Help is confirmed", with the arrival time. The main button becomes **Responders are here**. Then: "Did they give you any instructions?" |
@@ -74,14 +76,18 @@ Optional: **More → Get someone nearby to help** (a second phone texts JOIN and
 by voice** ("Help me, agent" with the app closed), and the AI model below, which is not in the APK:
 without it the app runs its rule-based mode, which has the same calls, safety rules and guidance.
 
-**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 217 unit tests and both
+The full test case, with every step and expected result, is in [GUIDE.md section 6](GUIDE.md#6-the-full-test-case-about-25-minutes); the other start (**Help me find where I am**) reads your location and calls nobody until asked.
+
+**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 253 unit tests and both
 scenario suites (20 + 13) on any computer with JDK 17 (see Build below).
 
 ## What it does
 
 | Feature | How it works |
 |---|---|
-| Call first | **Start incident** (the button or the Start now shortcut) dials at once, before anything is asked, and nothing is spoken over a call. What happened is asked straight away when there is no signal, or when the call ends (after the call result and the caller's instructions if it was answered); the first-aid steps follow at once. The wake phrase and **Automatic calls** off ask first, so a false wake rings nobody. |
+| Location card and "find where I am" | While the app is open the GPS keeps a location card ready: Plus Code, accuracy (never claimed better than 10 m), street, area and nearby landmarks from the offline map, in English and Arabic map names. **Help me find where I am** reads it aloud and opens the map without calling anyone. The handover uses the card. |
+| Guided checks | For a vague report ("he collapsed", "what do I do?") the app asks a fixed yes/no question tree (responding? breathing normally? face drooping? chest pain?) and code picks the fixed guide from the answers; *not sure* takes the safer branch; replies are read by fixed words only ([docs/guided-checks.md](docs/guided-checks.md)). |
+| Call first | **Call for help now** (the button or the Start now shortcut) dials at once, before anything is asked, and nothing is spoken over a call. What happened is asked straight away when there is no signal, or when the call ends (after the call result and the caller's instructions if it was answered); the first-aid steps follow at once. The wake phrase and **Automatic calls** off ask first, so a false wake rings nobody. |
 | Location | GPS first; otherwise you name a landmark, matched against an offline list of 32 places. Two places with the same name trigger "which one?". |
 | Calling | Picks the best contact (dispatch, then ambulance, then hospital; nearest first) and retries every 30 s until someone confirms help, the user taps **Stop automatic calls**, or the incident ends. There is no call limit by default (`policy.json` can set one). **Settings → Automatic calls** off: the agent never dials by itself; only **Call help now** or "call an ambulance" place a call. |
 | Calling safety | Only the allow-listed test numbers can be dialled. Emergency numbers and short codes are refused at tool level, even if typed into Settings. |
@@ -130,7 +136,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools 36). The Gradle wrap
 ```powershell
 $env:JAVA_HOME = "C:\Users\<you>\.jdks\jdk-17.0.21+9"     # or any JDK 17
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat :core:test            # 217 JVM tests
+.\gradlew.bat :core:test            # 253 JVM tests
 .\gradlew.bat :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -150,9 +156,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 1. Open the app and grant the permissions it asks for.
-2. **Settings ▸ Phones this app may call**: enter your own test phones, with country code.
+2. **Settings ▸ Phone this app may call ▸ Test phone**: your own test phone, with country code. **Automatic calls** stays on.
 3. **Settings ▸ This phone's number**: needed for the "text JOIN" helper code.
-4. **Settings ▸ Assistant mode**: *Rule-based* needs no model. *AI agent* uses the model below.
+4. **Settings ▸ Assistant mode**: *Rule-based* needs no model. *AI agent* uses Gemma 3n below (it shows "Gemma 3n found ✓").
 5. **Settings ▸ Voice**: pick an offline voice.
 
 Optional model, for topic suggestions and photos (about 3.1 GB, needs about 4.5 GB of memory
@@ -190,15 +196,15 @@ are acted on.
 
 ## Tests and measured accuracy
 
-`.\gradlew.bat :core:test` runs 217 tests in 33 classes (about 2 minutes). The main groups:
+`.\gradlew.bat :core:test` runs 253 tests in 36 classes (about 2 minutes). The main groups:
 
 | Group | Classes (tests) | Covers |
 |---|---|---|
-| Agent behaviour | `GuidedAgentTest` (21), `RealUserCasesTest` (16), `DispatcherInstructionsTest` (8), `AgentFlowTest` (4), `OnDeviceAgentTest` (6) | explain-first and call-first flow, fixed guidance, model suggestions needing a yes, cases found by testing as a real user on the phone, the caller's instructions repeated as steps with the right guide, the ReAct loop |
-| Calls and recovery | `PolicyTest` (9), `CallTrackingTest` (8), `HedgedCallResultTest` (4), `CallNumbersTest` (5), `CallSettingsTest` (4), `CallOnStartTest` (5), `RecoveryAfterSuccessTest` (1), `EdgeCaseTest` (14) | calling on start, retry timing, no limit by default and an optional limit, the Automatic calls switch, call-log matching, hedged replies never confirm help, refused dials, late and repeated events after success, blank and duplicate input |
+| Agent behaviour | `GuidedAgentTest` (21), `RealUserCasesTest` (16), `DispatcherInstructionsTest` (8), `GuidedChecksTest` (19), `AgentFlowTest` (4), `OnDeviceAgentTest` (6) | explain-first and call-first flow, fixed guidance, model suggestions needing a yes, cases found by testing as a real user on the phone, the caller's instructions repeated as steps with the right guide, the ReAct loop |
+| Calls and recovery | `PolicyTest` (9), `CallTrackingTest` (8), `HedgedCallResultTest` (4), `CallNumbersTest` (5), `CallSettingsTest` (4), `CallOnStartTest` (5), `CallFirstStartTest` (6), `RecoveryAfterSuccessTest` (1), `EdgeCaseTest` (14) | calling on start, retry timing, no limit by default and an optional limit, the Automatic calls switch, call-log matching, hedged replies never confirm help, refused dials, late and repeated events after success, blank and duplicate input |
 | Safety and security | `InvariantsTest` (7), `NumberSafetyTest` (5), `SecurityTest` (6), `ValidatorAndParserTest` (7) | only a person completes a task or confirms help; emergency numbers refused; injection-style input; texts after an incident ends |
 | Helpers | `SmsHelperRouterTest` (11), `HelperWorkflowTest` (9), `HelperAdviceTest` (6), `SmsHelperProtocolTest` (5) | who may text, task ownership, reassignment, nothing after close |
-| Record and handover | `PersistenceRestoreTest` (9), `RestoreTest` (2), `HandoverAccuracyTest` (8), `PlaceAndHandoverTest` (4), `LocationDetailTest` (6), `FullIncidentTest` (2) | restart mid-incident, summary wording, landmarks and GPS accuracy |
+| Record and handover | `PersistenceRestoreTest` (9), `RestoreTest` (2), `HandoverAccuracyTest` (8), `PlaceAndHandoverTest` (4), `LocationDetailTest` (6), `LocationCardTest` (11), `FullIncidentTest` (2) | restart mid-incident, summary wording, landmarks and GPS accuracy |
 | Content and evaluation | `GuidelineContentTest` (8), `WakePhraseTest` (2), `ScenarioSuiteTest` (6), `FeatureAccuracyTest` (1), `HeldOutScorerTest` (4), `CostSweepTest` (4) | guideline text, wake phrase, both scenario suites with trace assertions, the accuracy table below, the held-out scorer, the cost sweep |
 
 Accuracy on 248 labelled sentences. *Wrong* means the app would say or do something that does
@@ -234,23 +240,21 @@ sentence; Gemma 3 1B was right 11 times, which is why only Gemma 3n is used.
 
 ## Trying it on a phone
 
-1. Put the phone in airplane mode with the SIM still active, to confirm nothing needs internet.
-2. Press **Start incident**. Nothing is dialled. Say or tap what happened.
-3. The app asks where you are if there is no GPS fix, then calls your first test phone.
-4. Do not answer: it reports "nobody answered" with the ring time and calls again after 30 s.
-5. Answer the next call for a few seconds: it asks whether help was confirmed. Tap **Accepted** or say "they accepted"
-   with the minutes they gave.
-6. Open a first-aid tile and step through it. **Not breathing**, step 4, starts the beat.
-7. Tap **Responders are here** to hear the handover, then **Finish handover**.
-8. Optional: **More → Get someone nearby to help**, scan the code with another phone, reply `1` then `2`.
+The step-by-step test case (call first, no answer, guided checks, hedged reply, confirmation, the dispatcher's
+instructions and the CPR guide, handover, no signal, find where I am, Automatic calls off, "Help me, agent",
+restart, helpers, the AI model), with the expected result at every step, is in
+[GUIDE.md section 6](GUIDE.md#6-the-full-test-case-about-25-minutes).
 
 ## Known limits
+
+The full list, including the wake phrase (volume, the recogniser's beep, the lock screen) and language, is in
+[GUIDE.md section 7](GUIDE.md#7-limitations). In short:
 
 - First-aid text is unreviewed, and the drawings are simple pictograms.
 - Tested on one phone model. Hotspot behaviour and speech recognition vary between makers.
 - Not yet verified on a device: an answered call, a real camera photo, a helper joining by text
   from a second phone, the Wi-Fi helper page.
-- Speech recognition is English only.
+- English only: speech, word matching, the model and the voice. Arabic is not understood.
 - Call results said in words are read by word lists. Hedged replies ("I hope they're coming") are
   kept unconfirmed, but unusual phrasing can still be missed; tapping the answer is the dependable path.
 - Security residual risks (anyone can text JOIN while a helper session is open, sender IDs can be
@@ -258,5 +262,5 @@ sentence; Gemma 3 1B was right 11 times, which is why only Gemma 3n is used.
   [docs/threat-model.md](docs/threat-model.md).
 - Text-message helpers cannot be detected walking away; they leave by replying `0`.
 - With Gemma 3n loaded the app uses about 4.5 GB of memory, so the phone closes other apps.
-- `OnDeviceAgent` and the Gemma 1B path remain in the code and tests but are no longer used by
-  the app.
+- `OnDeviceAgent` remains in the code and tests but is not used by the app; AI mode uses only Gemma 3n
+  (Gemma 3 1B was measured and dropped).
