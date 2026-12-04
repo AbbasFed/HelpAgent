@@ -1,5 +1,6 @@
 package edu.aub.helpagent.core.coordinator
 
+import edu.aub.helpagent.core.agent.StatusAnswers
 import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.model.AttemptResult
@@ -663,6 +664,13 @@ class IncidentCoordinator(
         val said = Event.UserSpeech(text)
         val lower = text.lowercase()
         val q = s.pendingQuestion
+        if (UNRELATED_CHAT_REQUEST.containsMatchIn(lower) &&
+            edu.aub.helpagent.core.guidance.GuidanceMatcher.match(text, ctx.config.cards.guidance).isEmpty()
+        ) {
+            val next = q?.text ?: "Tell me what happened to the person."
+            speak("I can help with the incident. $next")
+            return null
+        }
         // "Are the responders with you now?" Arrival is only ever confirmed by the user.
         if (q?.kind == QuestionKind.RESPONDER_CONFIRM) {
             store.update { it.copy(pendingQuestion = null) }
@@ -701,6 +709,7 @@ class IncidentCoordinator(
                 }
                 edu.aub.helpagent.core.agent.StatusAnswers.isQuestionLike(text) -> return said
                 DispatcherInstructions.looksLikeInstructions(text) -> giveInstructions(text, now)
+                SpeechParsers.isHedgedConfirmation(text) -> speak(StatusAnswers.eta(s, ctx.config, now) + " " + q.text)
                 else -> {
                     store.update { it.copy(pendingQuestion = null).withJournal(now, "dispatcher", "no instructions reported") }
                     speakHeldSteps(now)
@@ -730,7 +739,7 @@ class IncidentCoordinator(
         // It is not kept as the report, and nobody is called on it.
         if (!s.described && (q == null || q.kind == QuestionKind.DESCRIBE) && edu.aub.helpagent.core.agent.StatusAnswers.isQuestionLike(text) &&
             edu.aub.helpagent.core.guidance.GuidanceMatcher.match(text, ctx.config.cards.guidance).isEmpty()) {
-            store.journal("ask", "question before a description: $text")
+            store.journal("agent", "question before a description: $text")
             val answer = if (edu.aub.helpagent.core.agent.StatusAnswers.isQuestion(text)) edu.aub.helpagent.core.agent.StatusAnswers.answer(text, s, ctx.config, now) + " "
                 else "I'm here for the emergency. "
             speak(answer + "Tell me what happened to the person.")
@@ -841,3 +850,8 @@ class IncidentCoordinator(
 
 /** Longer than anyone says in one breath; protects the record and the model prompt. */
 private const val MAX_SPEECH_CHARS = 500
+
+// Recognize clear requests for unrelated generated content before storing the text as an incident report.
+private val UNRELATED_CHAT_REQUEST = Regex(
+    """^(?:(?:please|can you|could you|would you)\s+)*(?:tell me|write|give me|show me|make(?: me)?|generate|create)\s+(?:(?:me|us)\s+)?(?:(?:a|an|the|some)\s+)?(?:jokes?|recipes?|poems?|songs?|short stories)\b""",
+)

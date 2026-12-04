@@ -231,7 +231,7 @@ class GuidedAgent(
         var answer: CheckAnswer? = if (step is CheckStep.Unclear || node.free) null else CheckEngine.answer(node, text)
         // A question to the app ("how long will they be?") is answered, and the check asked again. It is not an unclear reply.
         // Replies are read by fixed words only: on the phone the model read "blue car outside" as "no".
-        if (step is CheckStep.Unclear && StatusAnswers.isQuestionLike(text)) {
+        if (step !is CheckStep.Topics && StatusAnswers.isQuestionLike(text)) {
             val reply = if (StatusAnswers.isQuestion(text) && !isNextStepQuestion(text)) StatusAnswers.answer(text, ctx.store.current, ctx.config, ctx.clock.now()) + " " else ""
             return outcome(say(reply + node.ask))
         }

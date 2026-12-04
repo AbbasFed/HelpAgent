@@ -102,8 +102,8 @@ the model is loaded (in practice a phone with 8 GB of RAM or more).
    adb push gemma-3n-E2B-it-int4.task /data/local/tmp/llm/
    ```
    The copy takes a few minutes. `adb devices` must list the phone as `device`, not `unauthorized`.
-5. In the app: **Settings → AI model file (Gemma 3n, text + photos)** should say **Found (about
-   3,000 MB)**. Then **Settings → Assistant mode → AI agent**, which should say **Gemma 3n found ✓**.
+5. In the app: **Settings → AI model file (Gemma 3n, text + photos)** should say **Model file found**.
+   The app uses Gemma automatically when the file is readable.
 6. The first time it is used, loading takes some seconds. A suggestion then takes about 3 s.
 
 The model file is not in the repository; the Gemma terms of use apply to it.

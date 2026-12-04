@@ -74,7 +74,7 @@ works with one phone.
 
 Optional: **More → Get someone nearby to help** (a second phone texts JOIN and receives a job), **Settings → Start
 by voice** ("Help me, agent" with the app closed), and the AI model below, which is not in the APK:
-without it the app runs its rule-based mode, which has the same calls, safety rules and guidance.
+Gemma 3n is picked up automatically when its file is available. Calls, guided checks and fixed guidance also work without the model.
 
 The full test case, with every step and expected result, is in [GUIDE.md section 6](GUIDE.md#6-the-full-test-case-about-25-minutes); the other start (**Help me find where I am**) reads your location and calls nobody until asked.
 
@@ -159,7 +159,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 1. Open the app and grant the permissions it asks for.
 2. **Settings ▸ Phone this app may call ▸ Test phone**: your own test phone, with country code. **Automatic calls** stays on.
 3. **Settings ▸ This phone's number**: needed for the "text JOIN" helper code.
-4. **Settings ▸ Assistant mode**: *Rule-based* needs no model. *AI agent* uses Gemma 3n below (it shows "Gemma 3n found ✓").
+4. **Settings ▸ AI model file** shows whether Gemma 3n is available. The app uses it automatically when the file can be read.
 5. **Settings ▸ Voice**: pick an offline voice.
 
 Optional model, for topic suggestions and photos (about 3.1 GB, needs about 4.5 GB of memory
