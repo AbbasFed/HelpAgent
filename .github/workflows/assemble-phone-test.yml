@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 33b35fac18d6595d2a6586922d20667e531d72d0
+          ref: 728ec1cd401ac3a07eb2f44cacb9cccb91486d4a
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
@@ -34,7 +34,7 @@ jobs:
           app = Path("app")
           main = app / "src/main"
           original = "edu.aub.helpagent"
-          side_by_side = original + ".uitest"
+          side_by_side = original + ".uipreview"
 
           def replace_once(path, old, new):
               text = path.read_text(encoding="utf-8")
@@ -49,7 +49,7 @@ jobs:
           replace_once(
               main / "res/values/strings.xml",
               '<string name="app_name">HelpAgent</string>',
-              '<string name="app_name">HelpAgent UI Test</string>',
+              '<string name="app_name">HelpAgent UI Review</string>',
           )
           shortcut = main / "res/xml/shortcuts.xml"
           replace_once(
@@ -76,17 +76,17 @@ jobs:
         run: |
           bash gradlew --no-daemon :app:assembleDebug
           mkdir phone-test
-          apk=phone-test/HelpAgent-UI-Test-33b35fa.apk
+          apk=phone-test/HelpAgent-UI-Review-728ec1c.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > phone-test/apk-metadata.txt
-          grep -F "package: name='edu.aub.helpagent.uitest'" phone-test/apk-metadata.txt
-          grep -F "application-label:'HelpAgent UI Test'" phone-test/apk-metadata.txt
+          grep -F "package: name='edu.aub.helpagent.uipreview'" phone-test/apk-metadata.txt
+          grep -F "application-label:'HelpAgent UI Review'" phone-test/apk-metadata.txt
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
           sha256sum "$apk"
       - uses: actions/upload-artifact@v7
         with:
-          name: HelpAgent-UI-Test-33b35fa
-          path: phone-test/HelpAgent-UI-Test-33b35fa.apk
+          name: HelpAgent-UI-Review-728ec1c
+          path: phone-test/HelpAgent-UI-Review-728ec1c.apk
           archive: false
           if-no-files-found: error
 
@@ -97,7 +97,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: HelpAgent-UI-Test-33b35fa.apk
+          name: HelpAgent-UI-Review-728ec1c.apk
       - name: Enable hardware acceleration for the Android emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -113,7 +113,7 @@ jobs:
           import time
           import xml.etree.ElementTree as ET
 
-          package = "edu.aub.helpagent.uitest"
+          package = "edu.aub.helpagent.uipreview"
           activity = package + "/edu.aub.helpagent.ui.MainActivity"
 
           def adb(*args):
@@ -153,7 +153,7 @@ jobs:
           adb("shell", "wm", "density", "480")
           adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
           adb("shell", "wm", "dismiss-keyguard")
-          adb("install", "-g", "HelpAgent-UI-Test-33b35fa.apk")
+          adb("install", "-g", "HelpAgent-UI-Review-728ec1c.apk")
           adb("shell", "am", "start", "-W", "-n", activity, "--ez", "nosignal", "true")
           find("Start incident")
           find("Browse first aid")
