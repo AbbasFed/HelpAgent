@@ -35,11 +35,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import edu.aub.helpagent.BuildConfig
-import edu.aub.helpagent.core.data.AgentMode
 import kotlinx.coroutines.delay
 import java.io.File
 
-/** Settings: who may be called, which brain runs, where the model file is. */
+/** Settings for calls, voice and the on-device model. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () -> Unit, onOpenDebug: () -> Unit) {
@@ -127,24 +126,6 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
                 )
             }
 
-            SectionLabel("Assistant mode")
-            Panel(Palette.GreyBg) {
-                // AI mode uses only Gemma 3n (the conversation model below); Gemma 3 1B is not used.
-                val modelFound = File(settings.chatModelPath).exists()
-                ModeRow(
-                    selected = settings.agentMode == AgentMode.LLM,
-                    title = "AI agent",
-                    detail = "Understands what you say with an on-device language model. " +
-                        if (modelFound) "Gemma 3n found ✓" else "Gemma 3n NOT found: it will run without a model (fixed rules).",
-                    warn = !modelFound,
-                ) { vm.setMode(AgentMode.LLM) }
-                ModeRow(
-                    selected = settings.agentMode == AgentMode.BASELINE,
-                    title = "Rule-based",
-                    detail = "Fixed steps, no model needed. Same calls, retries and safety rules.",
-                ) { vm.setMode(AgentMode.BASELINE) }
-            }
-
             SectionLabel("Voice")
             Panel(Palette.GreyBg) {
                 val voices by vm.voices.collectAsState()
@@ -164,8 +145,11 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
                 LaunchedEffect(cp) { delay(700); if (cp.trim() != settings.chatModelPath) vm.setChatModelPath(cp) }
                 VSpace(6)
                 Text(
-                    if (File(settings.chatModelPath).exists()) "Found (${File(settings.chatModelPath).length() / (1024 * 1024)} MB). The assistant talks freely, suggests first-aid steps and can look at photos."
-                    else "Not found. Without it the assistant only understands short sentences and cannot look at photos.",
+                    if (File(settings.chatModelPath).let { it.isFile && it.canRead() }) {
+                        "Model file found. Gemma can suggest a topic for you to confirm and describe photos."
+                    } else {
+                        "Add a readable Gemma 3n model file to enable AI topic suggestions and photo descriptions. Calls, guided checks and fixed guidance are available now."
+                    },
                     fontSize = 13.sp, color = Palette.Muted, lineHeight = 18.sp,
                 )
             }
@@ -179,13 +163,13 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
 }
 
 @Composable
-private fun ModeRow(selected: Boolean, title: String, detail: String, warn: Boolean = false, onSelect: () -> Unit) {
+private fun ModeRow(selected: Boolean, title: String, detail: String, onSelect: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable { onSelect() }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         RadioButton(selected = selected, onClick = onSelect)
         Spacer(Modifier.width(4.dp))
         Column {
             Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(detail, fontSize = 13.sp, lineHeight = 18.sp, color = if (warn) Palette.Amber else Palette.Muted)
+            Text(detail, fontSize = 13.sp, lineHeight = 18.sp, color = Palette.Muted)
         }
     }
 }

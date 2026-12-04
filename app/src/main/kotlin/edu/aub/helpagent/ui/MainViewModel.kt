@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import edu.aub.helpagent.AppGraph
-import edu.aub.helpagent.core.data.AgentMode
 import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.model.AttemptResult
@@ -97,11 +96,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val attempt = state.value.activeCall ?: return
         stopTalking()
         submit(Event.CallOutcome(attempt.id, result, etaMin))
-    }
-
-    fun setMode(mode: AgentMode) {
-        graph.settingsRepo.update { it.copy(agentMode = mode) }
-        graph.rebuild()
     }
 
     /** The one test phone the app may call. Every demo contact (dispatch, ambulance, hospital) rings this number. */
