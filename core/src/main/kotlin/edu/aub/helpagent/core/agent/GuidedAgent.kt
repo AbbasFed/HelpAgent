@@ -57,6 +57,16 @@ class GuidedAgent(
     private fun match(text: String): List<GuidanceTopic> {
         val c = classifier ?: return GuidanceMatcher.match(text, topics)
         if (text == lastText) return lastMatch
+        // Safety rules that win over the model (found on the phone): a condition the app has no steps for ("his wound
+        // looks infected and he has a fever") gets the honest "no steps" line, not a guessed guide; and words that may
+        // mean they are unconscious ("fainted", "drowsy") start the "Do they respond?" checks. The word matcher decides both.
+        val noTopic = ctx.config.cards.noTopic
+        if (noTopic?.names(text) == true || noTopic?.mayMeanUnresponsive(text) == true || MAY_BE_UNCONSCIOUS.containsMatchIn(text.lowercase())) {
+            lastText = text; lastKind = "word matcher (safety rule)"; lastClarify = false
+            lastMatch = GuidanceMatcher.match(text, topics)
+            ctx.store.journal("model", "safety rule: word matcher decides")
+            return lastMatch
+        }
         val d = runCatching { edu.aub.helpagent.core.guidance.ModelMatcher.decide(text, topics, c) }
             .getOrElse { return GuidanceMatcher.match(text, topics) }
         val s = ctx.store.current
@@ -64,7 +74,9 @@ class GuidedAgent(
         // so unsure the model has no idea ("very low"): no more questions that cost time, the safety checks decide.
         val early = s.journal.none { it.type == "guidance" } && !s.checksDone
         val asked = s.journal.any { it.type == "agent" && it.text.startsWith(ASKED_AGAIN) }
-        lastClarify = d.kind == "unsure: word matcher" && early && !asked
+        // Not sure: the yes/no safety checks start at once ("Do they respond?"); asking to describe it again first
+        // would cost time in an emergency (phone test). The clarify question is no longer asked.
+        lastClarify = false
         lastKind = d.kind
         lastText = text
         lastMatch = when {
@@ -484,6 +496,8 @@ class GuidedAgent(
             "Are they awake? Breathing? Bleeding? For example: \"my dad fell, he is awake, his leg is bleeding a lot.\" " +
             "If you don't know, say \"I don't know\" and I'll ask you simple questions."
         const val ASKED_AGAIN = "asked to describe again"
+        /** Words that may mean the person is unconscious: never left to the model alone (see match). */
+        private val MAY_BE_UNCONSCIOUS = Regex("\\b(faint(ed|s|ing)?|passed out|blacked out|unconscious|unresponsive|not respond\\w*|won'?t wake|not waking|hard to wake)\\b")
         const val OFF_TOPIC = "I can only help with a medical emergency. If someone is hurt or unwell, tell me what happened."
         /** Any sign that someone may be hurt or unwell: such a sentence is never called off-topic. */
         private val EMERGENCY_CUE = Regex(

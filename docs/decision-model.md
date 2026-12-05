@@ -30,7 +30,11 @@ what the person said ──> bge-small encoder (33M parameters, int8, 34 MB, off
 
 - Runs on the phone's CPU with ONNX Runtime. About 5 ms per sentence on a laptop CPU; on the phone it is logged
   under the `HelpAgentModel` tag.
-- The LLM (Gemma) is no longer asked to pick guides. It is kept only for the handover summary.
+- The LLM (Gemma) is no longer asked to pick guides; with the decision model loaded it only helps decide whether a message is off-topic.
+- Safety rules win over the model (found in phone tests): a condition with no steps ("infected wound and a fever") always gets the
+  honest "no steps" line, and words that may mean unconscious ("fainted", "passed out") always go to the unresponsive steps or
+  the "Do they respond?" check. When the model is not sure, the safety checks start at once (no request to describe it again).
+- Base encoder: BAAI bge-small-en-v1.5 (MIT licence), fine-tuned by us.
 - The app keeps the memory (the incident record: what was said, which guides were given, which checks were
   answered). The model reads one sentence at a time.
 

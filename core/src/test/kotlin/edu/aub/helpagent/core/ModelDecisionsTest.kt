@@ -61,15 +61,26 @@ class ModelDecisionsTest {
     private val odd = "something is weird with him, he is acting strange after the thing"
     private val unsure = listOf("dizzy" to 0.45f, "diabetic" to 0.2f, "stroke" to 0.15f)
 
-    @Test fun `not sure asks once for a clearer description, then the safety checks`() = runTest {
-        val h = app(Fake(mapOf(odd to unsure, "he is still strange I think" to unsure)))
+    @Test fun `not sure starts the safety checks at once, without asking to describe it again`() = runTest {
+        val h = app(Fake(mapOf(odd to unsure)))
         h.start()
-        val asked = h.say(odd)
-        assertTrue(GuidedAgent.CLARIFY in asked, asked)
-        assertTrue(h.state.journal.none { it.type == "check" }, "no checks yet: we asked for a clearer description")
-        h.say("he is still strange I think")
-        assertTrue(h.state.journal.any { it.type == "check" && it.text.startsWith("start") }, h.state.journal.joinToString("\n"))
-        assertEquals(QuestionKind.CHECK, h.state.pendingQuestion?.kind)
+        val said = h.say(odd)
+        assertTrue(GuidedAgent.CLARIFY !in said, said)
+        assertTrue("Do they respond?" in said, said)
+    }
+
+    @Test fun `safety rules win over a sure model - no-steps conditions and fainting`() = runTest {
+        val wrong = listOf("heavy_bleeding" to 0.95f, "allergic_reaction" to 0.03f)
+        val h = app(Fake(mapOf("his wound looks infected and he has a fever" to wrong)))
+        h.start()
+        val said = h.say("his wound looks infected and he has a fever")
+        assertTrue("tourniquet" !in said.lowercase() && "press hard" !in said.lowercase(), said)
+        val h2 = app(Fake(mapOf("he has a fever and fainted" to listOf("dizzy" to 0.94f))))
+        h2.start()
+        val said2 = h2.say("he has a fever and fainted")
+        // Fainted may mean unconscious: the unresponsive steps or the "Do they respond?" check, never the dizzy steps.
+        assertTrue("crossing the legs" !in said2.lowercase(), said2)
+        assertTrue("breathing" in said2.lowercase() || "respond" in said2.lowercase(), said2)
     }
 
     @Test fun `I don't know after the clear-description question starts the safety checks`() = runTest {
