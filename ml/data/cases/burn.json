@@ -1,0 +1,264 @@
+{
+ "id": "burn",
+ "title": "Burn",
+ "urgent": false,
+ "facts": {
+  "burned": "yes"
+ },
+ "examples": [
+  {
+   "text": "she burned her hand on the stove",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he spilled boiling water on his leg",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "my son touched the hot iron",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "she got burned by hot oil",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "burn",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he burned himself with fire",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "my kid pulled hot tea on himself",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "there was a fire and his arm is burned",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "she has a burn blister on her hand",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he got scalded in the shower",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "burned by the barbecue",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "my daughter's hand is burned and red",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he touched the exhaust of the motorbike",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "she burned her face with steam",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he got a chemical burn from cleaning stuff",
+   "facts": {
+    "burned": "yes",
+    "took_something": "no"
+   }
+  },
+  {
+   "text": "my baby touched the oven",
+   "facts": {
+    "burned": "yes",
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "he has a sunburn and blisters",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "the pot of soup fell on her",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "his skin is burned and peeling",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "she was cooking and burned her fingers",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he caught fire",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "the candle burned her arm",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "burnt my hand",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "hot coffee spilled on my friend",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he burned his foot on hot sand",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he has a big burn on his back",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "my son burned himself with a lighter",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "fireworks burned his hand",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "she burnt her arm on the heater",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "the kettle tipped over onto him",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he got burned in the kitchen",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "hot water burn on her chest",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "his clothes caught fire",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "my grandma burned her leg with a hot water bottle",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "the iron fell on her foot",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he burned his tongue badly",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "she has burns from the fire",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "boiling oil on his arm",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "his hand is burned black",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "my son is burned",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he touched the stove, his hand is burned, no electricity involved",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "she burned her hand with boiling water",
+   "facts": {
+    "burned": "yes"
+   }
+  }
+ ]
+}

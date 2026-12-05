@@ -1,0 +1,204 @@
+{
+ "id": "dizzy",
+ "title": "Dizzy or faint",
+ "urgent": false,
+ "facts": {
+  "awake": "yes"
+ },
+ "examples": [
+  {
+   "text": "she feels dizzy",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he feels faint",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my mom is lightheaded",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she fainted but she's awake now",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he's dizzy and has to sit down",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "i feel like i'm going to faint",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she almost passed out",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he's dizzy and the room is spinning",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my grandpa stood up and nearly fell, he's dizzy",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she fainted for a few seconds and woke up",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he feels weak and dizzy",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she is lightheaded and pale",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my friend fainted in the queue but is talking now",
+   "facts": {
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "he feels like blacking out",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "dizzy",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she got up fast and feels faint",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he passed out briefly and is now sitting up",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "the room is spinning for her",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he is woozy",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she gets dizzy when she stands",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my daughter fainted at school, she's awake",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he feels lightheaded after giving blood",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she's feeling faint in the crowd",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "i'm dizzy",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he fainted and came back quickly",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she feels like she will pass out",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my mother is dizzy and nauseous",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he is dizzy and his vision is blurry",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she fainted at church and is ok now",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he feels off balance and dizzy",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she fainted but woke up right away",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he passed out for a second and is talking now",
+   "facts": {
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  }
+ ]
+}

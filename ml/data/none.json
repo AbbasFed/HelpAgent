@@ -1,5 +1,5 @@
 {
- "_comment": "Sentences that are not about a first-aid case: off-topic, questions to the app, too vague. Trains the 'none' answer.",
+ "_comment": "Built from src/none.txt by build_cases.py.",
  "examples": [
   {
    "text": "we are playing football",
@@ -46,7 +46,7 @@
    "facts": {}
   },
   {
-   "text": "where am I",
+   "text": "where am i",
    "facts": {}
   },
   {
@@ -59,6 +59,426 @@
   },
   {
    "text": "how do I turn on the flashlight",
+   "facts": {}
+  },
+  {
+   "text": "we are near Hamra street",
+   "facts": {}
+  },
+  {
+   "text": "the ambulance is here",
+   "facts": {}
+  },
+  {
+   "text": "they said 10 minutes",
+   "facts": {}
+  },
+  {
+   "text": "nobody picked up",
+   "facts": {}
+  },
+  {
+   "text": "call again",
+   "facts": {}
+  },
+  {
+   "text": "stop calling",
+   "facts": {}
+  },
+  {
+   "text": "what time is it",
+   "facts": {}
+  },
+  {
+   "text": "who are you",
+   "facts": {}
+  },
+  {
+   "text": "how does this app work",
+   "facts": {}
+  },
+  {
+   "text": "can you speak arabic",
+   "facts": {}
+  },
+  {
+   "text": "i am next to the blue pharmacy",
+   "facts": {}
+  },
+  {
+   "text": "we are on the third floor",
+   "facts": {}
+  },
+  {
+   "text": "the address is building 12 bliss street",
+   "facts": {}
+  },
+  {
+   "text": "yes",
+   "facts": {}
+  },
+  {
+   "text": "no",
+   "facts": {}
+  },
+  {
+   "text": "not sure",
+   "facts": {}
+  },
+  {
+   "text": "maybe",
+   "facts": {}
+  },
+  {
+   "text": "hi there",
+   "facts": {}
+  },
+  {
+   "text": "good morning",
+   "facts": {}
+  },
+  {
+   "text": "my friend is playing basketball",
+   "facts": {}
+  },
+  {
+   "text": "we are having dinner",
+   "facts": {}
+  },
+  {
+   "text": "she is studying for her exam",
+   "facts": {}
+  },
+  {
+   "text": "he is watching tv",
+   "facts": {}
+  },
+  {
+   "text": "we are at a party",
+   "facts": {}
+  },
+  {
+   "text": "my brother is sleeping",
+   "facts": {}
+  },
+  {
+   "text": "i'm bored",
+   "facts": {}
+  },
+  {
+   "text": "what should i eat",
+   "facts": {}
+  },
+  {
+   "text": "recommend a movie",
+   "facts": {}
+  },
+  {
+   "text": "play some music",
+   "facts": {}
+  },
+  {
+   "text": "how much is a taxi to the airport",
+   "facts": {}
+  },
+  {
+   "text": "open the map",
+   "facts": {}
+  },
+  {
+   "text": "show me the code",
+   "facts": {}
+  },
+  {
+   "text": "the dispatcher wants our location",
+   "facts": {}
+  },
+  {
+   "text": "they are on their way",
+   "facts": {}
+  },
+  {
+   "text": "the paramedics arrived",
+   "facts": {}
+  },
+  {
+   "text": "help is here thanks",
+   "facts": {}
+  },
+  {
+   "text": "cancel",
+   "facts": {}
+  },
+  {
+   "text": "never mind",
+   "facts": {}
+  },
+  {
+   "text": "test test",
+   "facts": {}
+  },
+  {
+   "text": "can you hear me",
+   "facts": {}
+  },
+  {
+   "text": "i dont know what to say",
+   "facts": {}
+  },
+  {
+   "text": "sorry wrong button",
+   "facts": {}
+  },
+  {
+   "text": "how do i stop the automatic calls",
+   "facts": {}
+  },
+  {
+   "text": "read me the handover",
+   "facts": {}
+  },
+  {
+   "text": "what did i tell you",
+   "facts": {}
+  },
+  {
+   "text": "repeat that",
+   "facts": {}
+  },
+  {
+   "text": "say it again",
+   "facts": {}
+  },
+  {
+   "text": "slower please",
+   "facts": {}
+  },
+  {
+   "text": "louder",
+   "facts": {}
+  },
+  {
+   "text": "i am at the hospital entrance",
+   "facts": {}
+  },
+  {
+   "text": "we are in the car park",
+   "facts": {}
+  },
+  {
+   "text": "near the mosque on the corner",
+   "facts": {}
+  },
+  {
+   "text": "next to the shell gas station",
+   "facts": {}
+  },
+  {
+   "text": "the building with the red door",
+   "facts": {}
+  },
+  {
+   "text": "in the main hall of the university",
+   "facts": {}
+  },
+  {
+   "text": "she is my sister",
+   "facts": {}
+  },
+  {
+   "text": "his name is Karim",
+   "facts": {}
+  },
+  {
+   "text": "he is 45 years old",
+   "facts": {}
+  },
+  {
+   "text": "she is 7",
+   "facts": {}
+  },
+  {
+   "text": "we are tourists",
+   "facts": {}
+  },
+  {
+   "text": "i am alone",
+   "facts": {}
+  },
+  {
+   "text": "there are three of us",
+   "facts": {}
+  },
+  {
+   "text": "how are you",
+   "facts": {}
+  },
+  {
+   "text": "what is your name",
+   "facts": {}
+  },
+  {
+   "text": "thank you so much",
+   "facts": {}
+  },
+  {
+   "text": "good job",
+   "facts": {}
+  },
+  {
+   "text": "he is fine now",
+   "facts": {}
+  },
+  {
+   "text": "she feels better",
+   "facts": {}
+  },
+  {
+   "text": "everything is ok now",
+   "facts": {}
+  },
+  {
+   "text": "false alarm",
+   "facts": {}
+  },
+  {
+   "text": "we don't need help anymore",
+   "facts": {}
+  },
+  {
+   "text": "the dog is barking",
+   "facts": {}
+  },
+  {
+   "text": "my car broke down",
+   "facts": {}
+  },
+  {
+   "text": "i lost my keys",
+   "facts": {}
+  },
+  {
+   "text": "i missed the bus",
+   "facts": {}
+  },
+  {
+   "text": "the power went out",
+   "facts": {}
+  },
+  {
+   "text": "the wifi is not working",
+   "facts": {}
+  },
+  {
+   "text": "my laptop is broken",
+   "facts": {}
+  },
+  {
+   "text": "we are lost in the city",
+   "facts": {}
+  },
+  {
+   "text": "where is the nearest pharmacy",
+   "facts": {}
+  },
+  {
+   "text": "what is the emergency number in lebanon",
+   "facts": {}
+  },
+  {
+   "text": "how do i do cpr in general, just curious",
+   "facts": {}
+  },
+  {
+   "text": "explain how the heart works",
+   "facts": {}
+  },
+  {
+   "text": "write me a poem",
+   "facts": {}
+  },
+  {
+   "text": "what's 2 plus 2",
+   "facts": {}
+  },
+  {
+   "text": "who won the game yesterday",
+   "facts": {}
+  },
+  {
+   "text": "i want to order food",
+   "facts": {}
+  },
+  {
+   "text": "book a table",
+   "facts": {}
+  },
+  {
+   "text": "remind me tomorrow",
+   "facts": {}
+  },
+  {
+   "text": "set an alarm",
+   "facts": {}
+  },
+  {
+   "text": "send a message to my dad",
+   "facts": {}
+  },
+  {
+   "text": "text my wife that i am late",
+   "facts": {}
+  },
+  {
+   "text": "my friend is happy",
+   "facts": {}
+  },
+  {
+   "text": "he is laughing",
+   "facts": {}
+  },
+  {
+   "text": "she is dancing",
+   "facts": {}
+  },
+  {
+   "text": "we are jogging in the park",
+   "facts": {}
+  },
+  {
+   "text": "he is lifting weights",
+   "facts": {}
+  },
+  {
+   "text": "they are swimming laps for fun",
+   "facts": {}
+  },
+  {
+   "text": "the kids are playing outside",
+   "facts": {}
+  },
+  {
+   "text": "he is cooking dinner",
+   "facts": {}
+  },
+  {
+   "text": "she is painting the wall",
+   "facts": {}
+  },
+  {
+   "text": "he is fixing his car",
+   "facts": {}
+  },
+  {
+   "text": "i'm testing the app",
+   "facts": {}
+  },
+  {
+   "text": "this is a drill",
+   "facts": {}
+  },
+  {
+   "text": "is this working",
    "facts": {}
   }
  ]

@@ -1,0 +1,208 @@
+{
+ "id": "cold",
+ "title": "Cold or shivering",
+ "urgent": false,
+ "facts": {
+  "too_cold": "yes"
+ },
+ "examples": [
+  {
+   "text": "he's shivering and very cold",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "she was in the cold water and is freezing",
+   "facts": {
+    "too_cold": "yes",
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "my grandpa is very cold and confused",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "he has hypothermia",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "her hands are blue from the cold",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "he's been out in the snow too long",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "she is freezing and can't stop shaking",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "we were hiking in the snow and he is very cold and sleepy",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "my son fell in the cold lake",
+   "facts": {
+    "too_cold": "yes",
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he has frostbite on his fingers",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "she's cold and wet and shivering",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "he's so cold his lips are blue",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "hypothermia",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "my friend was stuck in the snow",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "he's shaking from the cold",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "she slept outside and is very cold",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "his feet are frozen and white",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "the old man is cold to the touch and mumbling",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "he fell in the river in winter",
+   "facts": {
+    "too_cold": "yes",
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "my baby is very cold",
+   "facts": {
+    "too_cold": "yes",
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "she is shivering a lot",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "he's freezing",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "his skin is cold and pale",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "she has been in the cold rain for hours",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "he cant feel his toes from the cold",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "he is too cold",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "she got stuck on the mountain in the snow",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "his fingers are numb and hard from the cold",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "he was swimming in cold water and is shaking",
+   "facts": {
+    "too_cold": "yes",
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "she's cold and her speech is slow",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "he is shaking because he is freezing, not a seizure",
+   "facts": {
+    "too_cold": "yes",
+    "seizing": "no"
+   }
+  },
+  {
+   "text": "she is shivering from the cold rain",
+   "facts": {
+    "too_cold": "yes"
+   }
+  }
+ ]
+}

@@ -2,25 +2,20 @@
  "id": "not_breathing",
  "title": "Not breathing",
  "urgent": true,
- "seed": true,
- "_comment": "Seed case for testing the pipeline. Its id is the guidance topic id in core/src/main/resources/data/cards.json, so the model's answer opens that topic's steps and animations.",
  "facts": {
   "awake": "no",
   "breathing_normally": "no"
  },
- "steps": [],
  "examples": [
   {
    "text": "he collapsed and hes not breathing",
    "facts": {
-    "awake": "no",
     "breathing_normally": "no"
    }
   },
   {
    "text": "my dad fell down and isnt breathing at all",
    "facts": {
-    "awake": "no",
     "breathing_normally": "no"
    }
   },
@@ -39,14 +34,13 @@
    }
   },
   {
-   "text": "my husband dropped on the floor, no pulse, not breathing",
+   "text": "my husband dropped on the floor no pulse not breathing",
    "facts": {
-    "awake": "no",
     "breathing_normally": "no"
    }
   },
   {
-   "text": "he's gasping weirdly and won't wake up",
+   "text": "he's gasping weirdly every few seconds and won't wake up",
    "facts": {
     "awake": "no",
     "breathing_normally": "no"
@@ -60,7 +54,7 @@
    }
   },
   {
-   "text": "my mom just passed out and her lips are blue and shes not breathing",
+   "text": "my mom passed out and her lips are blue and shes not breathing",
    "facts": {
     "awake": "no",
     "breathing_normally": "no"
@@ -89,7 +83,6 @@
   {
    "text": "she collapsed at the gym, no breathing, eyes open",
    "facts": {
-    "awake": "no",
     "breathing_normally": "no"
    }
   },
@@ -111,6 +104,195 @@
    "facts": {
     "awake": "no",
     "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "my baby isnt breathing",
+   "facts": {
+    "breathing_normally": "no",
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "the baby is blue and not breathing",
+   "facts": {
+    "breathing_normally": "no",
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "my son is limp and not breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "she is making snoring gurgling sounds but not really breathing and wont respond",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "no breath no pulse nothing",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "my friend overdosed and now hes not breathing",
+   "facts": {
+    "breathing_normally": "no",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "we pulled him out of the pool and he is not breathing",
+   "facts": {
+    "breathing_normally": "no",
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he got electrocuted and now he isn't breathing",
+   "facts": {
+    "breathing_normally": "no",
+    "scene_danger": "yes"
+   }
+  },
+  {
+   "text": "she's grey and not breathing at all",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "my father had a heart attack and stopped breathing",
+   "facts": {
+    "breathing_normally": "no",
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "my wife is unresponsive and her chest isnt moving",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "he took his last breath like a gasp and nothing since",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "not breathin pls hurry",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "hes not breething",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "he doesnt breath anymore",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "she just went stiff then stopped breathing",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "the old man next door is on the ground and not breathing",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "i did a check and theres no breathing",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "she collapsed in class and isnt breathing, the teacher is screaming",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "cardiac arrest",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he needs cpr",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "should i do cpr he isnt breathing",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "my brother had a seizure and now he is not breathing",
+   "facts": {
+    "breathing_normally": "no",
+    "seizing": "no"
+   }
+  },
+  {
+   "text": "he is unconscious and only gasping once in a while",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "my mom isnt breathing and her face is purple",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "ma fi nafas he has no breath",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "his heart stopped",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he can't breathe, he's not moving and not answering",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "she isn't breathing and won't respond, nothing stuck in her mouth",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
    }
   }
  ]

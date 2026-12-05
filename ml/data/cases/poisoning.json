@@ -1,0 +1,268 @@
+{
+ "id": "poisoning",
+ "title": "Poisoning or overdose",
+ "urgent": true,
+ "facts": {
+  "took_something": "yes"
+ },
+ "examples": [
+  {
+   "text": "she took too many pills",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "my friend overdosed",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "my son drank bleach",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he swallowed some cleaning product",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she took a whole bottle of painkillers",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he drank too much alcohol and is vomiting",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "my toddler ate some of grandma's pills",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he inhaled fumes from the generator",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "i think he took drugs and is acting crazy",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she drank something from the garage",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he took an overdose of heroin",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "my son ate a mushroom from the garden",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she swallowed a battery",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he drank kerosene",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "my daughter drank perfume",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "alcohol poisoning",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "poisoning",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he's been drinking all night and won't stop throwing up",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she mixed chemicals and now has a headache and dizzy",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "carbon monoxide, the heater was on all night",
+   "facts": {
+    "took_something": "yes",
+    "scene_danger": "yes"
+   }
+  },
+  {
+   "text": "my roommate took a lot of xanax",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he smoked something and is out of it",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she drank rat poison",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "my kid drank dish soap",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he took too much of his medicine by mistake",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "my dad took double his heart pills",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she overdosed on paracetamol",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he swallowed pesticide",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "there was a gas leak and we all have headaches",
+   "facts": {
+    "took_something": "yes",
+    "scene_danger": "yes"
+   }
+  },
+  {
+   "text": "my brother is high and passing out",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "my baby ate some cigarette",
+   "facts": {
+    "took_something": "yes",
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "he drank antifreeze",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "od on pills",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he took pils",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she drank chlorine from the pool",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "i think someone put something in her drink",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "my child got into the medicine cabinet",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he took drugs and is very sleepy",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he drank way too much and is passed out",
+   "facts": {
+    "took_something": "yes",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he sniffed glue and is confused",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he drank too much and passed out",
+   "facts": {
+    "took_something": "yes",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "the kid drank bleach and is coughing",
+   "facts": {
+    "took_something": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  }
+ ]
+}

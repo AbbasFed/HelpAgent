@@ -1,0 +1,282 @@
+{
+ "id": "unresponsive",
+ "title": "Not responding",
+ "urgent": true,
+ "facts": {
+  "awake": "no",
+  "breathing_normally": "yes"
+ },
+ "examples": [
+  {
+   "text": "he's unconscious but breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "she passed out but she's still breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "my friend is drunk and passed out, breathing ok",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he won't wake up but his chest is moving",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "she collapsed and isn't responding but i can hear her breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "he is not responding to me",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he isnt waking up",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "she's out cold",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he fainted and is still not awake after a few minutes",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "my grandma wont answer me shes just lying there breathing slowly",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "he's breathing but not answering me",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "she collapsed",
+   "facts": {}
+  },
+  {
+   "text": "my dad collapsed in the kitchen",
+   "facts": {}
+  },
+  {
+   "text": "he fell and isnt moving",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "i shake him and he doesn't react",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "she is unconscious",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he is knocked out",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "my roommate wont wake up, he's breathing heavy",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "he's lying on the ground unresponsive",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "she isnt responding but has a pulse and is breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "he blacked out and is still out",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he passed out on the street",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "my son wont wake up after his nap and he's breathing normally",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "my friend took something and now she wont wake up but she's breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she is breathing but her eyes are closed and she doesnt respond to her name",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "he's not conscious",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "unconscious man at the bus stop",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he collapsed and his eyes are rolling back, breathing though",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "i cant wake her up",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "my mom isnt answering me shes on the floor",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he dropped and isnt talking or moving",
+   "facts": {
+    "awake": "no",
+    "can_talk_or_cough": "no"
+   }
+  },
+  {
+   "text": "she's breathing but totally out of it and wont respond",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "he's breathing fine but he won't open his eyes",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "my dad is unconscious after hitting his head, still breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes",
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "he isnt reacting to anything",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "she went limp and is not responding",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "hes uncouncious",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he is passed out and snoring loudly",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "im shaking her and she doesnt wake up",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he fainted and hasnt come back",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he fainted and is still out but breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "she passed out and won't wake up, breathing normal",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  }
+ ]
+}

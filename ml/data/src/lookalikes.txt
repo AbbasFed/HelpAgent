@@ -1,0 +1,86 @@
+# Hard negatives: sentences that sound like another case. Each is filed under its RIGHT case.
+# Same format as urgent.txt. These teach the differences the keyword matcher got wrong.
+
+## asthma
+she cant breathe but shes awake and talking | tb+ a+ t+
+he says he can't breathe, he's sitting up and wheezing | tb+ a+ t+
+she is breathing badly but she can answer me | tb+ a+ t+
+he is struggling for air but not choking on anything | tb+ a+
+she has trouble breathing, nothing in her mouth | tb+
+
+## choking
+she cant breathe and cant talk after eating | t- tb+
+he cant breathe because a piece of food is stuck | t- tb+
+she's not breathing right, she was eating nuts and grabbed her throat | t- a+
+
+## not_breathing
+he can't breathe, he's not moving and not answering | b- a-
+she isn't breathing and won't respond, nothing stuck in her mouth | b- a-
+
+## unresponsive
+he fainted and is still out but breathing | a- b+
+she passed out and won't wake up, breathing normal | a- b+
+
+## dizzy
+she fainted but woke up right away | a+
+he passed out for a second and is talking now | a+ t+
+
+## allergic_reaction
+he got stung and now his throat is swelling and he's wheezing | sw+ bs+ tb+
+she ate shrimp and now she cant breathe and her lips are swollen | sw+ tb+ ts+
+
+## bites_stings
+he got stung but no swelling in his face and breathing fine | bs+ sw- b+
+a bee stung her arm, just a red bump | bs+ sw-
+
+## nosebleed
+his nose is bleeding, not a lot | hb-
+blood from the nose only | hb-
+
+## heavy_bleeding
+the cut on his arm keeps spurting even with pressure | hb+
+she is bleeding a lot from her thigh, not from the nose | hb+
+
+## fracture
+she fell off her bike and her wrist hurts, she didnt hit her head | li+ hi-
+he twisted his ankle, no head injury | li+ hi-
+
+## head_neck
+he fell off the ladder and his neck hurts | sp+
+she fell and hit her head, her arm is fine | hi+ li-
+
+## chest_pain
+his chest hurts but he is breathing ok | cp+ b+
+she has chest pain but no trouble breathing | cp+ tb-
+
+## stroke
+she is confused and her face droops, not diabetic | st+ d-
+his speech is slurred and he hasnt been drinking | st+ ts-
+
+## diabetic
+he is diabetic and acting confused, his face is normal | d+ st-
+she has diabetes and is shaky and slurring | d+
+
+## heat_illness
+he has heat stroke from the sun, his face is fine | hot+ st-
+she is overheated and confused after the beach | hot+
+
+## seizure
+he is shaking and jerking, not from the cold | sz+ cold-
+she is having a fit, she is not cold | sz+ cold-
+
+## cold
+he is shaking because he is freezing, not a seizure | cold+ sz-
+she is shivering from the cold rain | cold+
+
+## poisoning
+he drank too much and passed out | ts+ a-
+the kid drank bleach and is coughing | ts+ t+
+
+## burn
+he touched the stove, his hand is burned, no electricity involved | bu+
+she burned her hand with boiling water | bu+
+
+## eye_injury
+she got bleach in her eye only |
+a chemical splashed in his eye, nothing swallowed | ts-

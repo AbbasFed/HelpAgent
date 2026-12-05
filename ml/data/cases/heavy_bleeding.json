@@ -2,12 +2,9 @@
  "id": "heavy_bleeding",
  "title": "Bleeding",
  "urgent": true,
- "seed": true,
- "_comment": "Seed case for testing the pipeline. Its id is the guidance topic id in core/src/main/resources/data/cards.json, so the model's answer opens that topic's steps and animations.",
  "facts": {
   "heavy_bleeding": "yes"
  },
- "steps": [],
  "examples": [
   {
    "text": "hes bleeding a lot from his leg",
@@ -73,8 +70,7 @@
   {
    "text": "a big cut on his thigh pumping blood",
    "facts": {
-    "heavy_bleeding": "yes",
-    "limb_injury": "yes"
+    "heavy_bleeding": "yes"
    }
   },
   {
@@ -99,6 +95,171 @@
   },
   {
    "text": "deep wound and the blood won't stop even with pressure",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "he got shot in the leg",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "my dad cut his hand with the saw, its gushing",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "she is bleeding heavily",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "someone was stabbed in the stomach",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "the cut is deep and theres a pool of blood",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "blood keeps coming out of his arm no matter what",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "bleeding badly from a cut",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "he's bleeding out",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "my friend punched a window and his arm is bleeding a lot",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "lots of blood",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "the glass cut her foot open and it wont stop bleeding",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "big bleeding cut on his neck",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "she cut her finger off",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "his leg was crushed and its bleeding a lot",
+   "facts": {
+    "heavy_bleeding": "yes",
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he is bleeding from a deep wound in his side",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "the blood is spraying",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "bleading alot",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "hes bleedin from the head real bad",
+   "facts": {
+    "heavy_bleeding": "yes",
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "the wound is bleeding through three towels already",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "someone got hurt with a machete, so much blood",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "my son fell on a bottle and there is blood everywhere",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "she is bleeding and getting pale and dizzy",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "car accident he is covered in blood",
+   "facts": {
+    "heavy_bleeding": "yes",
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "his arm got caught in a machine and is bleeding",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "blood coming out fast from a cut on his leg",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "the cut on his arm keeps spurting even with pressure",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "she is bleeding a lot from her thigh, not from the nose",
    "facts": {
     "heavy_bleeding": "yes"
    }

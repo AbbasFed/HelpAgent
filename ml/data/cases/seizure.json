@@ -1,0 +1,272 @@
+{
+ "id": "seizure",
+ "title": "Seizure",
+ "urgent": true,
+ "facts": {
+  "seizing": "yes"
+ },
+ "examples": [
+  {
+   "text": "he's having a seizure",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "she's shaking all over on the floor",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "my son is having a fit",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he is convulsing",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "she has epilepsy and is seizing right now",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he fell and his whole body is jerking",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "my baby is shaking and has a fever",
+   "facts": {
+    "seizing": "yes",
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "he's foaming at the mouth and shaking",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "her arms and legs are jerking and she wont respond",
+   "facts": {
+    "seizing": "yes",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he's having an epileptic attack",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "seizure",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "my friend is twitching uncontrollably",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he went stiff and started shaking",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "she's having convulsions",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "my daughter's eyes rolled back and she's jerking",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he is shaking and biting his tongue",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he had a seizure and now he's sleepy and confused",
+   "facts": {
+    "seizing": "no",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "the seizure stopped but he is still out",
+   "facts": {
+    "seizing": "no",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "she's been shaking for like five minutes",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he is seizuring",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "my brother is having a sezure",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he dropped and started convulsing on the floor",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "my kid has a high fever and is now shaking and stiff",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "the shaking wont stop",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he's having fits again, he's epileptic",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "my mom is shaking violently and not answering",
+   "facts": {
+    "seizing": "yes",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he collapsed and is jerking his arms",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "she is having a seizure in the bathtub",
+   "facts": {
+    "seizing": "yes",
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "the man on the bus is shaking on the ground",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "my dog… no sorry my son is having a seizure",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he's rigid and twitching",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "uncontrollable shaking and drooling",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "she shakes all over and her lips are going blue",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he's having an attack, shaking and foaming",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he has seizures and this one is long",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "my friend took pills and is now shaking all over",
+   "facts": {
+    "seizing": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he had a seizure and peed himself",
+   "facts": {
+    "seizing": "no"
+   }
+  },
+  {
+   "text": "convulsions after hitting his head",
+   "facts": {
+    "seizing": "yes",
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "she is having a fit and banging her head on the floor",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he is shakin and jerkin",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he is shaking and jerking, not from the cold",
+   "facts": {
+    "seizing": "yes",
+    "too_cold": "no"
+   }
+  },
+  {
+   "text": "she is having a fit, she is not cold",
+   "facts": {
+    "seizing": "yes",
+    "too_cold": "no"
+   }
+  }
+ ]
+}
