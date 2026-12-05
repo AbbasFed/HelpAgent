@@ -66,6 +66,18 @@ object SpeechParsers {
         HEDGE.containsMatchIn(before.substring(clauseStart))
     }
 
+    private val LEADING_YES = Regex("^\\s*(yes|yeah|yep|yup|they did)\\b")
+
+    /**
+     * "Yes, in ten minutes", "Yes. Ten minutes.": the answer to "did they confirm that help is coming?" starts
+     * with yes and adds the time. A yes followed by a hedge, a doubt, a refusal or a question is not a yes.
+     */
+    fun isLeadingYes(text: String): Boolean {
+        val t = text.lowercase().replace('’', '\'')
+        if (!LEADING_YES.containsMatchIn(t) || '?' in t || HEDGE.containsMatchIn(t)) return false
+        return outcome(t).let { it == null || it == AttemptResult.ACCEPTED }
+    }
+
     internal fun isHedgedConfirmation(text: String): Boolean =
         hedgedAcceptance(text.lowercase().replace('’', '\''))
 

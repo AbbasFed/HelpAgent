@@ -427,11 +427,16 @@ class IncidentCoordinator(
     private fun askPlaceDetail() {
         val s = store.current
         val acc = s.location.accuracyM ?: return
-        if (!s.described || s.phase != IncidentPhase.ACTIVE || s.placeDetailAsked || s.location.userNote != null || s.pendingQuestion != null) return
+        // Asked once the person described what happened, or once help is confirmed (after the call and the
+        // instructions): either way the responders are about to need the exact spot.
+        if (!(s.described || s.helpStatus == HelpStatus.CONFIRMED) || s.phase != IncidentPhase.ACTIVE || s.placeDetailAsked || s.location.userNote != null || s.pendingQuestion != null) return
         if (s.location.status != LocationStatus.GPS_FIX || acc <= 50) return
+        // Not right after "I can only help with a medical emergency": that answer must be the last thing heard.
+        if (s.lastSpoken == edu.aub.helpagent.core.agent.GuidedAgent.OFF_TOPIC) return
         val ask = "Your GPS is only accurate to about ${(acc.toInt() / 10) * 10} metres. Tell me something nearby, like a shop, a building or a street, so the responders find you."
-        store.update { it.copy(placeDetailAsked = true, pendingQuestion = PendingQuestion(QuestionKind.LOCATION, ask)).withJournal(ctx.clock.now(), "ask", ask) }
-        speak(ask)
+        // Journalled once, as a question: speak() would add it again as "say", and the chat showed it twice.
+        store.update { it.copy(placeDetailAsked = true, lastSpoken = ask, pendingQuestion = PendingQuestion(QuestionKind.LOCATION, ask)).withJournal(ctx.clock.now(), "ask", ask) }
+        ctx.speaker.speak(ask); interactions++
     }
 
     private fun applyOutcome(attemptId: String, result: AttemptResult, etaRaw: Int?, now: Long, lead: String = "") {
@@ -760,7 +765,8 @@ class IncidentCoordinator(
             val attempt = s.activeCall
             // After a call the phone knows was answered, the question is yes/no: "did they confirm?".
             val yesNo = if (attempt?.answered == true) lower.trim(' ', '.', '!').let { w ->
-                when (w) { "yes", "yeah", "yep", "they did", "yes they did" -> AttemptResult.ACCEPTED; "no", "nope", "they didn't", "no they didn't" -> AttemptResult.REACHED_NOT_CONFIRMED; else -> null }
+                when (w) { "yes", "yeah", "yep", "they did", "yes they did" -> AttemptResult.ACCEPTED; "no", "nope", "they didn't", "no they didn't" -> AttemptResult.REACHED_NOT_CONFIRMED
+                    else -> if (SpeechParsers.isLeadingYes(lower)) AttemptResult.ACCEPTED else null }
             } else null
             val outcome = yesNo ?: SpeechParsers.outcome(lower)
             if (attempt != null && outcome != null) {
