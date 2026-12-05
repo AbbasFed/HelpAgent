@@ -57,7 +57,8 @@ Sections 5 (all features), 7 (limitations) and 8 (if something does not work) ar
 `HelpAgent-1.0.5.apk` SHA-256: `57578adfd84f8fb637ccc01649b8b0b32ce3376bca2beb713bd3f8761721f54e` (built from tag `v1.0.5`).
 
 **Install the AI model before testing (section 4).** It is part of the agent: Gemma 3n runs on the
-phone and understands what you say when the app's word list does not ("his puffer isn't working").
+phone and helps tell an emergency from an off-topic message. Picking the first-aid guide from what you
+say ("she touched the stove") is done by the decision model built into the app; nothing to install for it.
 
 ---
 
