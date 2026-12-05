@@ -284,7 +284,8 @@ class GuidedChecksTest {
 
     @Test
     fun `context routing leaves unrelated status and ambiguous replies out of the incident record`() = runTest {
-        val h = app(FakeLlmClient(listOf("unrelated", "help_status", "clarify", "stroke call now")))
+        val client = FakeLlmClient(listOf("unrelated", "help_status", "clarify", "stroke call now", ""))
+        val h = app(client)
         h.start()
         h.say("my friend is acting strange")
         h.say("yes she is awake")
@@ -294,6 +295,7 @@ class GuidedChecksTest {
             "Any idea how far away the crew is" to "help is not confirmed",
             "Over there, that thing" to "Please describe what you see",
             "Something over there" to "Please describe what you see",
+            "Something else over there" to "Please describe what you see",
         )) {
             h.say(reply)
             assertEquals("awake_problem", h.asking())
@@ -301,6 +303,8 @@ class GuidedChecksTest {
             assertTrue(h.state.lastSpoken!!.contains(expected), h.state.lastSpoken)
             assertTrue(h.dialer.dialed.isEmpty())
         }
+        assertEquals(5, client.prompts.size)
+        assertTrue(client.prompts.all { it.routingBudgetMs == 3_000L && "What's wrong" in it.user })
     }
 
     @Test

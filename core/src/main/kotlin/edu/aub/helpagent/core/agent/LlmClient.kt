@@ -25,6 +25,8 @@ data class LlmRequest(
     val conversationId: String? = null,
     /** Called with the reply so far while it is being generated. */
     val onPartial: ((String) -> Unit)? = null,
+    /** Optional end-to-end budget for a one-line routing reply. */
+    val routingBudgetMs: Long? = null,
 )
 
 data class LlmResponse(val text: String, val latencyMs: Long, val promptChars: Int)

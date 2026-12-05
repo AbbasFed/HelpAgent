@@ -13,13 +13,19 @@ import edu.aub.helpagent.core.agent.AgentOutputParser
 import edu.aub.helpagent.core.agent.LlmClient
 import edu.aub.helpagent.core.agent.LlmRequest
 import edu.aub.helpagent.core.agent.LlmResponse
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * On-device LLM through MediaPipe LLM Inference (LiteRT). Fully offline: the model is a local
@@ -41,6 +47,8 @@ class MediaPipeLlmClient(
 
     private var engine: LlmInference? = null
     private val mutex = Mutex()
+    private val routingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val routingBusy = AtomicBoolean(false)
 
     data class LoadStats(val loadMs: Long, val pssKbBefore: Int, val pssKbAfter: Int, val backend: String)
     var loadStats: LoadStats? = null
@@ -84,9 +92,31 @@ class MediaPipeLlmClient(
         .build()
 
     override suspend fun complete(request: LlmRequest): LlmResponse {
+        val budget = request.routingBudgetMs ?: return completeNormally(request)
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(budget)
+        if (!routingBusy.compareAndSet(false, true)) return LlmResponse("", 0, request.user.length)
+
+        // The caller can fall back while MediaPipe finishes cancelling and releasing its session.
+        val reply = CompletableDeferred<LlmResponse>()
+        routingScope.launch {
+            try {
+                reply.complete(completeNormally(request, deadline))
+            } catch (e: Exception) {
+                reply.completeExceptionally(e)
+            } finally {
+                routingBusy.set(false)
+            }
+        }
+        return withTimeoutOrNull(budget) { reply.await() } ?: LlmResponse("", budget, request.user.length)
+    }
+
+    private suspend fun completeNormally(request: LlmRequest, routingDeadline: Long? = null): LlmResponse {
         ensureLoaded()
         return mutex.withLock {
             withContext(Dispatchers.IO) {
+                if (routingDeadline != null && System.nanoTime() >= routingDeadline) {
+                    return@withContext LlmResponse("", request.routingBudgetMs ?: 0, request.user.length)
+                }
                 val eng = engine ?: error("LLM not loaded")
                 val image = request.imagePath?.takeIf { vision }?.let(::loadImage)
                 val t0 = System.nanoTime()
@@ -97,10 +127,10 @@ class MediaPipeLlmClient(
                     // and fail with an ordinary exception the caller can handle.
                     val promptTokens = eng.sizeInTokens(prompt)
                     check(promptTokens < maxTokens - REPLY_RESERVE) { "prompt too long: $promptTokens tokens (window $maxTokens)" }
-                    val session = LlmInferenceSession.createFromOptions(eng, sessionOptions(request.freeText))
+                    val session = LlmInferenceSession.createFromOptions(eng, sessionOptions(request.freeText && routingDeadline == null))
                     session.addQueryChunk(prompt)
                     image?.let { session.addImage(BitmapImageBuilder(it).build()) }
-                    val (text, ended) = generateUntilComplete(session, request)
+                    val (text, ended) = generateUntilComplete(session, request, routingDeadline)
                     if (ended) runCatching { session.close() }
                     return@withContext LlmResponse(text, (System.nanoTime() - t0) / 1_000_000, prompt.length)
                 }
@@ -135,7 +165,11 @@ class MediaPipeLlmClient(
      * reply is clearly too long (a small model can repeat a sentence until the window is full,
      * which costs minutes on a phone).
      */
-    private fun generateUntilComplete(session: LlmInferenceSession, request: LlmRequest): Pair<String, Boolean> {
+    private fun generateUntilComplete(
+        session: LlmInferenceSession,
+        request: LlmRequest,
+        routingDeadline: Long? = null,
+    ): Pair<String, Boolean> {
         val maxChars = if (request.freeText) MAX_CHAT_CHARS else MAX_REPLY_CHARS
         val startedAt = System.nanoTime()
         var firstTokenAt = 0L
@@ -149,7 +183,11 @@ class MediaPipeLlmClient(
                     if (out.isEmpty()) firstTokenAt = System.nanoTime()
                     out.append(partial ?: "")
                     request.onPartial?.invoke(out.toString())
-                    val complete = if (request.freeText) false else AgentOutputParser.extractJsonObject(out.toString()) != null
+                    val complete = when {
+                        routingDeadline != null -> '\n' in out.toString().trimStart()
+                        request.freeText -> false
+                        else -> AgentOutputParser.extractJsonObject(out.toString()) != null
+                    }
                     if (done || out.length > maxChars || complete) {
                         stopped = true
                         enough.countDown()
@@ -158,7 +196,10 @@ class MediaPipeLlmClient(
             }
             if (done) ended.countDown()
         }
-        if (!enough.await(MAX_REPLY_SECONDS, TimeUnit.SECONDS)) Log.w("HelpAgent", "LLM reply timed out after $MAX_REPLY_SECONDS s")
+        val waitNs = routingDeadline?.let { (it - System.nanoTime()).coerceAtLeast(0) }
+            ?: TimeUnit.SECONDS.toNanos(MAX_REPLY_SECONDS)
+        val received = enough.await(waitNs, TimeUnit.NANOSECONDS)
+        if (!received) Log.w("HelpAgent", "LLM reply timed out")
         synchronized(out) { stopped = true }
         // Closing a session while the native side is still generating crashes the process (it
         // calls back into a released listener). Cancel, wait until generation has really ended,
@@ -167,7 +208,8 @@ class MediaPipeLlmClient(
         val reallyEnded = ended.await(30, TimeUnit.SECONDS) || runCatching { future.get(1, TimeUnit.SECONDS) }.isSuccess
         if (reallyEnded) Thread.sleep(50) else Log.w("HelpAgent", "LLM session did not end; not closing it")
         Log.i("HelpAgent", "LLM reply: first word after ${(firstTokenAt - startedAt) / 1_000_000} ms, done after ${(System.nanoTime() - startedAt) / 1_000_000} ms, ${out.length} chars")
-        return synchronized(out) { out.toString() } to reallyEnded
+        val text = synchronized(out) { out.toString() }
+        return (if (routingDeadline == null) text else if (received) text.trimStart().lineSequence().first() else "") to reallyEnded
     }
 
     /** Photos are scaled down: the model looks at a small image anyway, and a full camera frame costs seconds. */

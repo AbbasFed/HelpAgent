@@ -322,7 +322,10 @@ class GuidedAgent(
     private suspend fun suggest(text: String, checkQuestion: String? = null): ControllerOutcome {
         val prompt = if (checkQuestion == null) classifyPrompt(text, topics) else checkReplyPrompt(checkQuestion, text)
         val response = try {
-            llm!!.complete(LlmRequest("", prompt, maxTokens = 12, freeText = true))
+            llm!!.complete(LlmRequest(
+                "", prompt, maxTokens = 12, freeText = true,
+                routingBudgetMs = if (checkQuestion != null) 3_000L else null,
+            ))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -395,17 +398,11 @@ class GuidedAgent(
     }
 
     private fun checkReplyPrompt(question: String, text: String): String = buildString {
-        appendLine("Classify the user's latest reply to an open incident question.")
-        appendLine("Return exactly one label. Do not give advice or report a call outcome.")
-        appendLine("First-aid topic IDs: " + topics.joinToString(", ") { it.id } + ".")
-        appendLine("incident_report: a description of the person or incident without a clear topic.")
-        appendLine("help_status: a question about whether help is coming or how long it will take.")
-        appendLine("unrelated: a request or statement unrelated to the incident.")
-        appendLine("clarify: unclear meaning or insufficient context to classify.")
-        appendLine("They seem unwell but I can't describe it -> incident_report")
+        appendLine("Classify the reply. Output one label on one line.")
+        appendLine("Use a topic ID if clear: " + topics.joinToString(", ") { it.id } + ".")
+        appendLine("Otherwise: incident_report = describes the incident; help_status = asks when help is coming; unrelated = off topic; clarify = unclear.")
+        appendLine("Movie recommendation for tonight -> unrelated")
         appendLine("Any idea when somebody will get here -> help_status")
-        appendLine("Could you recommend a comedy film -> unrelated")
-        appendLine("Over there, that thing -> clarify")
         appendLine("Current question: " + JsonPrimitive(question))
         append("User reply: " + JsonPrimitive(text.take(200)) + " ->")
     }
