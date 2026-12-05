@@ -1,0 +1,592 @@
+# Training sentences, one per line: "text | facts". Facts are short codes with + (yes) or - (no), only for
+# what the sentence itself says. Codes: see build_cases.py. "## <case id>" starts a case (case ids = cards.json topics).
+
+## not_breathing
+he collapsed and hes not breathing | b-
+my dad fell down and isnt breathing at all | b-
+she's not moving and not breathing please help | a- b-
+he's unconscious and I can't see his chest moving | a- b-
+my husband dropped on the floor no pulse not breathing | b-
+he's gasping weirdly every few seconds and won't wake up | a- b-
+the man on the street isnt responding and theres no breath | a- b-
+my mom passed out and her lips are blue and shes not breathing | a- b-
+he stopped breathing | b-
+i think hes dead hes not breathing | a- b-
+grandpa is on the floor not answering me, not breathing | a- b-
+she collapsed at the gym, no breathing, eyes open | b-
+hes not waking up and not breathing what do i do | a- b-
+found him lying there not breathing | b-
+he was talking then just fell and now nothing no breathing | a- b-
+my baby isnt breathing | b- baby+
+the baby is blue and not breathing | b- baby+
+my son is limp and not breathing | a- b-
+she is making snoring gurgling sounds but not really breathing and wont respond | a- b-
+no breath no pulse nothing | b-
+my friend overdosed and now hes not breathing | b- ts+
+we pulled him out of the pool and he is not breathing | b- w+
+he got electrocuted and now he isn't breathing | b- sd+
+she's grey and not breathing at all | b-
+my father had a heart attack and stopped breathing | b- cp+
+my wife is unresponsive and her chest isnt moving | a- b-
+he took his last breath like a gasp and nothing since | b-
+not breathin pls hurry | b-
+hes not breething | b-
+he doesnt breath anymore | b-
+she just went stiff then stopped breathing | b-
+the old man next door is on the ground and not breathing | b-
+i did a check and theres no breathing | b-
+she collapsed in class and isnt breathing, the teacher is screaming | b-
+cardiac arrest | b- a-
+he needs cpr | b-
+should i do cpr he isnt breathing | b-
+my brother had a seizure and now he is not breathing | b- sz-
+he is unconscious and only gasping once in a while | a- b-
+my mom isnt breathing and her face is purple | b-
+ma fi nafas he has no breath | b-
+his heart stopped | b- a-
+
+## unresponsive
+he's unconscious but breathing | a- b+
+she passed out but she's still breathing | a- b+
+my friend is drunk and passed out, breathing ok | a- b+ ts+
+he won't wake up but his chest is moving | a- b+
+she collapsed and isn't responding but i can hear her breathing | a- b+
+he is not responding to me | a-
+he isnt waking up | a-
+she's out cold | a-
+he fainted and is still not awake after a few minutes | a-
+my grandma wont answer me shes just lying there breathing slowly | a- b+
+he's breathing but not answering me | a- b+
+she collapsed |
+my dad collapsed in the kitchen |
+he fell and isnt moving | a-
+i shake him and he doesn't react | a-
+she is unconscious | a-
+he is knocked out | a-
+my roommate wont wake up, he's breathing heavy | a- b+
+he's lying on the ground unresponsive | a-
+she isnt responding but has a pulse and is breathing | a- b+
+he blacked out and is still out | a-
+he passed out on the street | a-
+my son wont wake up after his nap and he's breathing normally | a- b+
+my friend took something and now she wont wake up but she's breathing | a- b+ ts+
+she is breathing but her eyes are closed and she doesnt respond to her name | a- b+
+he's not conscious | a-
+unconscious man at the bus stop | a-
+he collapsed and his eyes are rolling back, breathing though | a- b+
+i cant wake her up | a-
+my mom isnt answering me shes on the floor | a-
+he dropped and isnt talking or moving | a- t-
+she's breathing but totally out of it and wont respond | a- b+
+he's breathing fine but he won't open his eyes | a- b+
+my dad is unconscious after hitting his head, still breathing | a- b+ hi+
+he isnt reacting to anything | a-
+she went limp and is not responding | a-
+hes uncouncious | a-
+he is passed out and snoring loudly | a- b+
+im shaking her and she doesnt wake up | a-
+he fainted and hasnt come back | a-
+
+## choking
+hes choking on food |
+she's choking and can't talk | t-
+the kid swallowed a coin and cant talk | t- ts+
+something is stuck in his throat and he cant breathe | t- tb+
+my son is grabbing his throat and making no sound | t- a+
+she was eating and now she cant speak or cough | t-
+he choked on a piece of meat |
+my baby is choking | baby+
+grandma has food stuck and cant get it out, cant talk | t-
+he swallowed a candy wrong and is turning red and cant breathe | tb+
+theres a bone in her throat |
+chocking on a grape help |
+he is choking but still awake | a+
+she put a toy in her mouth and now she cant breathe or cry | t-
+food went down the wrong way and hes silent holding his neck | t-
+he is choking but can still cough | t+ a+
+she's coughing hard after something went down the wrong way | t+ a+
+my toddler swallowed a lego and is gagging | ts+
+he has a peanut stuck in his throat |
+she is choking and turning blue |
+he cant swallow something is stuck and hes panicking | a+
+my dad is choking at the restaurant |
+the baby put a button in her mouth and is choking | baby+ ts+
+he is chocking |
+shes chokin |
+he choked and is making a high pitched noise when he tries to breathe | tb+
+choking!! |
+something stuck in her windpipe she cant talk | t-
+he's eating and suddenly can't breathe and is pointing at his throat | t- a+
+i think my son is choking on a sweet |
+my wife is choking on water |
+he is choking and now he passed out | a-
+the kid swallowed something and is coughing and coughing | t+
+an old lady is choking in the cafe and cant make a sound | t-
+he is doing the choking sign with his hands | a+
+she is choking she cant say anything she is just nodding | t- a+
+my 8 month old is choking | baby+
+gum stuck in his throat |
+he is gagging and can't breathe after eating chips | tb+
+fish bone stuck she keeps coughing | t+
+
+## heavy_bleeding
+hes bleeding a lot from his leg | hb+ li+
+there's blood everywhere | hb+
+she cut her arm and its spurting blood | hb+
+someone got stabbed and is bleeding | hb+
+the bleeding wont stop | hb+
+he cut himself with a knife deep and blood keeps coming | hb+
+blood is soaking through the towel | hb+
+my brother got hit by glass and is bleeding badly | hb+
+hes bleeding alot | hb+
+her wrist is bleeding really fast | hb+
+a big cut on his thigh pumping blood | hb+
+motorbike accident lots of blood from his arm | hb+ sp+
+she's losing a lot of blood | hb+
+blood pouring from his head | hb+ hi+
+deep wound and the blood won't stop even with pressure | hb+
+he got shot in the leg | hb+
+my dad cut his hand with the saw, its gushing | hb+
+she is bleeding heavily | hb+
+someone was stabbed in the stomach | hb+
+the cut is deep and theres a pool of blood | hb+
+blood keeps coming out of his arm no matter what | hb+
+bleeding badly from a cut | hb+
+he's bleeding out | hb+
+my friend punched a window and his arm is bleeding a lot | hb+
+lots of blood | hb+
+the glass cut her foot open and it wont stop bleeding | hb+
+big bleeding cut on his neck | hb+
+she cut her finger off | hb+
+his leg was crushed and its bleeding a lot | hb+ li+
+he is bleeding from a deep wound in his side | hb+
+the blood is spraying | hb+
+bleading alot | hb+
+hes bleedin from the head real bad | hb+ hi+
+the wound is bleeding through three towels already | hb+
+someone got hurt with a machete, so much blood | hb+
+my son fell on a bottle and there is blood everywhere | hb+
+she is bleeding and getting pale and dizzy | hb+
+car accident he is covered in blood | hb+ sp+
+his arm got caught in a machine and is bleeding | hb+
+blood coming out fast from a cut on his leg | hb+
+
+## seizure
+he's having a seizure | sz+
+she's shaking all over on the floor | sz+
+my son is having a fit | sz+
+he is convulsing | sz+
+she has epilepsy and is seizing right now | sz+
+he fell and his whole body is jerking | sz+
+my baby is shaking and has a fever | sz+ baby+
+he's foaming at the mouth and shaking | sz+
+her arms and legs are jerking and she wont respond | sz+ a-
+he's having an epileptic attack | sz+
+seizure | sz+
+my friend is twitching uncontrollably | sz+
+he went stiff and started shaking | sz+
+she's having convulsions | sz+
+my daughter's eyes rolled back and she's jerking | sz+
+he is shaking and biting his tongue | sz+
+he had a seizure and now he's sleepy and confused | sz- a+
+the seizure stopped but he is still out | sz- a-
+she's been shaking for like five minutes | sz+
+he is seizuring | sz+
+my brother is having a sezure | sz+
+he dropped and started convulsing on the floor | sz+
+my kid has a high fever and is now shaking and stiff | sz+
+the shaking wont stop | sz+
+he's having fits again, he's epileptic | sz+
+my mom is shaking violently and not answering | sz+ a-
+he collapsed and is jerking his arms | sz+
+she is having a seizure in the bathtub | sz+ w+
+the man on the bus is shaking on the ground | sz+
+my dog… no sorry my son is having a seizure | sz+
+he's rigid and twitching | sz+
+uncontrollable shaking and drooling | sz+
+she shakes all over and her lips are going blue | sz+
+he's having an attack, shaking and foaming | sz+
+he has seizures and this one is long | sz+
+my friend took pills and is now shaking all over | sz+ ts+
+he had a seizure and peed himself | sz-
+convulsions after hitting his head | sz+ hi+
+she is having a fit and banging her head on the floor | sz+
+he is shakin and jerkin | sz+
+
+## chest_pain
+my dad is having chest pains | cp+
+he says his chest hurts | cp+ a+ t+
+i think he's having a heart attack | cp+
+she has crushing pain in her chest | cp+
+pain in his chest going down his left arm | cp+
+he's clutching his chest and sweating | cp+ a+
+my mom says it feels like an elephant on her chest | cp+ a+ t+
+chest pain and shortness of breath | cp+ tb+
+heart attack | cp+
+he has a heart problem and now his chest is tight | cp+
+he's pale and sweaty and says his chest is squeezing | cp+ a+
+pressure in her chest and pain in her jaw | cp+
+my grandfather has chest pain | cp+
+he is having a heart attack i think | cp+
+his chest hurts really bad and he feels sick | cp+ a+
+she has pain in the middle of her chest | cp+
+chest is burning and he is sweating a lot | cp+
+he has angina and the pain wont go | cp+
+my dad has heart disease and his chest hurts | cp+
+he said he feels pain in the chest and his arm is numb | cp+ a+
+chest pain | cp+
+my husband is grabbing his chest | cp+
+he has chest pain, he is 60 | cp+
+she says her heart hurts | cp+ a+
+his heart is racing and his chest hurts | cp+
+he feels tightness in the chest and nausea | cp+
+chest pains and he is sweating like crazy | cp+
+my uncle is having a heart attack | cp+
+he's got a pain in his chest that spreads to his back | cp+
+my coworker suddenly has chest pain at his desk | cp+
+he had a heart attack before and now its happening again | cp+
+the pain is in his chest and he cant catch his breath | cp+ tb+
+chest pane | cp+
+he hass chest pain | cp+
+hart attack | cp+
+he's having chest pain and is very pale and cold | cp+
+she says her chest feels heavy | cp+ a+ t+
+her chest is hurting and she is breathing fast | cp+ tb+
+my dad says his chest is on fire and he cant stand | cp+ a+
+he has pain behind his breastbone | cp+
+
+## stroke
+my mom's face is drooping and she can't talk properly | st+
+i think he's having a stroke | st+
+her speech is slurred and one side of her face fell | st+
+he cant lift his right arm and his face looks weird | st+
+his words are coming out wrong | st+
+she suddenly can't speak properly | st+
+half his face isnt moving | st+
+stroke | st+
+my grandpa suddenly can't move one side of his body | st+
+her mouth is crooked and she is confused | st+
+he's slurring his words but he hasnt been drinking | st+
+one arm is weak and she cant smile on one side | st+
+my dad suddenly cant see out of one eye and is talking funny | st+
+he has a terrible sudden headache and his face is drooping | st+
+she is mumbling and cant understand what i say | st+
+his face is drooping | st+
+the left side of her body is numb | st+
+suddenly he can't walk straight and his speech is weird | st+
+my mom is having a stroke | st+
+her face looks uneven and her arm dropped | st+
+he is talking nonsense all of a sudden | st+
+she can't hold her cup, her hand is weak, and she sounds drunk | st+
+my grandmother's face is lopsided | st+
+he cant raise both arms | st+
+my husband's speech became slurred just now | st+
+his smile is crooked | st+
+signs of a stroke, face droop arm weak | st+
+she was fine then suddenly couldnt speak | st+
+my uncle cant feel his left arm and leg | st+
+his eye and mouth are drooping on one side | st+
+she might have had a stroke | st+
+he is confused and his face is drooping on one side | st+
+strok | st+
+he had a stroke before and its happening again | st+
+my aunt suddenly lost her balance and cant talk right | st+
+the old lady is slurring and one hand is limp | st+
+his face fell on one side, he is awake | st+ a+
+she's dizzy and her speech is strange and her face is droopy | st+
+he cant say words properly and his arm is weak | st+
+facial droop and slurred speech | st+
+
+## allergic_reaction
+she's having an allergic reaction and her lips are swelling | sw+
+he ate peanuts and his throat is closing | sw+ tb+ ts+
+her face is swelling up after a bee sting | sw+ bs+
+he has hives all over and is having trouble breathing | sw+ tb+
+anaphylaxis | sw+
+my son is allergic to nuts and he ate one | ts+
+she needs her epipen | sw+
+his tongue is swollen and he cant breathe well | sw+ tb+
+allergic reaction | sw+
+she got stung by a bee and his throat is swelling | sw+ bs+
+my daughter broke out in red bumps and her eyes are swelling | sw+
+he took a new medicine and now his face is puffy | sw+ ts+
+she's allergic to shellfish and ate shrimp, now itchy and wheezing | sw+ tb+ ts+
+his lips and eyes are swollen | sw+
+he is having an anaphylactic reaction | sw+
+her throat feels tight after eating | sw+ tb+
+he has an epipen should i use it | sw+
+my friend has a peanut allergy and is reacting | sw+ ts+
+rash all over and swollen face | sw+
+he got stung and is now covered in hives | sw+ bs+
+she is allergic and her face blew up | sw+
+he ate something and now his throat is swelling | sw+ ts+
+her lips went huge and she is struggling to breath | sw+ tb+
+swelling of the tongue and lips after eating cake | sw+ ts+
+alergic reaction | sw+
+my son is having an allergy attack | sw+
+he's itching everywhere and his voice is hoarse | sw+
+hives and dizzy after a wasp sting | sw+ bs+
+she has an allergy and cant breathe | sw+ tb+
+my kid is allergic to eggs and ate a cookie, now his face is swelling | sw+ ts+
+he's swelling up | sw+
+puffy eyes and lips and wheezing after eating sesame | sw+ tb+ ts+
+she was stung and her whole arm is red and her lips are swelling | sw+ bs+
+he took penicillin and is breaking out in hives | sw+ ts+
+her throat is closing up | sw+ tb+
+the epipen is in her bag she is allergic to bees | sw+ bs+
+he's having a bad reaction to something he ate | ts+
+allergic and swelling and cant breath | sw+ tb+
+my wife is having anaphylaxis | sw+
+he has red welts all over and feels faint | sw+
+
+## asthma
+she has asthma and cant breathe | tb+
+he's wheezing really bad | tb+
+my son is having an asthma attack and forgot his inhaler | tb+
+she can't catch her breath | tb+ a+
+hes breathing super fast and says his chest is tight | tb+ a+ t+
+my friend is struggling to breathe but can still talk a bit | tb+ t+
+she cant breathe properly and keeps coughing | tb+ t+
+asthma attack | tb+
+he's short of breath and scared | tb+ a+
+my mom is gasping for air but awake | tb+ a+
+breathing really hard after running and wheezing | tb+
+she says she can't breathe | tb+ t+
+he cant breath good his inhaler isnt working | tb+
+my daughter is coughing and wheezing and her lips look a bit blue | tb+
+hes having a hard time breathing | tb+
+where is his inhaler he is having an attack | tb+
+he is asthmatic and struggling | tb+
+she can only say a few words at a time between breaths | tb+ t+
+he used his puffer twice and still cant breathe | tb+
+the dust set off her asthma | tb+
+my kid is wheezing and his chest is going in and out | tb+
+she has trouble breathing | tb+
+he is breathing fast and shallow | tb+
+asthma | tb+
+he has bad asthma and its getting worse | tb+
+she needs her ventolin | tb+
+my son cant breathe after playing football | tb+
+he's breathless | tb+
+she cant get air in, she has asthma | tb+
+he is wheezing and coughing at night | tb+ t+
+hard to breath | tb+
+he is having an asmatic attack | tb+
+my brother has asthma and is panicking cant breath | tb+
+shes breathing heavily and can barely talk | tb+
+whistling sound when she breathes | tb+
+he cant breathe properly but he is awake and talking | tb+ a+ t+
+the smoke made him start wheezing | tb+
+she's struggling to breathe and sitting hunched forward | tb+
+my dad has copd and cant breathe | tb+
+breathing difficulty | tb+
+
+## diabetic
+he's diabetic and acting confused | d+
+my dad has diabetes and is shaking and sweating | d+
+her blood sugar is low | d+
+he is diabetic and feels weak and dizzy | d+
+low sugar | d+
+my son has type 1 diabetes and is acting strange | d+
+she took her insulin and didnt eat and now shes pale and sweaty | d+
+his sugar is very high and hes sleepy | d+
+my grandma is diabetic and wont make sense | d+
+he is diabetic and passed out | d+ a-
+she has diabetes and is very drowsy | d+
+he forgot to eat after his insulin shot | d+
+his glucose is 40 | d+
+diabetic emergency | d+
+my wife is diabetic and acting drunk but didnt drink | d+
+he is hypo | d+
+she has sugar and is shaking | d+
+my friend is diabetic and is sweating and irritable | d+
+low blood sugar, he is confused | d+
+he is diabetic and feels faint | d+
+his blood sugar dropped | d+
+he has diabetes and his breath smells fruity and he is vomiting | d+
+my mom has sugar disease and now she is confused | d+
+diabetec and dizzy | d+
+she's having a hypo, she's diabetic | d+
+he injected too much insulin | d+
+my kid is diabetic and is acting weird after sports | d+
+his sugar is low what do i give him | d+
+she is diabetic and cant stand up | d+
+he has diabetes, sweating, shaking, and grumpy | d+
+my dad's sugar is high and he is very thirsty and tired | d+
+she checked her sugar and its really low | d+
+he is diabetic and became unresponsive | d+ a-
+diabetic and pale and cold sweat | d+
+he has diabetes and he is acting like he is drunk | d+
+my aunt is diabetic and has a headache and is shaky | d+
+i think his blood sugar is low | d+
+he has diabetes and fainted | d+
+she is diabetic and confused and hungry | d+
+blood sugar problem | d+
+
+## heat_illness
+he collapsed from the heat | hot+
+she has heat stroke | hot+
+he's been in the sun all day and is dizzy and hot | hot+
+my friend is overheating and stopped sweating | hot+
+heat exhaustion | hot+
+he's red hot and confused after working outside | hot+
+she fainted at the beach in the sun | hot+
+his skin is burning hot and dry | hot+
+heatstroke | hot+
+he was running in the heat and now he's throwing up and dizzy | hot+
+it's 40 degrees and my grandma is weak and sweating | hot+
+he got sunstroke | hot+
+she's dehydrated and overheated | hot+
+my son was in a hot car and is very red and sleepy | hot+
+he is very hot and has a bad headache after the sun | hot+
+she's sweating a lot and feels faint in the heat | hot+
+the worker collapsed on the construction site in the sun | hot+
+he has heat cramps and is very hot | hot+
+he is overheating | hot+
+she has a heat stroke and is confused | hot+
+his body is very hot and he is not making sense | hot+
+he passed out playing football in the heat | hot+
+the heat got to him, he is pale and sweaty | hot+
+she was in the sauna too long and feels sick | hot+
+my dad was gardening in the heat and now hes confused | hot+
+too much sun, he is vomiting | hot+
+heat stroke, very hot skin | hot+
+he is burning up from the sun and dizzy | hot+
+she feels hot and weak, it's very hot outside | hot+
+my child was left in the car in the sun | hot+
+hes got heat exhaustion | hot+
+she is hot and not sweating anymore | hot+
+he ran a marathon in the heat and collapsed | hot+
+the sun made her dizzy and she fell | hot+
+he has been working all day in the heat without water | hot+
+he is very hot and red and his heart is racing | hot+
+heat stroke and seizure | hot+ sz+
+sunstroke and confused | hot+
+she is overheated and has a headache | hot+
+he's hot, sweaty and dizzy after the hike | hot+
+
+## poisoning
+she took too many pills | ts+
+my friend overdosed | ts+
+my son drank bleach | ts+
+he swallowed some cleaning product | ts+
+she took a whole bottle of painkillers | ts+
+he drank too much alcohol and is vomiting | ts+
+my toddler ate some of grandma's pills | ts+
+he inhaled fumes from the generator | ts+
+i think he took drugs and is acting crazy | ts+
+she drank something from the garage | ts+
+he took an overdose of heroin | ts+
+my son ate a mushroom from the garden | ts+
+she swallowed a battery | ts+
+he drank kerosene | ts+
+my daughter drank perfume | ts+
+alcohol poisoning | ts+
+poisoning | ts+
+he's been drinking all night and won't stop throwing up | ts+
+she mixed chemicals and now has a headache and dizzy | ts+
+carbon monoxide, the heater was on all night | ts+ sd+
+my roommate took a lot of xanax | ts+
+he smoked something and is out of it | ts+
+she drank rat poison | ts+
+my kid drank dish soap | ts+
+he took too much of his medicine by mistake | ts+
+my dad took double his heart pills | ts+
+she overdosed on paracetamol | ts+
+he swallowed pesticide | ts+
+there was a gas leak and we all have headaches | ts+ sd+
+my brother is high and passing out | ts+
+my baby ate some cigarette | ts+ baby+
+he drank antifreeze | ts+
+od on pills | ts+
+he took pils | ts+
+she drank chlorine from the pool | ts+
+i think someone put something in her drink | ts+
+my child got into the medicine cabinet | ts+
+he took drugs and is very sleepy | ts+
+he drank way too much and is passed out | ts+ a-
+he sniffed glue and is confused | ts+
+
+## drowning
+my son almost drowned in the pool | w+
+we pulled him out of the water | w+
+she was under water for a minute | w+
+he is drowning | w+
+someone is drowning in the sea | w+
+my kid fell in the pool | w+
+he went under and just came up coughing | w+ t+
+drowning | w+
+she was found floating in the pool | w+
+he swallowed a lot of water swimming | w+
+my baby slipped in the bath water | w+ baby+
+a man is struggling in the water | w+
+he jumped in the sea and isnt coming up | w+
+we got him out of the lake and he's coughing water | w+ t+
+she nearly drowned at the beach | w+
+my friend got pulled by a wave and swallowed water | w+
+the child was face down in the pool | w+
+he's in the water and can't swim | w+
+someone fell off the boat | w+
+he was under the water and now he's vomiting | w+
+my daughter fell in the river | w+
+he drowned | w+
+she inhaled water and is coughing | w+ t+
+the kid was underwater at the waterpark | w+
+we rescued a swimmer and he is pale and cold | w+
+my son jumped in the deep end and sank | w+
+he is in the water and waving for help | w+
+she was drowning and we pulled her out, she is breathing | w+ b+
+he had a cramp swimming and went under | w+
+there is someone in the sea not moving | w+
+the baby fell in the bucket of water | w+ baby+
+drowned kid at the beach | w+
+he was rescued from the water and is confused | w+
+she swallowed pool water and is wheezing | w+ tb+
+my nephew fell into the fountain | w+
+he dove into the water and didnt come up | w+
+someone fell through the ice | w+ cold+
+we just got her out of the water | w+
+he was swimming and got sucked under | w+
+my friend is drowning help | w+
+
+## eye_injury
+something got in his eye |
+she got bleach in her eyes | ts+
+he has a piece of metal stuck in his eye |
+my son poked his eye with a stick |
+she got hit in the eye with a ball |
+chemicals splashed in his eyes |
+there is glass in her eye |
+eye injury |
+his eye is bleeding |
+she cant open her eye after the spray |
+he got sand in his eyes and it burns |
+my daughter scratched her eye |
+a firework hit his eye |
+he got cement in his eye |
+her eye is red and swollen after something flew in |
+pepper spray in his eyes |
+there is something sticking out of his eye |
+he got punched in the eye |
+hot oil splashed in her eye | bu+
+he cant see from one eye after the accident |
+my friend got paint in his eyes |
+a bug flew in her eye |
+dust in his eye |
+he got hit with a rock in the eye |
+her contact lens is stuck and her eye hurts |
+lime juice in my sons eye |
+she sprayed perfume in her eye |
+my eye was hit by a branch and it hurts |
+the cleaning spray got in his eyes |
+he's rubbing his eye, something is in it |
+eye bleeding after a fight |
+a nail flew into his eye |
+she got shampoo in her eyes and its burning bad |
+the kid poked a pencil in his eye |
+battery acid in her eye |
+he got welding flash in his eyes |
+there is a splinter in his eye |
+my eye is burning after chemicals |
+her eyeball is cut |
+he got glue in his eye |

@@ -45,7 +45,7 @@ android {
         resources.excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1", "META-INF/INDEX.LIST")
     }
     // The LLM model (.task) is NOT bundled; see README for adb push instructions.
-    androidResources { noCompress += listOf("task", "map") }
+    androidResources { noCompress += listOf("task", "map", "onnx") }
 }
 
 dependencies {
@@ -69,6 +69,8 @@ dependencies {
     implementation(libs.mediapipe.tasks.genai)
     // Image classes (MPImage) for sending a photo to a vision-capable model.
     implementation(libs.mediapipe.tasks.core)
+    // The decision model (ml/): ONNX Runtime runs assets/decision/model.int8.onnx offline.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
     // Offline street map (OpenStreetMap data in assets/maps/*.map, drawn on the phone; no network).
     implementation("org.mapsforge:mapsforge-core:0.25.0")
     implementation("org.mapsforge:mapsforge-map:0.25.0")

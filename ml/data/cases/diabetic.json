@@ -1,0 +1,265 @@
+{
+ "id": "diabetic",
+ "title": "Diabetic emergency",
+ "urgent": true,
+ "facts": {
+  "diabetic": "yes"
+ },
+ "examples": [
+  {
+   "text": "he's diabetic and acting confused",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "my dad has diabetes and is shaking and sweating",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "her blood sugar is low",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "he is diabetic and feels weak and dizzy",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "low sugar",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "my son has type 1 diabetes and is acting strange",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "she took her insulin and didnt eat and now shes pale and sweaty",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "his sugar is very high and hes sleepy",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "my grandma is diabetic and wont make sense",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "he is diabetic and passed out",
+   "facts": {
+    "diabetic": "yes",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "she has diabetes and is very drowsy",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "he forgot to eat after his insulin shot",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "his glucose is 40",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "diabetic emergency",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "my wife is diabetic and acting drunk but didnt drink",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "he is hypo",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "she has sugar and is shaking",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "my friend is diabetic and is sweating and irritable",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "low blood sugar, he is confused",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "he is diabetic and feels faint",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "his blood sugar dropped",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "he has diabetes and his breath smells fruity and he is vomiting",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "my mom has sugar disease and now she is confused",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "diabetec and dizzy",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "she's having a hypo, she's diabetic",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "he injected too much insulin",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "my kid is diabetic and is acting weird after sports",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "his sugar is low what do i give him",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "she is diabetic and cant stand up",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "he has diabetes, sweating, shaking, and grumpy",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "my dad's sugar is high and he is very thirsty and tired",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "she checked her sugar and its really low",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "he is diabetic and became unresponsive",
+   "facts": {
+    "diabetic": "yes",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "diabetic and pale and cold sweat",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "he has diabetes and he is acting like he is drunk",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "my aunt is diabetic and has a headache and is shaky",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "i think his blood sugar is low",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "he has diabetes and fainted",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "she is diabetic and confused and hungry",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "blood sugar problem",
+   "facts": {
+    "diabetic": "yes"
+   }
+  },
+  {
+   "text": "he is diabetic and acting confused, his face is normal",
+   "facts": {
+    "diabetic": "yes",
+    "stroke_signs": "no"
+   }
+  },
+  {
+   "text": "she has diabetes and is shaky and slurring",
+   "facts": {
+    "diabetic": "yes"
+   }
+  }
+ ]
+}

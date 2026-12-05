@@ -1,0 +1,271 @@
+{
+ "id": "bites_stings",
+ "title": "Bite or sting",
+ "urgent": false,
+ "facts": {
+  "bitten_or_stung": "yes",
+  "swelling_or_hives": "no"
+ },
+ "examples": [
+  {
+   "text": "he got bit by a dog",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "a bee stung my son",
+   "facts": {
+    "bitten_or_stung": "yes",
+    "swelling_or_hives": "no"
+   }
+  },
+  {
+   "text": "she was stung by a wasp",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "a snake bit him on the leg",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "my daughter got bitten by a cat",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "he stepped on a jellyfish",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "a spider bit her",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "there's a tick on his skin",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "the dog bit my hand and its bleeding a bit",
+   "facts": {
+    "bitten_or_stung": "yes",
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "he got stung by a scorpion",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "a stray dog attacked him",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "my kid got bit by a monkey at the zoo",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "bee sting",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "snake bite",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "he got stung by a hornet on his neck",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "a sea urchin spine is in her foot",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "he was bitten by a rat",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "my son got stung and the stinger is still in",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "the cat scratched and bit her arm",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "a jellyfish stung her at the beach",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "a bat bit him",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "he got bitten by a dog and it might have rabies",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "she has a bee sting on her hand but she is fine",
+   "facts": {
+    "bitten_or_stung": "yes",
+    "swelling_or_hives": "no"
+   }
+  },
+  {
+   "text": "he was bit by a snake in the garden",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "a horse bit him",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "mosquito bites all over and itchy",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "my brother was bitten by a black spider",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "the neighbours dog bit my daughter's leg",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "he got stung by many bees",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "there is a stinger in his arm",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "a dog bit him on the face",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "she got bit by something in the grass",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "stung by an insect",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "the snake was brown and bit his ankle",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "my son got bitten by another kid",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "the dog bite is deep",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "he was stung on the lip by a wasp but breathing fine",
+   "facts": {
+    "bitten_or_stung": "yes",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "dog bit",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "she got bit by a squirrel",
+   "facts": {
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "he got stung by a fish when he was swimming",
+   "facts": {
+    "bitten_or_stung": "yes",
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he got stung but no swelling in his face and breathing fine",
+   "facts": {
+    "bitten_or_stung": "yes",
+    "swelling_or_hives": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "a bee stung her arm, just a red bump",
+   "facts": {
+    "bitten_or_stung": "yes",
+    "swelling_or_hives": "no"
+   }
+  }
+ ]
+}

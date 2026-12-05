@@ -1,0 +1,218 @@
+{
+ "id": "nosebleed",
+ "title": "Nosebleed",
+ "urgent": false,
+ "facts": {
+  "heavy_bleeding": "no"
+ },
+ "examples": [
+  {
+   "text": "my son has a nosebleed",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "her nose is bleeding",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "he has a nose bleed that wont stop",
+   "facts": {}
+  },
+  {
+   "text": "blood coming from her nose",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "nosebleed",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "he got hit in the nose and its bleeding",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "my daughter's nose started bleeding out of nowhere",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "his nose has been bleeding for 10 minutes",
+   "facts": {}
+  },
+  {
+   "text": "she picked her nose and now its bleeding",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "nose bleeding in the heat",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "my dad has a nosebleed, he takes blood thinners",
+   "facts": {}
+  },
+  {
+   "text": "blood dripping from his nostril",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "he has a bloody nose",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "her nose is bleeding a little",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "my kid's nose is bleeding at school",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "nose bleed after sneezing",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "he got punched and his nose is bleeding",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "she has blood coming out of both nostrils",
+   "facts": {}
+  },
+  {
+   "text": "nosbleed",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "his nose wont stop bleeding",
+   "facts": {}
+  },
+  {
+   "text": "bleeding from the nose",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "i have a nosebleed",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "my nose is bleeding",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "the ball hit her face and her nose is bleeding",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "he's spitting blood from a nosebleed",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "nose bleeding and he feels dizzy",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "her nose bled all over her shirt",
+   "facts": {}
+  },
+  {
+   "text": "blood from nose after he fell",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "small nose bleed",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "he gets nosebleeds and has one now",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "my grandma's nose is bleeding a lot",
+   "facts": {}
+  },
+  {
+   "text": "his nostril is bleeding",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "nose is pouring blood",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "she has a nosebleed and is swallowing blood",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "nose bleeding after blowing it hard",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "his nose is bleeding, not a lot",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "blood from the nose only",
+   "facts": {
+    "heavy_bleeding": "no"
+   }
+  }
+ ]
+}

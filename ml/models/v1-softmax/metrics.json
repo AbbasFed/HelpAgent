@@ -1,0 +1,535 @@
+{
+ "encoder": "BAAI/bge-small-en-v1.5",
+ "case_temperature": 0.6630035638809204,
+ "fact_temperature": 0.6992025375366211,
+ "validation": {
+  "n": 223,
+  "accuracy_top1": 0.9461883306503296,
+  "in_top2": 0.9910314083099365,
+  "ece": 0.03504834277480212,
+  "threshold": 0.999,
+  "answered_confidently": 0.17488789558410645,
+  "confident_and_wrong": 0.0,
+  "urgent_confident_and_wrong": 0,
+  "per_case_accuracy": {
+   "allergic_reaction": 1.0,
+   "asthma": 0.909,
+   "bites_stings": 1.0,
+   "burn": 1.0,
+   "chest_pain": 1.0,
+   "choking": 0.9,
+   "cold": 1.0,
+   "diabetic": 1.0,
+   "dizzy": 0.857,
+   "drowning": 0.8,
+   "eye_injury": 1.0,
+   "fracture": 0.8,
+   "head_neck": 1.0,
+   "heat_illness": 1.0,
+   "heavy_bleeding": 0.9,
+   "nosebleed": 1.0,
+   "not_breathing": 0.909,
+   "poisoning": 1.0,
+   "seizure": 0.889,
+   "stroke": 1.0,
+   "unresponsive": 0.909,
+   "vomiting": 1.0,
+   "none": 0.962
+  },
+  "mistakes": [
+   {
+    "text": "he is having an asmatic attack",
+    "expected": "asthma",
+    "got": "seizure",
+    "p": 0.912
+   },
+   {
+    "text": "she cant breathe and cant talk after eating",
+    "expected": "choking",
+    "got": "asthma",
+    "p": 0.721
+   },
+   {
+    "text": "the room is spinning for her",
+    "expected": "dizzy",
+    "got": "none",
+    "p": 0.504
+   },
+   {
+    "text": "we rescued a swimmer and he is pale and cold",
+    "expected": "drowning",
+    "got": "cold",
+    "p": 0.966
+   },
+   {
+    "text": "she swallowed pool water and is wheezing",
+    "expected": "drowning",
+    "got": "asthma",
+    "p": 0.735
+   },
+   {
+    "text": "she fell off her bike and her wrist hurts, she didnt hit her head",
+    "expected": "fracture",
+    "got": "head_neck",
+    "p": 0.517
+   },
+   {
+    "text": "her leg is broken and bleeding a little",
+    "expected": "fracture",
+    "got": "heavy_bleeding",
+    "p": 0.991
+   },
+   {
+    "text": "bleading alot",
+    "expected": "heavy_bleeding",
+    "got": "allergic_reaction",
+    "p": 0.392
+   },
+   {
+    "text": "his heart stopped",
+    "expected": "not_breathing",
+    "got": "chest_pain",
+    "p": 0.72
+   },
+   {
+    "text": "she is having a fit and banging her head on the floor",
+    "expected": "seizure",
+    "got": "head_neck",
+    "p": 0.952
+   },
+   {
+    "text": "my friend took something and now she wont wake up but she's breathing",
+    "expected": "unresponsive",
+    "got": "not_breathing",
+    "p": 0.64
+   },
+   {
+    "text": "she feels better",
+    "expected": "none",
+    "got": "dizzy",
+    "p": 0.435
+   }
+  ],
+  "fact_accuracy_when_said": 0.7510729432106018
+ },
+ "dialogue_validation": {
+  "n": 223,
+  "confident_right": 0.175,
+  "confident_wrong": 0.0,
+  "unsure_but_in_top2": 0.816,
+  "lost": 0.009,
+  "urgent_confident_wrong": 0,
+  "avg_questions": 0.26,
+  "per_case_confident_right": {
+   "allergic_reaction": 0.0,
+   "asthma": 0.64,
+   "bites_stings": 0.0,
+   "burn": 0.22,
+   "chest_pain": 0.33,
+   "choking": 0.3,
+   "cold": 0.29,
+   "diabetic": 0.25,
+   "dizzy": 0.14,
+   "drowning": 0.0,
+   "eye_injury": 0.22,
+   "fracture": 0.1,
+   "head_neck": 0.12,
+   "heat_illness": 0.0,
+   "heavy_bleeding": 0.0,
+   "none": 0.27,
+   "nosebleed": 0.43,
+   "not_breathing": 0.09,
+   "poisoning": 0.1,
+   "seizure": 0.11,
+   "stroke": 0.0,
+   "unresponsive": 0.0,
+   "vomiting": 0.29
+  },
+  "failures": [
+   {
+    "expected": "asthma",
+    "got": [
+     "seizure",
+     "chest_pain"
+    ],
+    "p": 0.912,
+    "dialogue": "he is having an asmatic attack"
+   },
+   {
+    "expected": "heavy_bleeding",
+    "got": [
+     "allergic_reaction",
+     "burn"
+    ],
+    "p": 0.624,
+    "dialogue": "bleading alot | asked: Is their face, lips, tongue or throat swelling, or do they have hives or a rash? answer: no | asked: Is any skin burned? answer: no | asked: Is blood spurting, flowing fast, or soaking through cloth? answer: yes"
+   }
+  ]
+ },
+ "dialogue_vague": {
+  "n": 69,
+  "confident_right": 0.0,
+  "confident_wrong": 0.0,
+  "unsure_but_in_top2": 0.464,
+  "lost": 0.536,
+  "urgent_confident_wrong": 0,
+  "avg_questions": 1.3,
+  "per_case_confident_right": {
+   "allergic_reaction": 0.0,
+   "asthma": 0.0,
+   "bites_stings": 0.0,
+   "chest_pain": 0.0,
+   "choking": 0.0,
+   "cold": 0.0,
+   "diabetic": 0.0,
+   "dizzy": 0.0,
+   "eye_injury": 0.0,
+   "fracture": 0.0,
+   "head_neck": 0.0,
+   "heat_illness": 0.0,
+   "heavy_bleeding": 0.0,
+   "nosebleed": 0.0,
+   "not_breathing": 0.0,
+   "poisoning": 0.0,
+   "seizure": 0.0,
+   "stroke": 0.0,
+   "unresponsive": 0.0,
+   "vomiting": 0.0
+  },
+  "failures": [
+   {
+    "expected": "choking",
+    "got": [
+     "poisoning",
+     "allergic_reaction"
+    ],
+    "p": 0.999,
+    "dialogue": "he drank something"
+   },
+   {
+    "expected": "diabetic",
+    "got": [
+     "heat_illness",
+     "chest_pain"
+    ],
+    "p": 0.994,
+    "dialogue": "she is hot and confused"
+   },
+   {
+    "expected": "asthma",
+    "got": [
+     "chest_pain",
+     "allergic_reaction"
+    ],
+    "p": 0.985,
+    "dialogue": "his chest hurts and he can't breathe well"
+   },
+   {
+    "expected": "not_breathing",
+    "got": [
+     "seizure",
+     "choking"
+    ],
+    "p": 0.91,
+    "dialogue": "he is making weird noises | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Can they talk, cry or cough? answer: no | asked: Are they shaking or jerking and unable to stop it? answer: no"
+   },
+   {
+    "expected": "poisoning",
+    "got": [
+     "vomiting",
+     "diabetic"
+    ],
+    "p": 0.999,
+    "dialogue": "she is throwing up and confused"
+   },
+   {
+    "expected": "head_neck",
+    "got": [
+     "vomiting",
+     "diabetic"
+    ],
+    "p": 0.999,
+    "dialogue": "she is throwing up and confused"
+   },
+   {
+    "expected": "heat_illness",
+    "got": [
+     "vomiting",
+     "diabetic"
+    ],
+    "p": 0.999,
+    "dialogue": "she is throwing up and confused"
+   },
+   {
+    "expected": "chest_pain",
+    "got": [
+     "unresponsive",
+     "not_breathing"
+    ],
+    "p": 0.914,
+    "dialogue": "a man collapsed at the gym | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "dizzy",
+    "got": [
+     "unresponsive",
+     "not_breathing"
+    ],
+    "p": 0.914,
+    "dialogue": "a man collapsed at the gym | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "heat_illness",
+    "got": [
+     "unresponsive",
+     "not_breathing"
+    ],
+    "p": 0.914,
+    "dialogue": "a man collapsed at the gym | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "vomiting",
+    "got": [
+     "allergic_reaction",
+     "poisoning"
+    ],
+    "p": 0.853,
+    "dialogue": "she ate something and now feels bad | asked: Is their face, lips, tongue or throat swelling, or do they have hives or a rash? answer: no"
+   },
+   {
+    "expected": "not_breathing",
+    "got": [
+     "asthma",
+     "allergic_reaction"
+    ],
+    "p": 0.999,
+    "dialogue": "he is breathing weird"
+   },
+   {
+    "expected": "head_neck",
+    "got": [
+     "not_breathing",
+     "drowning"
+    ],
+    "p": 0.471,
+    "dialogue": "my grandpa fell in the bathroom | asked: Were they under water or pulled out of the water? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "fracture",
+    "got": [
+     "not_breathing",
+     "drowning"
+    ],
+    "p": 0.471,
+    "dialogue": "my grandpa fell in the bathroom | asked: Were they under water or pulled out of the water? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "dizzy",
+    "got": [
+     "drowning",
+     "not_breathing"
+    ],
+    "p": 0.481,
+    "dialogue": "my grandpa fell in the bathroom | asked: Were they under water or pulled out of the water? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: yes | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "unresponsive",
+    "got": [
+     "drowning",
+     "not_breathing"
+    ],
+    "p": 0.487,
+    "dialogue": "my grandpa fell in the bathroom | asked: Were they under water or pulled out of the water? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Are they breathing normally? Gasping now and then does not count. answer: yes"
+   },
+   {
+    "expected": "poisoning",
+    "got": [
+     "vomiting",
+     "chest_pain"
+    ],
+    "p": 0.996,
+    "dialogue": "she has stomach pain and is vomiting"
+   },
+   {
+    "expected": "not_breathing",
+    "got": [
+     "unresponsive",
+     "head_neck"
+    ],
+    "p": 0.524,
+    "dialogue": "he is on the ground | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Did they hit their head? answer: no | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "seizure",
+    "got": [
+     "unresponsive",
+     "head_neck"
+    ],
+    "p": 0.524,
+    "dialogue": "he is on the ground | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Did they hit their head? answer: no | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "dizzy",
+    "got": [
+     "unresponsive",
+     "head_neck"
+    ],
+    "p": 0.503,
+    "dialogue": "he is on the ground | asked: Do they respond when you talk to them or tap their shoulders? answer: yes | asked: Did they hit their head? answer: no | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "diabetic",
+    "got": [
+     "stroke",
+     "dizzy"
+    ],
+    "p": 0.819,
+    "dialogue": "she is confused | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "heat_illness",
+    "got": [
+     "stroke",
+     "dizzy"
+    ],
+    "p": 0.819,
+    "dialogue": "she is confused | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "cold",
+    "got": [
+     "stroke",
+     "dizzy"
+    ],
+    "p": 0.819,
+    "dialogue": "she is confused | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "head_neck",
+    "got": [
+     "stroke",
+     "dizzy"
+    ],
+    "p": 0.819,
+    "dialogue": "she is confused | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "poisoning",
+    "got": [
+     "stroke",
+     "dizzy"
+    ],
+    "p": 0.819,
+    "dialogue": "she is confused | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "head_neck",
+    "got": [
+     "unresponsive",
+     "not_breathing"
+    ],
+    "p": 0.771,
+    "dialogue": "he is not moving | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "not_breathing",
+    "got": [
+     "none",
+     "choking"
+    ],
+    "p": 0.975,
+    "dialogue": "i need help with my son | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "seizure",
+    "got": [
+     "none",
+     "choking"
+    ],
+    "p": 0.975,
+    "dialogue": "i need help with my son | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "poisoning",
+    "got": [
+     "none",
+     "choking"
+    ],
+    "p": 0.975,
+    "dialogue": "i need help with my son | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "head_neck",
+    "got": [
+     "none",
+     "choking"
+    ],
+    "p": 0.975,
+    "dialogue": "i need help with my son | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "fracture",
+    "got": [
+     "heavy_bleeding",
+     "nosebleed"
+    ],
+    "p": 0.966,
+    "dialogue": "there is blood"
+   },
+   {
+    "expected": "dizzy",
+    "got": [
+     "stroke",
+     "diabetic"
+    ],
+    "p": 0.355,
+    "dialogue": "she looks bad | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they have diabetes? answer: no | asked: Is their skin very hot, or were they out in strong heat? answer: no"
+   },
+   {
+    "expected": "heat_illness",
+    "got": [
+     "stroke",
+     "diabetic"
+    ],
+    "p": 0.352,
+    "dialogue": "she looks bad | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they have diabetes? answer: no | asked: Is their skin very hot, or were they out in strong heat? answer: yes"
+   },
+   {
+    "expected": "unresponsive",
+    "got": [
+     "stroke",
+     "diabetic"
+    ],
+    "p": 0.355,
+    "dialogue": "she looks bad | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they have diabetes? answer: no | asked: Is their skin very hot, or were they out in strong heat? answer: no"
+   },
+   {
+    "expected": "choking",
+    "got": [
+     "allergic_reaction",
+     "bites_stings"
+    ],
+    "p": 0.615,
+    "dialogue": "her lips are blue | asked: Is their face, lips, tongue or throat swelling, or do they have hives or a rash? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: yes | asked: Can they talk, cry or cough? answer: no"
+   },
+   {
+    "expected": "not_breathing",
+    "got": [
+     "allergic_reaction",
+     "bites_stings"
+    ],
+    "p": 0.612,
+    "dialogue": "her lips are blue | asked: Is their face, lips, tongue or throat swelling, or do they have hives or a rash? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Can they talk, cry or cough? answer: no"
+   },
+   {
+    "expected": "cold",
+    "got": [
+     "allergic_reaction",
+     "bites_stings"
+    ],
+    "p": 0.612,
+    "dialogue": "her lips are blue | asked: Is their face, lips, tongue or throat swelling, or do they have hives or a rash? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Can they talk, cry or cough? answer: no"
+   }
+  ]
+ }
+}

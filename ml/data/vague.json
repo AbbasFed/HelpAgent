@@ -1,0 +1,917 @@
+{
+ "_comment": "Built from src/vague.txt by build_cases.py. Sentences that fit several cases.",
+ "examples": [
+  {
+   "text": "he collapsed",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "seizure",
+    "chest_pain",
+    "stroke",
+    "diabetic",
+    "heat_illness",
+    "dizzy"
+   ]
+  },
+  {
+   "text": "she just fell down",
+   "cases": [
+    "head_neck",
+    "fracture",
+    "dizzy",
+    "unresponsive"
+   ]
+  },
+  {
+   "text": "my dad is not feeling well",
+   "cases": [
+    "chest_pain",
+    "stroke",
+    "diabetic",
+    "dizzy",
+    "heat_illness"
+   ]
+  },
+  {
+   "text": "help someone is hurt",
+   "cases": [
+    "heavy_bleeding",
+    "fracture",
+    "head_neck",
+    "burn"
+   ]
+  },
+  {
+   "text": "he is lying on the floor",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "seizure",
+    "head_neck"
+   ]
+  },
+  {
+   "text": "she cant breathe",
+   "cases": [
+    "asthma",
+    "choking",
+    "allergic_reaction",
+    "not_breathing"
+   ]
+  },
+  {
+   "text": "he is acting strange",
+   "cases": [
+    "stroke",
+    "diabetic",
+    "poisoning",
+    "head_neck",
+    "heat_illness"
+   ]
+  },
+  {
+   "text": "she is confused",
+   "cases": [
+    "stroke",
+    "diabetic",
+    "heat_illness",
+    "cold",
+    "head_neck",
+    "poisoning"
+   ]
+  },
+  {
+   "text": "he is shaking",
+   "cases": [
+    "seizure",
+    "cold",
+    "diabetic"
+   ]
+  },
+  {
+   "text": "my kid swallowed something",
+   "cases": [
+    "choking",
+    "poisoning"
+   ]
+  },
+  {
+   "text": "she is turning blue",
+   "cases": [
+    "choking",
+    "not_breathing",
+    "cold"
+   ]
+  },
+  {
+   "text": "there was an accident",
+   "cases": [
+    "head_neck",
+    "fracture",
+    "heavy_bleeding"
+   ]
+  },
+  {
+   "text": "he is bleeding",
+   "cases": [
+    "heavy_bleeding",
+    "nosebleed"
+   ]
+  },
+  {
+   "text": "she is in a lot of pain",
+   "cases": [
+    "chest_pain",
+    "fracture",
+    "burn"
+   ]
+  },
+  {
+   "text": "my grandma fainted",
+   "cases": [
+    "dizzy",
+    "unresponsive"
+   ]
+  },
+  {
+   "text": "he is not moving",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "head_neck"
+   ]
+  },
+  {
+   "text": "she is weak and sweaty",
+   "cases": [
+    "diabetic",
+    "chest_pain",
+    "heat_illness"
+   ]
+  },
+  {
+   "text": "her face is swollen",
+   "cases": [
+    "allergic_reaction",
+    "bites_stings"
+   ]
+  },
+  {
+   "text": "he got stung",
+   "cases": [
+    "bites_stings",
+    "allergic_reaction"
+   ]
+  },
+  {
+   "text": "he is wheezing",
+   "cases": [
+    "asthma",
+    "allergic_reaction"
+   ]
+  },
+  {
+   "text": "he passed out",
+   "cases": [
+    "unresponsive",
+    "dizzy",
+    "not_breathing"
+   ]
+  },
+  {
+   "text": "she is throwing up and confused",
+   "cases": [
+    "poisoning",
+    "head_neck",
+    "heat_illness",
+    "diabetic"
+   ]
+  },
+  {
+   "text": "they pulled him out of the pool",
+   "cases": [
+    "drowning",
+    "not_breathing"
+   ]
+  },
+  {
+   "text": "something is wrong with my baby",
+   "cases": [
+    "choking",
+    "not_breathing",
+    "seizure"
+   ]
+  },
+  {
+   "text": "he is slurring his words",
+   "cases": [
+    "stroke",
+    "diabetic",
+    "poisoning"
+   ]
+  },
+  {
+   "text": "his chest hurts and he can't breathe well",
+   "cases": [
+    "chest_pain",
+    "asthma",
+    "allergic_reaction"
+   ]
+  },
+  {
+   "text": "she hit her head and now she is shaking",
+   "cases": [
+    "head_neck",
+    "seizure"
+   ]
+  },
+  {
+   "text": "there is so much blood",
+   "cases": [
+    "heavy_bleeding",
+    "nosebleed"
+   ]
+  },
+  {
+   "text": "emergency please help",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "choking",
+    "heavy_bleeding",
+    "chest_pain",
+    "stroke"
+   ]
+  },
+  {
+   "text": "he is gasping",
+   "cases": [
+    "not_breathing",
+    "asthma",
+    "choking"
+   ]
+  },
+  {
+   "text": "my friend went down suddenly",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "seizure",
+    "dizzy"
+   ]
+  },
+  {
+   "text": "she looks really pale",
+   "cases": [
+    "dizzy",
+    "diabetic",
+    "heavy_bleeding"
+   ]
+  },
+  {
+   "text": "he is making weird noises",
+   "cases": [
+    "not_breathing",
+    "choking",
+    "seizure"
+   ]
+  },
+  {
+   "text": "she ate something and now feels bad",
+   "cases": [
+    "allergic_reaction",
+    "poisoning",
+    "vomiting"
+   ]
+  },
+  {
+   "text": "he is not answering me",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "seizure",
+    "stroke"
+   ]
+  },
+  {
+   "text": "my mom is sick",
+   "cases": [
+    "vomiting",
+    "dizzy",
+    "diabetic",
+    "chest_pain"
+   ]
+  },
+  {
+   "text": "my mom is sick and confused",
+   "cases": [
+    "diabetic",
+    "stroke",
+    "heat_illness",
+    "poisoning"
+   ]
+  },
+  {
+   "text": "he is not well at all",
+   "cases": [
+    "chest_pain",
+    "stroke",
+    "diabetic",
+    "dizzy",
+    "heat_illness",
+    "poisoning"
+   ]
+  },
+  {
+   "text": "she is not okay",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "chest_pain",
+    "stroke",
+    "diabetic",
+    "dizzy"
+   ]
+  },
+  {
+   "text": "something happened to my dad",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "chest_pain",
+    "stroke",
+    "head_neck"
+   ]
+  },
+  {
+   "text": "he feels really bad",
+   "cases": [
+    "chest_pain",
+    "dizzy",
+    "vomiting",
+    "diabetic",
+    "heat_illness"
+   ]
+  },
+  {
+   "text": "she looks bad",
+   "cases": [
+    "dizzy",
+    "diabetic",
+    "heat_illness",
+    "unresponsive"
+   ]
+  },
+  {
+   "text": "please come quickly",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "choking",
+    "heavy_bleeding",
+    "chest_pain",
+    "stroke"
+   ]
+  },
+  {
+   "text": "my brother is in trouble",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "choking",
+    "heavy_bleeding",
+    "drowning"
+   ]
+  },
+  {
+   "text": "i need help with my son",
+   "cases": [
+    "choking",
+    "not_breathing",
+    "seizure",
+    "poisoning",
+    "head_neck"
+   ]
+  },
+  {
+   "text": "my daughter is hurt",
+   "cases": [
+    "heavy_bleeding",
+    "fracture",
+    "head_neck",
+    "burn"
+   ]
+  },
+  {
+   "text": "he got hurt at work",
+   "cases": [
+    "heavy_bleeding",
+    "fracture",
+    "head_neck",
+    "burn",
+    "eye_injury"
+   ]
+  },
+  {
+   "text": "she had a fall",
+   "cases": [
+    "head_neck",
+    "fracture",
+    "dizzy"
+   ]
+  },
+  {
+   "text": "my grandpa fell in the bathroom",
+   "cases": [
+    "head_neck",
+    "fracture",
+    "dizzy",
+    "unresponsive"
+   ]
+  },
+  {
+   "text": "he fell and is not getting up",
+   "cases": [
+    "head_neck",
+    "fracture",
+    "unresponsive"
+   ]
+  },
+  {
+   "text": "he is on the ground",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "seizure",
+    "head_neck",
+    "dizzy"
+   ]
+  },
+  {
+   "text": "she dropped to the floor",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "seizure",
+    "dizzy"
+   ]
+  },
+  {
+   "text": "he suddenly fell over",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "seizure",
+    "stroke",
+    "dizzy"
+   ]
+  },
+  {
+   "text": "she is not responding",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "seizure"
+   ]
+  },
+  {
+   "text": "he wont wake up",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "poisoning",
+    "diabetic"
+   ]
+  },
+  {
+   "text": "she is unconscious",
+   "cases": [
+    "not_breathing",
+    "unresponsive"
+   ]
+  },
+  {
+   "text": "he blacked out",
+   "cases": [
+    "unresponsive",
+    "dizzy",
+    "not_breathing"
+   ]
+  },
+  {
+   "text": "she is struggling",
+   "cases": [
+    "asthma",
+    "choking",
+    "allergic_reaction"
+   ]
+  },
+  {
+   "text": "he is breathing weird",
+   "cases": [
+    "asthma",
+    "not_breathing",
+    "allergic_reaction"
+   ]
+  },
+  {
+   "text": "she is breathing fast",
+   "cases": [
+    "asthma",
+    "allergic_reaction",
+    "heat_illness"
+   ]
+  },
+  {
+   "text": "her lips are blue",
+   "cases": [
+    "choking",
+    "not_breathing",
+    "cold"
+   ]
+  },
+  {
+   "text": "he looks blue",
+   "cases": [
+    "choking",
+    "not_breathing",
+    "cold"
+   ]
+  },
+  {
+   "text": "he is coughing a lot",
+   "cases": [
+    "choking",
+    "asthma"
+   ]
+  },
+  {
+   "text": "she cant talk",
+   "cases": [
+    "choking",
+    "stroke"
+   ]
+  },
+  {
+   "text": "he cant speak properly",
+   "cases": [
+    "stroke",
+    "diabetic",
+    "poisoning"
+   ]
+  },
+  {
+   "text": "she is talking nonsense",
+   "cases": [
+    "stroke",
+    "diabetic",
+    "heat_illness",
+    "head_neck",
+    "poisoning"
+   ]
+  },
+  {
+   "text": "he is drowsy and confused",
+   "cases": [
+    "diabetic",
+    "head_neck",
+    "poisoning",
+    "cold"
+   ]
+  },
+  {
+   "text": "she is very sleepy",
+   "cases": [
+    "diabetic",
+    "poisoning",
+    "cold",
+    "head_neck"
+   ]
+  },
+  {
+   "text": "he is trembling",
+   "cases": [
+    "seizure",
+    "cold",
+    "diabetic"
+   ]
+  },
+  {
+   "text": "she is twitching",
+   "cases": [
+    "seizure",
+    "diabetic"
+   ]
+  },
+  {
+   "text": "his body is jerking",
+   "cases": [
+    "seizure",
+    "cold"
+   ]
+  },
+  {
+   "text": "she is sweating a lot",
+   "cases": [
+    "heat_illness",
+    "diabetic",
+    "chest_pain"
+   ]
+  },
+  {
+   "text": "he is very pale and sweaty",
+   "cases": [
+    "chest_pain",
+    "diabetic",
+    "dizzy"
+   ]
+  },
+  {
+   "text": "she is hot and confused",
+   "cases": [
+    "heat_illness",
+    "diabetic"
+   ]
+  },
+  {
+   "text": "he has a bad headache",
+   "cases": [
+    "stroke",
+    "head_neck",
+    "heat_illness"
+   ]
+  },
+  {
+   "text": "she has a terrible headache suddenly",
+   "cases": [
+    "stroke",
+    "head_neck"
+   ]
+  },
+  {
+   "text": "his chest feels tight",
+   "cases": [
+    "chest_pain",
+    "asthma",
+    "allergic_reaction"
+   ]
+  },
+  {
+   "text": "he has pain in his arm",
+   "cases": [
+    "chest_pain",
+    "fracture"
+   ]
+  },
+  {
+   "text": "she has stomach pain and is vomiting",
+   "cases": [
+    "vomiting",
+    "poisoning"
+   ]
+  },
+  {
+   "text": "he swallowed something bad",
+   "cases": [
+    "poisoning",
+    "choking"
+   ]
+  },
+  {
+   "text": "the kid put something in his mouth",
+   "cases": [
+    "choking",
+    "poisoning"
+   ]
+  },
+  {
+   "text": "my toddler got into the cabinet",
+   "cases": [
+    "poisoning",
+    "burn"
+   ]
+  },
+  {
+   "text": "he drank something",
+   "cases": [
+    "poisoning",
+    "choking"
+   ]
+  },
+  {
+   "text": "she took something",
+   "cases": [
+    "poisoning",
+    "allergic_reaction"
+   ]
+  },
+  {
+   "text": "he ate something weird",
+   "cases": [
+    "allergic_reaction",
+    "poisoning",
+    "choking"
+   ]
+  },
+  {
+   "text": "she has a rash",
+   "cases": [
+    "allergic_reaction",
+    "bites_stings"
+   ]
+  },
+  {
+   "text": "his skin is red",
+   "cases": [
+    "burn",
+    "allergic_reaction",
+    "heat_illness",
+    "bites_stings"
+   ]
+  },
+  {
+   "text": "her arm is swollen",
+   "cases": [
+    "fracture",
+    "bites_stings",
+    "allergic_reaction"
+   ]
+  },
+  {
+   "text": "his hand is swollen and red",
+   "cases": [
+    "fracture",
+    "burn",
+    "bites_stings"
+   ]
+  },
+  {
+   "text": "she has blisters",
+   "cases": [
+    "burn",
+    "cold"
+   ]
+  },
+  {
+   "text": "there is blood",
+   "cases": [
+    "heavy_bleeding",
+    "nosebleed",
+    "fracture"
+   ]
+  },
+  {
+   "text": "he is bleeding from his face",
+   "cases": [
+    "nosebleed",
+    "heavy_bleeding",
+    "head_neck",
+    "eye_injury"
+   ]
+  },
+  {
+   "text": "her eye is red and hurts",
+   "cases": [
+    "eye_injury",
+    "allergic_reaction"
+   ]
+  },
+  {
+   "text": "he cant see well",
+   "cases": [
+    "eye_injury",
+    "stroke",
+    "diabetic"
+   ]
+  },
+  {
+   "text": "he got hit",
+   "cases": [
+    "head_neck",
+    "fracture",
+    "nosebleed",
+    "eye_injury"
+   ]
+  },
+  {
+   "text": "she got hit by something",
+   "cases": [
+    "head_neck",
+    "fracture",
+    "heavy_bleeding",
+    "eye_injury"
+   ]
+  },
+  {
+   "text": "they got into a fight",
+   "cases": [
+    "head_neck",
+    "heavy_bleeding",
+    "nosebleed",
+    "fracture"
+   ]
+  },
+  {
+   "text": "there was a car crash",
+   "cases": [
+    "head_neck",
+    "fracture",
+    "heavy_bleeding"
+   ]
+  },
+  {
+   "text": "he was in the water",
+   "cases": [
+    "drowning",
+    "cold"
+   ]
+  },
+  {
+   "text": "we found him at the beach",
+   "cases": [
+    "drowning",
+    "heat_illness"
+   ]
+  },
+  {
+   "text": "he was outside for hours",
+   "cases": [
+    "heat_illness",
+    "cold"
+   ]
+  },
+  {
+   "text": "she was in the sun",
+   "cases": [
+    "heat_illness",
+    "burn"
+   ]
+  },
+  {
+   "text": "the baby is not okay",
+   "cases": [
+    "choking",
+    "not_breathing",
+    "seizure"
+   ]
+  },
+  {
+   "text": "my baby is crying and red",
+   "cases": [
+    "burn",
+    "allergic_reaction",
+    "choking"
+   ]
+  },
+  {
+   "text": "the baby is limp",
+   "cases": [
+    "not_breathing",
+    "unresponsive"
+   ]
+  },
+  {
+   "text": "an old man is lying in the street",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "head_neck",
+    "cold"
+   ]
+  },
+  {
+   "text": "someone is lying on the sidewalk",
+   "cases": [
+    "not_breathing",
+    "unresponsive",
+    "head_neck"
+   ]
+  },
+  {
+   "text": "a man collapsed at the gym",
+   "cases": [
+    "not_breathing",
+    "chest_pain",
+    "dizzy",
+    "heat_illness"
+   ]
+  },
+  {
+   "text": "she collapsed at the party",
+   "cases": [
+    "poisoning",
+    "dizzy",
+    "unresponsive"
+   ]
+  },
+  {
+   "text": "he is drunk and not okay",
+   "cases": [
+    "poisoning",
+    "unresponsive",
+    "vomiting"
+   ]
+  }
+ ]
+}

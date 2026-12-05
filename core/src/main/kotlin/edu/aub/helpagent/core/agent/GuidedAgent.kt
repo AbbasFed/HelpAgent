@@ -41,10 +41,45 @@ class GuidedAgent(
     private val ctx: ToolContext,
     private val logger: StepLogger = NoopStepLogger,
     private val sequencer: RuleBasedController = RuleBasedController(ctx, executor),
+    /** The decision model (ml/). When set, it picks the guide from what was said; unsure, the word matcher does. */
+    private val classifier: edu.aub.helpagent.core.guidance.CaseClassifier? = null,
 ) : Controller {
     override val id = "guided:" + (llm?.id ?: "no-model")
     private val topics get() = ctx.config.cards.guidance
     private val flow get() = ctx.config.cards.checks
+    private var lastText: String? = null
+    private var lastMatch: List<GuidanceTopic> = emptyList()
+    /** What the model decided for [lastText] ("sure", "several", "unsure: ..."). */
+    private var lastKind: String = ""
+
+    /** Guides for a sentence: the decision model when there is one, else strict word matching. One run per sentence. */
+    private fun match(text: String): List<GuidanceTopic> {
+        val c = classifier ?: return GuidanceMatcher.match(text, topics)
+        if (text == lastText) return lastMatch
+        val d = runCatching { edu.aub.helpagent.core.guidance.ModelMatcher.decide(text, topics, c) }
+            .getOrElse { return GuidanceMatcher.match(text, topics) }
+        lastKind = d.kind
+        lastText = text
+        // Not sure: no guide from the old word list. The agent says it is not sure instead (speech: CLARIFY, NOT_SURE).
+        lastMatch = if (d.kind.startsWith("unsure")) emptyList() else d.topics
+        ctx.store.journal("model", d.kind + ": " + d.ranked.take(3).joinToString { (id, p) -> "$id %.2f".format(p) } +
+            (if (d.kind == "several") " | several: " + d.topics.joinToString { it.id } else ""))
+        return lastMatch
+    }
+
+    /** Guides said for this sentence go in the record; for several emergencies only the first, the rest as the plan. */
+    private fun journalGuides(matched: List<GuidanceTopic>, several: Boolean) {
+        if (matched.isEmpty()) return
+        if (!several) { ctx.store.journal("guidance", matched.joinToString(",") { it.id }); return }
+        ctx.store.journal("plan", matched.joinToString(",") { it.id })
+        ctx.store.journal("guidance", matched.first().id)
+    }
+
+    /** Several emergencies at once: name them all, then the most urgent one's steps; "next" gives the following one. */
+    private fun severalSay(ts: List<GuidanceTopic>): String =
+        "I see ${ts.size} problems: ${ts.joinToString(", ") { it.title.lowercase() }}. Most urgent first, ${ts.first().title.lowercase()}: " +
+            ts.first().say + " When that is under control, tell me \"next\" and I'll give you the next one."
+
 
     override suspend fun handle(event: Event): ControllerOutcome {
         val pending = ctx.store.current.pendingQuestion?.kind
@@ -91,7 +126,7 @@ class GuidedAgent(
             // Only a name that matches exactly one known place: "the main gate" (several) stays a note next to the GPS.
             val weakGps = s.location.status == LocationStatus.GPS_FIX && (s.location.accuracyM ?: 0.0) > 50
             val namesOnePlace = PlaceResolver.resolve(text, ctx.config.landmarks.landmarks).size == 1
-            if ((weakGps && namesOnePlace) || (open && (namesLandmark || (s.pendingQuestion?.kind == QuestionKind.LOCATION && GuidanceMatcher.match(text, topics).isEmpty())))) {
+            if ((weakGps && namesOnePlace) || (open && (namesLandmark || (s.pendingQuestion?.kind == QuestionKind.LOCATION && match(text).isEmpty())))) {
                 run(ToolNames.RESOLVE_PLACE, "query" to text)
                 if (ctx.store.current.location.status == LocationStatus.AMBIGUOUS) return ControllerOutcome(steps = results.size, toolResults = results)
             }
@@ -99,7 +134,12 @@ class GuidedAgent(
 
         // 2b. Words about the place ("next to the blue pharmacy") are kept with any GPS fix: GPS can be tens of
         //     metres off, and these words are what lets the responders find the door. Reported, never verified.
-        val matchedHere = GuidanceMatcher.match(text, topics)
+        // Retelling the story after a guide was given ("he wasn't breathing, I did CPR, now he's breathing again")
+        // names the old case again; that is an update to answer (FollowUp), not a new emergency to restart.
+        val givenBefore = ctx.store.current.journal.filter { it.type == "guidance" }.flatMap { it.text.split(",") }.map { it.trim() }.toSet()
+        val matchedRaw = match(text)
+        val retell = givenBefore.isNotEmpty() && matchedRaw.isNotEmpty() && matchedRaw.all { it.id in givenBefore } && FollowUp.kind(text) != null
+        val matchedHere = if (retell) emptyList() else matchedRaw
         val placeNote = if (clarified) null else if (askedWhere && matchedHere.isEmpty()) text.trim().take(120) else edu.aub.helpagent.core.location.PlaceTalk.note(text)
         if (placeNote != null) {
             ctx.store.update {
@@ -115,18 +155,41 @@ class GuidedAgent(
         val state = ctx.store.current
         // A topic whose text covers several situations ("he collapsed": awake? breathing?) is decided by its
         // checks instead, unless the words already name where the checks would lead ("collapsed, not breathing").
-        val checked = matchedHere.firstOrNull { it.check != null && flow?.node(it.check) != null }
+        val several = classifier != null && lastText == text && lastKind == "several" && matchedHere.size >= 2
+        val checked = if (several) null else matchedHere.firstOrNull { it.check != null && flow?.node(it.check) != null }
             ?.takeIf { t -> flow?.let { f -> matchedHere.none { m -> m.id != t.id && m.id in CheckEngine.reachableTopics(f, t.check!!) } } == true }
         // "What do I do?" before any first-aid step was given: the checks are the answer.
-        val wantsSteps = matchedHere.isEmpty() && isNextStepQuestion(text) && flow != null && !state.checksDone &&
+        val wantsSteps = classifier == null && matchedHere.isEmpty() && isNextStepQuestion(text) && flow != null && !state.checksDone &&
             state.journal.none { it.type == "guidance" }
         val matched = matchedHere - setOfNotNull(checked)
         // A condition the app has no steps for ("I think he has an infection"): one honest fixed line, kept in the
         // record, instead of a guessed topic or a round of questions. Never when a topic matched (urgent first).
         val noTopic = ctx.config.cards.noTopic?.takeIf { n -> matchedHere.isEmpty() && !StatusAnswers.isQuestion(text) && n.names(text) }
+        // A guide was already given and this is an update or question about it ("he's better", "what now?",
+        // "there's no help"): answered from the record and the current guide, not as a new report (FollowUp).
+        val givenIds = state.journal.filter { it.type == "guidance" }.flatMap { it.text.split(",") }.map { it.trim() }.filter { it.isNotEmpty() }
+        // Several emergencies were listed: "better" / "next" moves on to the next one; the wrap-up only after the last.
+        val planned = state.journal.lastOrNull { it.type == "plan" }?.text?.split(",")?.map { it.trim() }.orEmpty()
+        val nextPlanned = planned.firstOrNull { it !in givenIds }?.let { id -> topics.firstOrNull { it.id == id } }
+        var planStep: GuidanceTopic? = null
+        // With the model loaded, any other question after a guide ("what should he do with the arm?") gets the
+        // current guide again instead of the old checks; questions about the call or help are answered from the record.
+        val followKind = FollowUp.kind(text)
+            ?: if (classifier != null && StatusAnswers.isQuestionLike(text) && !StatusAnswers.isQuestion(text)) FollowUp.Kind.NEXT else null
+        val followUp = if (matchedHere.isEmpty() && noTopic == null && givenIds.isNotEmpty() && !clarified && !onlyPlace)
+            followKind?.let { k ->
+                val more = nextPlanned?.let { n -> planned.count { it !in givenIds } > 1 }
+                val step = nextPlanned?.let { n -> FollowUp.nextInPlan(k, n, more == true) }
+                if (step != null) { planStep = nextPlanned; return@let step }
+                val given = givenIds.distinct().let { ids -> ids.sortedBy { givenIds.lastIndexOf(it) } }.mapNotNull { id -> topics.firstOrNull { it.id == id } }
+                val mayMentionCall = state.contactAttempts.isEmpty() && state.journal.none { it.type == "say" && "tap Call help once" in it.text }
+                FollowUp.reply(k, given, mayMentionCall)
+            } else null
+        planStep?.let { ctx.store.journal("guidance", it.id) }
+        val modelUnsure = classifier != null && lastText == text && lastKind.startsWith("unsure")
         // Not about anyone being hurt or unwell ("we're playing tennis"): say what the app is for, instead of
         // starting the checks or noting it. The model decides when it is loaded; a fixed word list otherwise.
-        val offTopic = matchedHere.isEmpty() && noTopic == null && placeNote == null && !onlyPlace && !clarified &&
+        val offTopic = matchedHere.isEmpty() && noTopic == null && followUp == null && !modelUnsure && placeNote == null && !onlyPlace && !clarified &&
             !StatusAnswers.isQuestion(text) && !isNextStepQuestion(text) && isOffTopic(text)
         // Not an emergency, so not "what happened": it is not read to the responders, and "Tell me what happened"
         // stays open (nothing that waits for a description, like the place follow-up, starts from it).
@@ -140,10 +203,24 @@ class GuidedAgent(
                 pendingQuestion = if (tookAsReport) st.pendingQuestion ?: PendingQuestion(QuestionKind.DESCRIBE, OFF_TOPIC) else st.pendingQuestion,
             ).withJournal(ctx.clock.now(), "agent", "not an emergency: not kept as an observation")
         }
+        // With the decision model there is NO fallback to the old word list or the yes/no checks. When it cannot tell
+        // what is happening (not sure, or nothing recognisable before any guide), it says so: first it asks once for a
+        // short, clear description (CLARIFY); after that, for "I don't know", or when it has no idea at all, it says
+        // plainly that it is not sure and gives only general safe steps (NOT_SURE). It never guesses a guide.
+        val askedBefore = state.journal.any { it.type == "agent" && it.text.startsWith(ASKED_AGAIN) }
+        val modelLost = classifier != null && lastText == text && matchedHere.isEmpty() && noTopic == null && followUp == null && !offTopic &&
+            placeNote == null && !onlyPlace && !clarified && !acknowledged && !StatusAnswers.isQuestion(text) && (modelUnsure || givenIds.isEmpty())
+        val ownLine = when {
+            !modelLost -> null
+            !askedBefore && lastKind != "unsure: very low" -> CLARIFY.also { ctx.store.journal("agent", "$ASKED_AGAIN (model: $lastKind)") }
+            else -> NOT_SURE.also { ctx.store.journal("agent", "not sure, said so (model: $lastKind)") }
+        }
         // Said only when this sentence is what told us the place.
         val located = if (!clarified && locationBefore != LocationStatus.RESOLVED && state.location.status == LocationStatus.RESOLVED) "Got it, you're at ${state.location.label}." else null
         val spoken: String? = when {
-            matched.isNotEmpty() -> listOfNotNull(located, GuidanceMatcher.say(matched)).joinToString(" ")
+            matched.isNotEmpty() -> listOfNotNull(located, if (several) severalSay(matched) else GuidanceMatcher.say(matched)).joinToString(" ")
+            followUp != null -> listOfNotNull(located, followUp).joinToString(" ")
+            ownLine != null -> listOfNotNull(located, ownLine).joinToString(" ")
             checked != null || wantsSteps -> located
             StatusAnswers.isQuestion(text) -> StatusAnswers.answer(text, state, ctx.config, ctx.clock.now())
             noTopic != null -> listOfNotNull(located, noTopic.say).joinToString(" ")
@@ -172,16 +249,20 @@ class GuidedAgent(
             val progressed = sequencer.progress()
             val callPlaced = ctx.store.current.contactAttempts.size > before.contactAttempts.size && ctx.store.current.activeCall != null
             out = if (callPlaced) {
-                val steps = listOfNotNull(located, if (matched.isNotEmpty()) GuidanceMatcher.say(matched) else noTopic?.say).joinToString(" ").ifEmpty { null }
+                val steps = listOfNotNull(located, when {
+                    matched.isNotEmpty() -> if (several) severalSay(matched) else GuidanceMatcher.say(matched)
+                    ownLine != null -> ownLine
+                    else -> noTopic?.say
+                }).joinToString(" ").ifEmpty { null }
                 if (steps != null) ctx.store.update { it.copy(deferredSpeech = steps).withJournal(ctx.clock.now(), "agent", "call first: steps held until the call ends") }
                 ControllerOutcome(steps = results.size + 1, toolResults = results)
             } else ControllerOutcome(spoken?.let(::say), steps = results.size + 1, toolResults = results)
             // Lets the screen offer "show me the steps" under this answer.
-            if (matched.isNotEmpty()) ctx.store.journal("guidance", matched.joinToString(",") { it.id })
+            journalGuides(matched, several)
             out += progressed
         } else {
             out = ControllerOutcome(spoken?.let(::say), steps = results.size + 1, toolResults = results)
-            if (matched.isNotEmpty()) ctx.store.journal("guidance", matched.joinToString(",") { it.id })
+            journalGuides(matched, several)
             out += sequencer.progress()
         }
 
@@ -190,7 +271,7 @@ class GuidedAgent(
         //    (IncidentCoordinator.speakHeldSteps), and the user's answer then starts the checks.
         val inCall = ctx.store.current.activeCall != null
         val free = ctx.store.current.pendingQuestion == null && !inCall
-        val vague = !offTopic && willCheck(text, matchedHere, placeNote, onlyPlace, duringCall = inCall)
+        val vague = !offTopic && followUp == null && ownLine == null && willCheck(text, matchedHere, placeNote, onlyPlace, duringCall = inCall)
         when {
             checked != null && free -> return out + startChecks(checked.check!!, text)
             checked != null && inCall -> { holdUntilCallEnds(checked.say); ctx.store.journal("guidance", checked.id) }
@@ -203,7 +284,7 @@ class GuidedAgent(
         if (free && vague) return out + startChecks(flow!!.start, text)
         // 7. After the checks: let the model suggest a topic, and ask.
         //    Not for a condition the app knows it has no steps for: any topic the model named would be a wrong answer.
-        if (matched.isEmpty() && checked == null && noTopic == null && !offTopic && !vague && !StatusAnswers.isQuestion(text) && llm != null && !questionOpenBefore) out += suggest(text)
+        if (matched.isEmpty() && checked == null && noTopic == null && !offTopic && !vague && !StatusAnswers.isQuestion(text) && llm != null && classifier == null && !questionOpenBefore) out += suggest(text)
         return out
     }
 
@@ -228,7 +309,8 @@ class GuidedAgent(
         // A clear condition with no topic is not vague, unless it also hints they may not respond ("very drowsy").
         val noTopic = ctx.config.cards.noTopic
         if (noTopic != null && noTopic.names(text) && !noTopic.mayMeanUnresponsive(text)) return false
-        return flow != null && !s.checksDone && matched.isEmpty() && placeNote == null && !onlyPlace &&
+        // With the decision model loaded the checks are never a fallback (it says it is not sure instead).
+        return classifier == null && flow != null && !s.checksDone && matched.isEmpty() && placeNote == null && !onlyPlace &&
             !StatusAnswers.isQuestionLike(text) && s.phase == edu.aub.helpagent.core.model.IncidentPhase.ACTIVE &&
             (s.pendingQuestion == null || s.pendingQuestion.kind == QuestionKind.CHECK || (duringCall && s.pendingQuestion.kind == QuestionKind.CALL_OUTCOME))
     }
@@ -275,7 +357,8 @@ class GuidedAgent(
         if (node.free) executor.run(ToolCall(ToolNames.RECORD_OBSERVATION, buildJsonObject {
             put("text", JsonPrimitive(text.trim().take(200))); put("source", JsonPrimitive("USER")); put("confirmed", JsonPrimitive(false))
         }))
-        if (node.free && step !is CheckStep.Topics && llm != null) {
+        // Not with the decision model loaded: on the phone the small LLM's topic guesses were often wrong.
+        if (node.free && step !is CheckStep.Topics && llm != null && classifier == null) {
             val asked = suggest(text)
             if (ctx.store.current.pendingQuestion?.kind == QuestionKind.TOPIC_CONFIRM) return asked
         }
@@ -400,6 +483,15 @@ class GuidedAgent(
         private val NO = setOf("no", "nope", "not now", "not yet", "no thanks", "no thank you")
         private val NEXT_STEP = listOf("what should i do", "what do i do", "what can i do", "what do we do", "what should we do", "what now", "help me", "how do i help", "how can i help")
 
+        /** Asked once when the decision model is not sure: the user guidelines (GUIDE.md) in one line. */
+        const val CLARIFY = "I'm not sure I understood. Tell me again in one short sentence, in simple words: who is hurt, and what you see right now. " +
+            "Are they awake? Breathing? Bleeding? For example: \"my dad fell, he is awake, his leg is bleeding a lot.\" " +
+            "If you don't know, say \"I don't know\" and I'll ask you simple questions."
+        const val ASKED_AGAIN = "asked to describe again"
+        /** Said when the model still cannot tell what is happening: honest, general and safe; never a guessed guide. */
+        const val NOT_SURE = "I'm not sure what is happening, so I won't guess a guide. Until help arrives: stay with them, keep them still " +
+            "and comfortable, and watch their breathing. If they stop responding or stop breathing normally, say \"not breathing\" and " +
+            "I'll guide you through CPR. If you can, tell me one clear thing you see, like \"bleeding a lot\" or \"not awake\"."
         const val OFF_TOPIC = "I can only help with a medical emergency. If someone is hurt or unwell, tell me what happened."
         /** Any sign that someone may be hurt or unwell: such a sentence is never called off-topic. */
         private val EMERGENCY_CUE = Regex(

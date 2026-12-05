@@ -1,0 +1,142 @@
+{
+ "id": "vomiting",
+ "title": "Vomiting",
+ "urgent": false,
+ "facts": {},
+ "examples": [
+  {
+   "text": "he's throwing up",
+   "facts": {}
+  },
+  {
+   "text": "she keeps vomiting",
+   "facts": {}
+  },
+  {
+   "text": "my son is vomiting and has a stomach ache",
+   "facts": {}
+  },
+  {
+   "text": "he threw up and is lying on his back",
+   "facts": {}
+  },
+  {
+   "text": "she is being sick",
+   "facts": {}
+  },
+  {
+   "text": "vomiting",
+   "facts": {}
+  },
+  {
+   "text": "he vomited several times",
+   "facts": {}
+  },
+  {
+   "text": "my daughter has been throwing up all morning",
+   "facts": {}
+  },
+  {
+   "text": "he is puking",
+   "facts": {}
+  },
+  {
+   "text": "she feels nauseous and vomited",
+   "facts": {}
+  },
+  {
+   "text": "he threw up after eating",
+   "facts": {}
+  },
+  {
+   "text": "my baby is vomiting",
+   "facts": {
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "he is vomiting and has diarrhea",
+   "facts": {}
+  },
+  {
+   "text": "she's throwing up and very weak",
+   "facts": {}
+  },
+  {
+   "text": "he vomited blood",
+   "facts": {}
+  },
+  {
+   "text": "she ate something bad and is vomiting",
+   "facts": {}
+  },
+  {
+   "text": "he cant stop throwing up",
+   "facts": {}
+  },
+  {
+   "text": "my friend is sick and vomiting in the toilet",
+   "facts": {}
+  },
+  {
+   "text": "she is lying down and vomiting",
+   "facts": {}
+  },
+  {
+   "text": "he threw up on himself",
+   "facts": {}
+  },
+  {
+   "text": "the kid is vomiting after the car ride",
+   "facts": {}
+  },
+  {
+   "text": "he is vomitting",
+   "facts": {}
+  },
+  {
+   "text": "she has food poisoning and is vomiting",
+   "facts": {}
+  },
+  {
+   "text": "my dad keeps throwing up",
+   "facts": {}
+  },
+  {
+   "text": "he is sick to his stomach",
+   "facts": {}
+  },
+  {
+   "text": "she vomited and is pale",
+   "facts": {}
+  },
+  {
+   "text": "he puked and feels dizzy",
+   "facts": {}
+  },
+  {
+   "text": "my son has stomach flu and is vomiting",
+   "facts": {}
+  },
+  {
+   "text": "he's retching",
+   "facts": {}
+  },
+  {
+   "text": "throwing up a lot",
+   "facts": {}
+  },
+  {
+   "text": "he's retching over the sink",
+   "facts": {}
+  },
+  {
+   "text": "she keeps gagging and throwing up",
+   "facts": {}
+  },
+  {
+   "text": "he has stomach bug and vomits",
+   "facts": {}
+  }
+ ]
+}

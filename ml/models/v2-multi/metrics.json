@@ -1,0 +1,1403 @@
+{
+ "encoder": "BAAI/bge-small-en-v1.5",
+ "case_temperature": 0.599829912185669,
+ "fact_temperature": 0.7315305471420288,
+ "validation": {
+  "n": 223,
+  "accuracy_top1": 0.9686098694801331,
+  "in_top2": 0.9910314083099365,
+  "ece": 0.019470863322956444,
+  "threshold": 0.999,
+  "answered_confidently": 0.4304932653903961,
+  "confident_and_wrong": 0.0,
+  "urgent_confident_and_wrong": 0,
+  "per_case_accuracy": {
+   "allergic_reaction": 1.0,
+   "asthma": 0.909,
+   "bites_stings": 1.0,
+   "burn": 1.0,
+   "chest_pain": 1.0,
+   "choking": 1.0,
+   "cold": 1.0,
+   "diabetic": 1.0,
+   "dizzy": 1.0,
+   "drowning": 0.8,
+   "eye_injury": 1.0,
+   "fracture": 0.9,
+   "head_neck": 1.0,
+   "heat_illness": 1.0,
+   "heavy_bleeding": 0.9,
+   "nosebleed": 1.0,
+   "not_breathing": 0.909,
+   "poisoning": 1.0,
+   "seizure": 0.889,
+   "stroke": 1.0,
+   "unresponsive": 1.0,
+   "vomiting": 1.0,
+   "none": 1.0
+  },
+  "mistakes": [
+   {
+    "text": "he is having an asmatic attack",
+    "expected": "asthma",
+    "got": "seizure",
+    "p": 0.984
+   },
+   {
+    "text": "we rescued a swimmer and he is pale and cold",
+    "expected": "drowning",
+    "got": "cold",
+    "p": 0.924
+   },
+   {
+    "text": "she swallowed pool water and is wheezing",
+    "expected": "drowning",
+    "got": "asthma",
+    "p": 0.494
+   },
+   {
+    "text": "her leg is broken and bleeding a little",
+    "expected": "fracture",
+    "got": "heavy_bleeding",
+    "p": 0.957
+   },
+   {
+    "text": "bleading alot",
+    "expected": "heavy_bleeding",
+    "got": "allergic_reaction",
+    "p": 0.525
+   },
+   {
+    "text": "his heart stopped",
+    "expected": "not_breathing",
+    "got": "chest_pain",
+    "p": 0.713
+   },
+   {
+    "text": "the seizure stopped but he is still out",
+    "expected": "seizure",
+    "got": "unresponsive",
+    "p": 0.503
+   }
+  ],
+  "fact_accuracy_when_said": 0.8283261656761169
+ },
+ "multi_singles": {
+  "n": 223,
+  "threshold": 0.5,
+  "exact_set": 0.825,
+  "recall": 0.97,
+  "precision": 0.838,
+  "urgent_recall": 0.963,
+  "missed_urgent": 5,
+  "extra_per_message": 0.166,
+  "mistakes": [
+   {
+    "text": "he ate peanuts and his throat is closing",
+    "expected": [
+     "allergic_reaction"
+    ],
+    "got": [
+     "allergic_reaction 0.90",
+     "choking 0.84"
+    ]
+   },
+   {
+    "text": "hives and dizzy after a wasp sting",
+    "expected": [
+     "allergic_reaction"
+    ],
+    "got": [
+     "allergic_reaction 0.95",
+     "bites_stings 0.86"
+    ]
+   },
+   {
+    "text": "her throat feels tight after eating",
+    "expected": [
+     "allergic_reaction"
+    ],
+    "got": [
+     "allergic_reaction 0.96",
+     "choking 0.53"
+    ]
+   },
+   {
+    "text": "my daughter broke out in red bumps and her eyes are swelling",
+    "expected": [
+     "allergic_reaction"
+    ],
+    "got": [
+     "allergic_reaction 0.98",
+     "eye_injury 0.72"
+    ]
+   },
+   {
+    "text": "he is having an asmatic attack",
+    "expected": [
+     "asthma"
+    ],
+    "got": [
+     "seizure 0.92"
+    ]
+   },
+   {
+    "text": "the smoke made him start wheezing",
+    "expected": [
+     "asthma"
+    ],
+    "got": [
+     "asthma 0.97",
+     "burn 0.54"
+    ]
+   },
+   {
+    "text": "my kid is wheezing and his chest is going in and out",
+    "expected": [
+     "asthma"
+    ],
+    "got": [
+     "asthma 0.98",
+     "chest_pain 0.56"
+    ]
+   },
+   {
+    "text": "fish bone stuck she keeps coughing",
+    "expected": [
+     "choking"
+    ],
+    "got": [
+     "bites_stings 0.60",
+     "choking 0.81"
+    ]
+   },
+   {
+    "text": "she cant breathe and cant talk after eating",
+    "expected": [
+     "choking"
+    ],
+    "got": [
+     "asthma 0.89",
+     "choking 0.81"
+    ]
+   },
+   {
+    "text": "she choked on water and is coughing",
+    "expected": [
+     "choking"
+    ],
+    "got": [
+     "choking 0.99",
+     "drowning 0.79"
+    ]
+   },
+   {
+    "text": "he was swimming in cold water and is shaking",
+    "expected": [
+     "cold"
+    ],
+    "got": [
+     "cold 0.97",
+     "drowning 0.73"
+    ]
+   },
+   {
+    "text": "the room is spinning for her",
+    "expected": [
+     "dizzy"
+    ],
+    "got": []
+   },
+   {
+    "text": "we rescued a swimmer and he is pale and cold",
+    "expected": [
+     "drowning"
+    ],
+    "got": [
+     "cold 0.96"
+    ]
+   },
+   {
+    "text": "he was under the water and now he's vomiting",
+    "expected": [
+     "drowning"
+    ],
+    "got": [
+     "drowning 1.00",
+     "vomiting 0.97"
+    ]
+   },
+   {
+    "text": "she swallowed pool water and is wheezing",
+    "expected": [
+     "drowning"
+    ],
+    "got": [
+     "asthma 0.92",
+     "drowning 0.91"
+    ]
+   },
+   {
+    "text": "she cant move her wrist after falling",
+    "expected": [
+     "fracture"
+    ],
+    "got": [
+     "fracture 0.98",
+     "head_neck 0.54"
+    ]
+   },
+   {
+    "text": "my grandma fell and i think she broke her hip",
+    "expected": [
+     "fracture"
+    ],
+    "got": [
+     "fracture 1.00",
+     "head_neck 0.54"
+    ]
+   },
+   {
+    "text": "she fell off her bike and her wrist hurts, she didnt hit her head",
+    "expected": [
+     "fracture"
+    ],
+    "got": [
+     "fracture 0.92",
+     "head_neck 0.91"
+    ]
+   },
+   {
+    "text": "she fell and hurt her shoulder, it looks out of place",
+    "expected": [
+     "fracture"
+    ],
+    "got": [
+     "fracture 0.98",
+     "head_neck 0.63"
+    ]
+   },
+   {
+    "text": "her leg is broken and bleeding a little",
+    "expected": [
+     "fracture"
+    ],
+    "got": [
+     "fracture 0.75",
+     "heavy_bleeding 0.99"
+    ]
+   },
+   {
+    "text": "he hit his head on the car door and feels dizzy",
+    "expected": [
+     "head_neck"
+    ],
+    "got": [
+     "dizzy 0.76",
+     "head_neck 1.00"
+    ]
+   },
+   {
+    "text": "he fell and cant move his neck",
+    "expected": [
+     "head_neck"
+    ],
+    "got": [
+     "fracture 0.51",
+     "head_neck 0.98"
+    ]
+   },
+   {
+    "text": "she's sweating a lot and feels faint in the heat",
+    "expected": [
+     "heat_illness"
+    ],
+    "got": [
+     "dizzy 0.52",
+     "heat_illness 0.96"
+    ]
+   },
+   {
+    "text": "someone was stabbed in the stomach",
+    "expected": [
+     "heavy_bleeding"
+    ],
+    "got": [
+     "heavy_bleeding 0.87",
+     "vomiting 0.67"
+    ]
+   },
+   {
+    "text": "bleading alot",
+    "expected": [
+     "heavy_bleeding"
+    ],
+    "got": []
+   },
+   {
+    "text": "she has blood coming out of both nostrils",
+    "expected": [
+     "nosebleed"
+    ],
+    "got": [
+     "heavy_bleeding 0.70",
+     "nosebleed 0.99"
+    ]
+   },
+   {
+    "text": "his heart stopped",
+    "expected": [
+     "not_breathing"
+    ],
+    "got": [
+     "chest_pain 0.59"
+    ]
+   },
+   {
+    "text": "he took his last breath like a gasp and nothing since",
+    "expected": [
+     "not_breathing"
+    ],
+    "got": [
+     "asthma 0.82",
+     "not_breathing 0.94"
+    ]
+   },
+   {
+    "text": "his breathing stopped and he is not responding",
+    "expected": [
+     "not_breathing"
+    ],
+    "got": [
+     "not_breathing 0.97",
+     "unresponsive 0.83"
+    ]
+   },
+   {
+    "text": "cardiac arrest",
+    "expected": [
+     "not_breathing"
+    ],
+    "got": []
+   },
+   {
+    "text": "the kid drank bleach and is coughing",
+    "expected": [
+     "poisoning"
+    ],
+    "got": [
+     "choking 0.77",
+     "poisoning 0.97"
+    ]
+   },
+   {
+    "text": "she is having a fit and banging her head on the floor",
+    "expected": [
+     "seizure"
+    ],
+    "got": [
+     "head_neck 0.85",
+     "seizure 0.90"
+    ]
+   },
+   {
+    "text": "my friend took pills and is now shaking all over",
+    "expected": [
+     "seizure"
+    ],
+    "got": [
+     "poisoning 0.92",
+     "seizure 0.96"
+    ]
+   },
+   {
+    "text": "the seizure stopped but he is still out",
+    "expected": [
+     "seizure"
+    ],
+    "got": [
+     "seizure 0.89",
+     "unresponsive 0.92"
+    ]
+   },
+   {
+    "text": "my uncle cant feel his left arm and leg",
+    "expected": [
+     "stroke"
+    ],
+    "got": [
+     "fracture 0.61",
+     "stroke 0.83"
+    ]
+   },
+   {
+    "text": "my roommate wont wake up, he's breathing heavy",
+    "expected": [
+     "unresponsive"
+    ],
+    "got": [
+     "asthma 0.53",
+     "unresponsive 0.87"
+    ]
+   },
+   {
+    "text": "he won't wake up but his chest is moving",
+    "expected": [
+     "unresponsive"
+    ],
+    "got": [
+     "chest_pain 0.62",
+     "unresponsive 0.89"
+    ]
+   },
+   {
+    "text": "my friend took something and now she wont wake up but she's breathing",
+    "expected": [
+     "unresponsive"
+    ],
+    "got": [
+     "not_breathing 0.71",
+     "poisoning 0.81",
+     "unresponsive 0.94"
+    ]
+   },
+   {
+    "text": "he vomited blood",
+    "expected": [
+     "vomiting"
+    ],
+    "got": [
+     "heavy_bleeding 0.52",
+     "vomiting 0.96"
+    ]
+   }
+  ]
+ },
+ "multi_combined": {
+  "n": 150,
+  "threshold": 0.5,
+  "exact_set": 0.567,
+  "recall": 0.824,
+  "precision": 0.875,
+  "urgent_recall": 0.857,
+  "missed_urgent": 27,
+  "extra_per_message": 0.227,
+  "mistakes": [
+   {
+    "text": "cardiac arrest plus he's hot, sweaty and dizzy after the hike, and he is diabetic and became unresponsive",
+    "expected": [
+     "diabetic",
+     "heat_illness",
+     "not_breathing"
+    ],
+    "got": [
+     "diabetic 0.99",
+     "heat_illness 0.87"
+    ]
+   },
+   {
+    "text": "she has pain in the middle of her chest and the pot of soup fell on her",
+    "expected": [
+     "burn",
+     "chest_pain"
+    ],
+    "got": [
+     "chest_pain 1.00"
+    ]
+   },
+   {
+    "text": "he swallowed some cleaning product and now he was under the water and now he's vomiting and now his head is hurting after the fall",
+    "expected": [
+     "drowning",
+     "head_neck",
+     "poisoning"
+    ],
+    "got": [
+     "drowning 0.98",
+     "head_neck 0.79",
+     "vomiting 0.88"
+    ]
+   },
+   {
+    "text": "my daughter got bitten by a cat, and my friend fainted in the queue but is talking now",
+    "expected": [
+     "bites_stings",
+     "dizzy"
+    ],
+    "got": [
+     "bites_stings 0.99"
+    ]
+   },
+   {
+    "text": "he fell from the stairs and then he ate peanuts and his throat is closing",
+    "expected": [
+     "allergic_reaction",
+     "head_neck"
+    ],
+    "got": [
+     "choking 0.92"
+    ]
+   },
+   {
+    "text": "he has bad asthma and its getting worse plus she almost passed out",
+    "expected": [
+     "asthma",
+     "dizzy"
+    ],
+    "got": [
+     "asthma 1.00"
+    ]
+   },
+   {
+    "text": "he is having an asmatic attack, and his breathing stopped and he is not responding",
+    "expected": [
+     "asthma",
+     "not_breathing"
+    ],
+    "got": [
+     "not_breathing 0.83",
+     "seizure 0.72",
+     "unresponsive 0.72"
+    ]
+   },
+   {
+    "text": "my son almost drowned in the pool. also my mom is having a stroke. also someone was stabbed in the stomach",
+    "expected": [
+     "drowning",
+     "heavy_bleeding",
+     "stroke"
+    ],
+    "got": [
+     "drowning 0.82",
+     "heavy_bleeding 0.61"
+    ]
+   },
+   {
+    "text": "his arm is bent at a weird angle. now the kid swallowed a coin and cant talk",
+    "expected": [
+     "choking",
+     "fracture"
+    ],
+    "got": [
+     "choking 0.90",
+     "fracture 0.86",
+     "stroke 0.93"
+    ]
+   },
+   {
+    "text": "i think my son is choking on a sweet plus he broke his arm plus my friend took pills and is now shaking all over",
+    "expected": [
+     "choking",
+     "fracture",
+     "seizure"
+    ],
+    "got": [
+     "choking 0.96",
+     "seizure 0.97"
+    ]
+   },
+   {
+    "text": "she feels better. she is my sister and now the seizure stopped but he is still out",
+    "expected": [
+     "seizure"
+    ],
+    "got": [
+     "seizure 0.66",
+     "unresponsive 0.79"
+    ]
+   },
+   {
+    "text": "he touched the stove, his hand is burned, no electricity involved plus she fell and hit her head, her arm is fine and then he vomited blood",
+    "expected": [
+     "burn",
+     "head_neck",
+     "vomiting"
+    ],
+    "got": [
+     "burn 0.97",
+     "head_neck 0.94",
+     "heavy_bleeding 0.61",
+     "vomiting 0.62"
+    ]
+   },
+   {
+    "text": "she cant breathe and cant talk after eating, no breathing, no pulse",
+    "expected": [
+     "choking",
+     "not_breathing"
+    ],
+    "got": [
+     "not_breathing 0.98"
+    ]
+   },
+   {
+    "text": "she choked on water and is coughing, then good job",
+    "expected": [
+     "choking"
+    ],
+    "got": [
+     "choking 0.99",
+     "drowning 0.79"
+    ]
+   },
+   {
+    "text": "he is having an asmatic attack, then she fainted at church and is ok now and now he is diabetic and became unresponsive",
+    "expected": [
+     "asthma",
+     "diabetic",
+     "dizzy"
+    ],
+    "got": [
+     "diabetic 0.96",
+     "seizure 0.81",
+     "unresponsive 0.57"
+    ]
+   },
+   {
+    "text": "my friend is twitching uncontrollably and the cleaning spray got in his eyes plus my dad fell and cant move his hip",
+    "expected": [
+     "eye_injury",
+     "fracture",
+     "seizure"
+    ],
+    "got": [
+     "eye_injury 0.67",
+     "seizure 0.96"
+    ]
+   },
+   {
+    "text": "book a table. also my friend took pills and is now shaking all over",
+    "expected": [
+     "seizure"
+    ],
+    "got": [
+     "poisoning 0.84",
+     "seizure 0.97"
+    ]
+   },
+   {
+    "text": "she is mumbling and cant understand what i say. now there is a stinger in his arm",
+    "expected": [
+     "bites_stings",
+     "stroke"
+    ],
+    "got": []
+   },
+   {
+    "text": "she fell off her bike and her wrist hurts, she didnt hit her head, then his chest is burning and his left arm hurts",
+    "expected": [
+     "chest_pain",
+     "fracture"
+    ],
+    "got": [
+     "chest_pain 0.98",
+     "fracture 0.94",
+     "head_neck 0.53"
+    ]
+   },
+   {
+    "text": "my son is vomiting and has a stomach ache. also she choked on water and is coughing",
+    "expected": [
+     "choking",
+     "vomiting"
+    ],
+    "got": [
+     "choking 0.95",
+     "drowning 0.76",
+     "vomiting 0.99"
+    ]
+   },
+   {
+    "text": "someone fell off the boat and is in the water and now she got bleach in her eyes and she is passed out drunk and snoring normally",
+    "expected": [
+     "drowning",
+     "eye_injury",
+     "unresponsive"
+    ],
+    "got": [
+     "drowning 0.91",
+     "eye_injury 0.91"
+    ]
+   },
+   {
+    "text": "he hass chest pain. now she fell 3 meters",
+    "expected": [
+     "chest_pain",
+     "head_neck"
+    ],
+    "got": [
+     "chest_pain 0.99"
+    ]
+   },
+   {
+    "text": "she has food poisoning and is vomiting. now she has trouble breathing",
+    "expected": [
+     "asthma",
+     "vomiting"
+    ],
+    "got": [
+     "vomiting 0.92"
+    ]
+   },
+   {
+    "text": "he jumped off the wall and landed on his back. also he sprained his ankle",
+    "expected": [
+     "fracture",
+     "head_neck"
+    ],
+    "got": [
+     "fracture 1.00"
+    ]
+   },
+   {
+    "text": "his arm is bent at a weird angle. also she is freezing and can't stop shaking",
+    "expected": [
+     "cold",
+     "fracture"
+    ],
+    "got": [
+     "cold 1.00",
+     "fracture 0.66",
+     "seizure 0.62"
+    ]
+   },
+   {
+    "text": "the man on the street isnt responding and theres no breath, then he injected too much insulin and now there is a stinger in his arm",
+    "expected": [
+     "bites_stings",
+     "diabetic",
+     "not_breathing"
+    ],
+    "got": [
+     "diabetic 0.96",
+     "not_breathing 0.96"
+    ]
+   },
+   {
+    "text": "my kid got bit by a monkey at the zoo and now she fell and hurt her shoulder, it looks out of place",
+    "expected": [
+     "bites_stings",
+     "fracture"
+    ],
+    "got": [
+     "bites_stings 0.90",
+     "fracture 0.94",
+     "head_neck 0.63"
+    ]
+   },
+   {
+    "text": "we rescued a swimmer and he is pale and cold. now my son is having an allergy attack. now fish bone stuck she keeps coughing",
+    "expected": [
+     "allergic_reaction",
+     "choking",
+     "drowning"
+    ],
+    "got": [
+     "allergic_reaction 0.89",
+     "cold 0.73"
+    ]
+   },
+   {
+    "text": "the wifi is not working. now he isnt reacting to anything",
+    "expected": [
+     "unresponsive"
+    ],
+    "got": []
+   },
+   {
+    "text": "my baby touched the oven. now head injury from a fall. my 8 month old is choking",
+    "expected": [
+     "burn",
+     "choking",
+     "head_neck"
+    ],
+    "got": [
+     "choking 0.97",
+     "head_neck 0.88"
+    ]
+   },
+   {
+    "text": "my mom isnt answering me shes on the floor. she can't catch her breath but she's talking",
+    "expected": [
+     "asthma",
+     "unresponsive"
+    ],
+    "got": [
+     "not_breathing 0.72",
+     "unresponsive 0.81"
+    ]
+   },
+   {
+    "text": "my roommate wont wake up, he's breathing heavy, she suddenly can't speak properly plus bleeding from the nose",
+    "expected": [
+     "nosebleed",
+     "stroke",
+     "unresponsive"
+    ],
+    "got": [
+     "asthma 0.54",
+     "nosebleed 0.98",
+     "unresponsive 0.65"
+    ]
+   },
+   {
+    "text": "he cut himself with a knife deep and blood keeps coming, then we were hiking in the snow and he is very cold and sleepy and then his breathing stopped and he is not responding",
+    "expected": [
+     "cold",
+     "heavy_bleeding",
+     "not_breathing"
+    ],
+    "got": [
+     "cold 0.96",
+     "heavy_bleeding 0.98",
+     "not_breathing 0.67",
+     "unresponsive 0.53"
+    ]
+   },
+   {
+    "text": "there is a stinger in his arm plus my dad fell and cant move his hip",
+    "expected": [
+     "bites_stings",
+     "fracture"
+    ],
+    "got": [
+     "fracture 1.00",
+     "head_neck 0.81"
+    ]
+   },
+   {
+    "text": "her leg is broken and bleeding a little and then breathing really hard after running and wheezing",
+    "expected": [
+     "asthma",
+     "fracture"
+    ],
+    "got": [
+     "asthma 0.99",
+     "fracture 0.76",
+     "heavy_bleeding 0.66"
+    ]
+   },
+   {
+    "text": "he vomited blood plus hes got heat exhaustion",
+    "expected": [
+     "heat_illness",
+     "vomiting"
+    ],
+    "got": [
+     "heat_illness 0.95",
+     "heavy_bleeding 0.62",
+     "vomiting 0.80"
+    ]
+   },
+   {
+    "text": "the kid swallowed a coin and cant talk plus his heart stopped",
+    "expected": [
+     "choking",
+     "not_breathing"
+    ],
+    "got": [
+     "choking 0.89"
+    ]
+   },
+   {
+    "text": "she's allergic to shellfish and ate shrimp, now itchy and wheezing plus head injury from a fall and now a chemical splashed in his eye, nothing swallowed",
+    "expected": [
+     "allergic_reaction",
+     "eye_injury",
+     "head_neck"
+    ],
+    "got": [
+     "allergic_reaction 0.91",
+     "eye_injury 0.97"
+    ]
+   },
+   {
+    "text": "her arms and legs are jerking and she wont respond, and she almost passed out, and my son almost drowned in the pool",
+    "expected": [
+     "dizzy",
+     "drowning",
+     "seizure"
+    ],
+    "got": [
+     "drowning 0.58",
+     "seizure 0.97"
+    ]
+   },
+   {
+    "text": "he got stung by many bees and then he's unconscious but breathing, and he is diabetic and feels faint",
+    "expected": [
+     "bites_stings",
+     "diabetic",
+     "unresponsive"
+    ],
+    "got": [
+     "bites_stings 0.90",
+     "diabetic 0.98",
+     "not_breathing 0.50",
+     "unresponsive 0.63"
+    ]
+   }
+  ]
+ },
+ "multi_handwritten": {
+  "n": 14,
+  "threshold": 0.5,
+  "exact_set": 0.643,
+  "recall": 0.9,
+  "precision": 0.857,
+  "urgent_recall": 1.0,
+  "missed_urgent": 0,
+  "extra_per_message": 0.214,
+  "mistakes": [
+   {
+    "text": "my grandpa has chest pain and he is very dizzy",
+    "expected": [
+     "chest_pain",
+     "dizzy"
+    ],
+    "got": [
+     "chest_pain 1.00"
+    ]
+   },
+   {
+    "text": "he cut his leg deep with the saw and the bone is sticking out",
+    "expected": [
+     "fracture",
+     "heavy_bleeding"
+    ],
+    "got": [
+     "heavy_bleeding 0.99"
+    ]
+   },
+   {
+    "text": "he wasn't breathing, I did CPR and now he is breathing again",
+    "expected": [],
+    "got": [
+     "not_breathing 0.90"
+    ]
+   },
+   {
+    "text": "he was bleeding a lot but it stopped with pressure, his arm looks broken",
+    "expected": [
+     "fracture"
+    ],
+    "got": [
+     "fracture 0.56",
+     "heavy_bleeding 0.99"
+    ]
+   },
+   {
+    "text": "he was unconscious for a second but now he is awake and his head hurts",
+    "expected": [
+     "head_neck"
+    ],
+    "got": [
+     "head_neck 0.76",
+     "unresponsive 0.86"
+    ]
+   }
+  ]
+ },
+ "dialogue_validation": {
+  "n": 223,
+  "confident_right": 0.43,
+  "confident_wrong": 0.0,
+  "unsure_but_in_top2": 0.561,
+  "lost": 0.009,
+  "urgent_confident_wrong": 0,
+  "avg_questions": 0.16,
+  "per_case_confident_right": {
+   "allergic_reaction": 0.38,
+   "asthma": 0.64,
+   "bites_stings": 0.25,
+   "burn": 0.78,
+   "chest_pain": 0.44,
+   "choking": 0.3,
+   "cold": 0.43,
+   "diabetic": 0.5,
+   "dizzy": 0.14,
+   "drowning": 0.4,
+   "eye_injury": 0.89,
+   "fracture": 0.3,
+   "head_neck": 0.38,
+   "heat_illness": 0.38,
+   "heavy_bleeding": 0.2,
+   "none": 0.58,
+   "nosebleed": 0.71,
+   "not_breathing": 0.45,
+   "poisoning": 0.4,
+   "seizure": 0.11,
+   "stroke": 0.5,
+   "unresponsive": 0.09,
+   "vomiting": 0.43
+  },
+  "failures": [
+   {
+    "expected": "asthma",
+    "got": [
+     "seizure",
+     "chest_pain"
+    ],
+    "p": 0.984,
+    "dialogue": "he is having an asmatic attack"
+   },
+   {
+    "expected": "heavy_bleeding",
+    "got": [
+     "allergic_reaction",
+     "burn"
+    ],
+    "p": 0.907,
+    "dialogue": "bleading alot | asked: Is their face, lips, tongue or throat swelling, or do they have hives or a rash? answer: no"
+   }
+  ]
+ },
+ "dialogue_vague": {
+  "n": 69,
+  "confident_right": 0.029,
+  "confident_wrong": 0.087,
+  "unsure_but_in_top2": 0.464,
+  "lost": 0.42,
+  "urgent_confident_wrong": 5,
+  "avg_questions": 1.04,
+  "per_case_confident_right": {
+   "allergic_reaction": 0.0,
+   "asthma": 0.0,
+   "bites_stings": 0.0,
+   "chest_pain": 0.0,
+   "choking": 0.0,
+   "cold": 0.0,
+   "diabetic": 0.0,
+   "dizzy": 0.0,
+   "eye_injury": 1.0,
+   "fracture": 0.0,
+   "head_neck": 0.0,
+   "heat_illness": 0.0,
+   "heavy_bleeding": 0.0,
+   "nosebleed": 0.0,
+   "not_breathing": 0.0,
+   "poisoning": 0.0,
+   "seizure": 0.0,
+   "stroke": 0.0,
+   "unresponsive": 0.0,
+   "vomiting": 0.5
+  },
+  "failures": [
+   {
+    "expected": "choking",
+    "got": [
+     "poisoning",
+     "allergic_reaction"
+    ],
+    "p": 0.999,
+    "dialogue": "he drank something"
+   },
+   {
+    "expected": "allergic_reaction",
+    "got": [
+     "chest_pain",
+     "asthma"
+    ],
+    "p": 0.995,
+    "dialogue": "his chest hurts and he can't breathe well"
+   },
+   {
+    "expected": "not_breathing",
+    "got": [
+     "seizure",
+     "choking"
+    ],
+    "p": 0.929,
+    "dialogue": "he is making weird noises | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "poisoning",
+    "got": [
+     "vomiting",
+     "diabetic"
+    ],
+    "p": 1.0,
+    "dialogue": "she is throwing up and confused"
+   },
+   {
+    "expected": "head_neck",
+    "got": [
+     "vomiting",
+     "diabetic"
+    ],
+    "p": 1.0,
+    "dialogue": "she is throwing up and confused"
+   },
+   {
+    "expected": "heat_illness",
+    "got": [
+     "vomiting",
+     "diabetic"
+    ],
+    "p": 1.0,
+    "dialogue": "she is throwing up and confused"
+   },
+   {
+    "expected": "diabetic",
+    "got": [
+     "vomiting",
+     "diabetic"
+    ],
+    "p": 1.0,
+    "dialogue": "she is throwing up and confused"
+   },
+   {
+    "expected": "chest_pain",
+    "got": [
+     "unresponsive",
+     "not_breathing"
+    ],
+    "p": 0.927,
+    "dialogue": "a man collapsed at the gym"
+   },
+   {
+    "expected": "dizzy",
+    "got": [
+     "unresponsive",
+     "not_breathing"
+    ],
+    "p": 0.927,
+    "dialogue": "a man collapsed at the gym"
+   },
+   {
+    "expected": "heat_illness",
+    "got": [
+     "unresponsive",
+     "not_breathing"
+    ],
+    "p": 0.927,
+    "dialogue": "a man collapsed at the gym"
+   },
+   {
+    "expected": "poisoning",
+    "got": [
+     "allergic_reaction",
+     "vomiting"
+    ],
+    "p": 0.896,
+    "dialogue": "she ate something and now feels bad | asked: Is their face, lips, tongue or throat swelling, or do they have hives or a rash? answer: no"
+   },
+   {
+    "expected": "not_breathing",
+    "got": [
+     "asthma",
+     "allergic_reaction"
+    ],
+    "p": 0.999,
+    "dialogue": "he is breathing weird"
+   },
+   {
+    "expected": "head_neck",
+    "got": [
+     "not_breathing",
+     "unresponsive"
+    ],
+    "p": 0.89,
+    "dialogue": "my grandpa fell in the bathroom | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "fracture",
+    "got": [
+     "not_breathing",
+     "unresponsive"
+    ],
+    "p": 0.89,
+    "dialogue": "my grandpa fell in the bathroom | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "dizzy",
+    "got": [
+     "not_breathing",
+     "unresponsive"
+    ],
+    "p": 0.874,
+    "dialogue": "my grandpa fell in the bathroom | asked: Do they respond when you talk to them or tap their shoulders? answer: yes | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "poisoning",
+    "got": [
+     "vomiting",
+     "chest_pain"
+    ],
+    "p": 0.999,
+    "dialogue": "she has stomach pain and is vomiting"
+   },
+   {
+    "expected": "not_breathing",
+    "got": [
+     "unresponsive",
+     "head_neck"
+    ],
+    "p": 0.728,
+    "dialogue": "he is on the ground | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Are they breathing normally? Gasping now and then does not count. answer: no | asked: Did they hit their head? answer: no"
+   },
+   {
+    "expected": "seizure",
+    "got": [
+     "unresponsive",
+     "head_neck"
+    ],
+    "p": 0.728,
+    "dialogue": "he is on the ground | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Are they breathing normally? Gasping now and then does not count. answer: no | asked: Did they hit their head? answer: no"
+   },
+   {
+    "expected": "dizzy",
+    "got": [
+     "unresponsive",
+     "head_neck"
+    ],
+    "p": 0.718,
+    "dialogue": "he is on the ground | asked: Do they respond when you talk to them or tap their shoulders? answer: yes | asked: Are they breathing normally? Gasping now and then does not count. answer: no | asked: Did they hit their head? answer: no"
+   },
+   {
+    "expected": "heat_illness",
+    "got": [
+     "diabetic",
+     "stroke"
+    ],
+    "p": 0.739,
+    "dialogue": "she is confused | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they have diabetes? answer: no"
+   },
+   {
+    "expected": "cold",
+    "got": [
+     "diabetic",
+     "stroke"
+    ],
+    "p": 0.739,
+    "dialogue": "she is confused | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they have diabetes? answer: no"
+   },
+   {
+    "expected": "head_neck",
+    "got": [
+     "diabetic",
+     "stroke"
+    ],
+    "p": 0.739,
+    "dialogue": "she is confused | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they have diabetes? answer: no"
+   },
+   {
+    "expected": "poisoning",
+    "got": [
+     "diabetic",
+     "stroke"
+    ],
+    "p": 0.739,
+    "dialogue": "she is confused | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they have diabetes? answer: no"
+   },
+   {
+    "expected": "head_neck",
+    "got": [
+     "unresponsive",
+     "not_breathing"
+    ],
+    "p": 0.716,
+    "dialogue": "he is not moving | asked: Are they breathing normally? Gasping now and then does not count. answer: no"
+   },
+   {
+    "expected": "not_breathing",
+    "got": [
+     "none",
+     "choking"
+    ],
+    "p": 0.953,
+    "dialogue": "i need help with my son | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "seizure",
+    "got": [
+     "none",
+     "choking"
+    ],
+    "p": 0.953,
+    "dialogue": "i need help with my son | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "poisoning",
+    "got": [
+     "none",
+     "choking"
+    ],
+    "p": 0.953,
+    "dialogue": "i need help with my son | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "head_neck",
+    "got": [
+     "none",
+     "choking"
+    ],
+    "p": 0.953,
+    "dialogue": "i need help with my son | asked: Do they respond when you talk to them or tap their shoulders? answer: no"
+   },
+   {
+    "expected": "fracture",
+    "got": [
+     "heavy_bleeding",
+     "nosebleed"
+    ],
+    "p": 0.985,
+    "dialogue": "there is blood"
+   },
+   {
+    "expected": "allergic_reaction",
+    "got": [
+     "eye_injury",
+     "allergic_reaction"
+    ],
+    "p": 1.0,
+    "dialogue": "her eye is red and hurts"
+   },
+   {
+    "expected": "dizzy",
+    "got": [
+     "diabetic",
+     "stroke"
+    ],
+    "p": 0.662,
+    "dialogue": "she looks bad | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they have diabetes? answer: no"
+   },
+   {
+    "expected": "heat_illness",
+    "got": [
+     "diabetic",
+     "stroke"
+    ],
+    "p": 0.662,
+    "dialogue": "she looks bad | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they have diabetes? answer: no"
+   },
+   {
+    "expected": "unresponsive",
+    "got": [
+     "diabetic",
+     "stroke"
+    ],
+    "p": 0.662,
+    "dialogue": "she looks bad | asked: Is one side of their face drooping, one arm weak, or their speech slurred? answer: no | asked: Do they have diabetes? answer: no"
+   },
+   {
+    "expected": "not_breathing",
+    "got": [
+     "allergic_reaction",
+     "choking"
+    ],
+    "p": 0.392,
+    "dialogue": "her lips are blue | asked: Is their face, lips, tongue or throat swelling, or do they have hives or a rash? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Can they talk, cry or cough? answer: no"
+   },
+   {
+    "expected": "cold",
+    "got": [
+     "allergic_reaction",
+     "choking"
+    ],
+    "p": 0.392,
+    "dialogue": "her lips are blue | asked: Is their face, lips, tongue or throat swelling, or do they have hives or a rash? answer: no | asked: Do they respond when you talk to them or tap their shoulders? answer: no | asked: Can they talk, cry or cough? answer: no"
+   }
+  ]
+ }
+}

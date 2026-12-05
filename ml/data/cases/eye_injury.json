@@ -1,0 +1,194 @@
+{
+ "id": "eye_injury",
+ "title": "Eye injury",
+ "urgent": true,
+ "facts": {},
+ "examples": [
+  {
+   "text": "something got in his eye",
+   "facts": {}
+  },
+  {
+   "text": "she got bleach in her eyes",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he has a piece of metal stuck in his eye",
+   "facts": {}
+  },
+  {
+   "text": "my son poked his eye with a stick",
+   "facts": {}
+  },
+  {
+   "text": "she got hit in the eye with a ball",
+   "facts": {}
+  },
+  {
+   "text": "chemicals splashed in his eyes",
+   "facts": {}
+  },
+  {
+   "text": "there is glass in her eye",
+   "facts": {}
+  },
+  {
+   "text": "eye injury",
+   "facts": {}
+  },
+  {
+   "text": "his eye is bleeding",
+   "facts": {}
+  },
+  {
+   "text": "she cant open her eye after the spray",
+   "facts": {}
+  },
+  {
+   "text": "he got sand in his eyes and it burns",
+   "facts": {}
+  },
+  {
+   "text": "my daughter scratched her eye",
+   "facts": {}
+  },
+  {
+   "text": "a firework hit his eye",
+   "facts": {}
+  },
+  {
+   "text": "he got cement in his eye",
+   "facts": {}
+  },
+  {
+   "text": "her eye is red and swollen after something flew in",
+   "facts": {}
+  },
+  {
+   "text": "pepper spray in his eyes",
+   "facts": {}
+  },
+  {
+   "text": "there is something sticking out of his eye",
+   "facts": {}
+  },
+  {
+   "text": "he got punched in the eye",
+   "facts": {}
+  },
+  {
+   "text": "hot oil splashed in her eye",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he cant see from one eye after the accident",
+   "facts": {}
+  },
+  {
+   "text": "my friend got paint in his eyes",
+   "facts": {}
+  },
+  {
+   "text": "a bug flew in her eye",
+   "facts": {}
+  },
+  {
+   "text": "dust in his eye",
+   "facts": {}
+  },
+  {
+   "text": "he got hit with a rock in the eye",
+   "facts": {}
+  },
+  {
+   "text": "her contact lens is stuck and her eye hurts",
+   "facts": {}
+  },
+  {
+   "text": "lime juice in my sons eye",
+   "facts": {}
+  },
+  {
+   "text": "she sprayed perfume in her eye",
+   "facts": {}
+  },
+  {
+   "text": "my eye was hit by a branch and it hurts",
+   "facts": {}
+  },
+  {
+   "text": "the cleaning spray got in his eyes",
+   "facts": {}
+  },
+  {
+   "text": "he's rubbing his eye, something is in it",
+   "facts": {}
+  },
+  {
+   "text": "eye bleeding after a fight",
+   "facts": {}
+  },
+  {
+   "text": "a nail flew into his eye",
+   "facts": {}
+  },
+  {
+   "text": "she got shampoo in her eyes and its burning bad",
+   "facts": {}
+  },
+  {
+   "text": "the kid poked a pencil in his eye",
+   "facts": {}
+  },
+  {
+   "text": "battery acid in her eye",
+   "facts": {}
+  },
+  {
+   "text": "he got welding flash in his eyes",
+   "facts": {}
+  },
+  {
+   "text": "there is a splinter in his eye",
+   "facts": {}
+  },
+  {
+   "text": "my eye is burning after chemicals",
+   "facts": {}
+  },
+  {
+   "text": "her eyeball is cut",
+   "facts": {}
+  },
+  {
+   "text": "he got glue in his eye",
+   "facts": {}
+  },
+  {
+   "text": "she got bleach in her eye only",
+   "facts": {}
+  },
+  {
+   "text": "a chemical splashed in his eye, nothing swallowed",
+   "facts": {
+    "took_something": "no"
+   }
+  },
+  {
+   "text": "something flew into his eye while cutting wood",
+   "facts": {}
+  },
+  {
+   "text": "she got sand in her eye",
+   "facts": {}
+  },
+  {
+   "text": "he got poked in the eye",
+   "facts": {}
+  }
+ ]
+}

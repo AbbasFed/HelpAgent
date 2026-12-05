@@ -149,10 +149,28 @@ The model file is not in the repository; the Gemma terms of use apply to it.
 | **Handover summary** | A spoken, timed summary for the responders: what happened, location, check answers, observations, the dispatcher's instructions, calls, help status with ETA, unknowns. Reported and verified facts are worded differently. You can add a correction. | **Responders are here**, or **More → Read the handover summary** |
 | **Something changed** | Records a change with its time, for the handover. | **More → Something changed**, or just say it |
 | **Offline map** | Street map of Lebanon with your position (blue) and the GPS accuracy circle, plus the nearest known places. No internet. | **More → Open location map**, or tap the location card |
-| **AI topic suggestion** (Gemma 3n) | For a sentence the word list does not know, the model may suggest one topic. Nothing is read until you say Yes. | "Do you need steps for …?" |
+| **Decision model** (built in, offline) | A small model (ml/) reads what you said and picks the guide. Sure: that guide. Several emergencies in one message ("car crash, bleeding, arm broken, not breathing"): it lists them, the most urgent first, and gives them one at a time (say "next"). Not sure: it asks you **once** to describe it again in one short sentence (see *How to describe what happened* below); still not sure, or you say "I don't know": it says it is not sure and gives only general safe steps (it never guesses a guide, and the old word list and yes/no checks are not used while the model is loaded). No idea at all: that line at once, without asking again. | Any description |
+| **Word limit** | Messages stop at 50 words, with a counter from 35. The model was trained on short descriptions and reads them best. Spoken stories longer than that are read from the end, where people say what is happening now. | The message box |
+| **AI topic suggestion** (Gemma 3n) | Only when the decision model is missing: for a sentence the word list does not know, the model may suggest one topic. Nothing is read until you say Yes. Off when the decision model is loaded (its guesses were often wrong on the phone). | "Do you need steps for …?" |
 | **"Help me, agent"** (optional) | Starts an incident by voice while the app is closed or the phone is locked. | **Settings → Start by voice** |
 | **Survives restarts** | The incident is saved after every change. If the app is killed, it resumes and keeps any pending retry. | "Resuming where we left off" |
 | **Offline voice** | On-device English speech recognition and offline text-to-speech. | Microphone button |
+
+### How to describe what happened (tell the people using the app)
+
+The app understands short, plain sentences about what you see **now**. Say:
+
+1. **Who** is hurt: "my dad", "a man on the street", "my friend".
+2. **What you see right now**: are they awake? breathing? bleeding? What part of the body?
+3. **One short sentence**, under 50 words. The backstory can wait; the responders get the timeline from the app.
+
+Good: "my dad fell off the ladder, he is awake, his leg is bleeding a lot."
+Good: "she is not breathing." Good: "there was a car crash, he is bleeding from the leg and not breathing."
+Harder for the app: a long story where the emergency is in the middle, past tense only ("he was not breathing"
+without saying how he is now), or slang. If the app is not sure, it asks you once to say it again like this.
+If you don't know, say "I don't know": the app says it is not sure and gives general safe steps until you can say more.
+After the steps, say how it is going ("he's breathing now", "what next?", "it's worse"). For a different person
+or a new emergency, tap **End incident** and start a new one.
 
 ---
 
@@ -247,6 +265,11 @@ comes back to the check it was asking (see step 10). Step 30 tests this on its o
 - **Only a person confirms help.** The app cannot hear the call. Whether help was promised, and the
   arrival time, come only from what you report.
 
+- **The decision model can be wrong.** Tested on held-out sentences: 96% right, sure-and-wrong under 1%; for
+  several emergencies in one message it finds about 89% of the urgent ones (ml/README.md). Vague openers ("he
+  collapsed") are sometimes read too surely; the guided checks and "tell me what you see" still follow.
+- **Not an open chat.** One incident is one person and one emergency (or a short list of them). Long back-and-forth
+  conversation is out of scope: after the steps the app answers updates (better, worse, what next, help arrived).
 - **Only 24 topics.** Anything else (an infection, a fever, a rash, a migraine) gets the
   "no steps" line and is written down for the responders; the app never invents advice.
 

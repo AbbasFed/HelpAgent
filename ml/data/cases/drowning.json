@@ -1,0 +1,308 @@
+{
+ "id": "drowning",
+ "title": "Drowning",
+ "urgent": true,
+ "facts": {
+  "in_water": "yes"
+ },
+ "examples": [
+  {
+   "text": "my son almost drowned in the pool",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "we pulled him out of the water",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "she was under water for a minute",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he is drowning",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "someone is drowning in the sea",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "my kid fell in the pool",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he went under and just came up coughing",
+   "facts": {
+    "in_water": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "drowning",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "she was found floating in the pool",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he swallowed a lot of water swimming",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "my baby slipped in the bath water",
+   "facts": {
+    "in_water": "yes",
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "a man is struggling in the water",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he jumped in the sea and isnt coming up",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "we got him out of the lake and he's coughing water",
+   "facts": {
+    "in_water": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "she nearly drowned at the beach",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "my friend got pulled by a wave and swallowed water",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "the child was face down in the pool",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he's in the water and can't swim",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "someone fell off the boat",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he was under the water and now he's vomiting",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "my daughter fell in the river",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he drowned",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "she inhaled water and is coughing",
+   "facts": {
+    "in_water": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "the kid was underwater at the waterpark",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "we rescued a swimmer and he is pale and cold",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "my son jumped in the deep end and sank",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he is in the water and waving for help",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "she was drowning and we pulled her out, she is breathing",
+   "facts": {
+    "in_water": "yes",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "he had a cramp swimming and went under",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "there is someone in the sea not moving",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "the baby fell in the bucket of water",
+   "facts": {
+    "in_water": "yes",
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "drowned kid at the beach",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he was rescued from the water and is confused",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "she swallowed pool water and is wheezing",
+   "facts": {
+    "in_water": "yes",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my nephew fell into the fountain",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he dove into the water and didnt come up",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "someone fell through the ice",
+   "facts": {
+    "in_water": "yes",
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "we just got her out of the water",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he was swimming and got sucked under",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "my friend is drowning help",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "someone fell off the boat and is in the water",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he fell overboard",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "she fell through the ice into the lake",
+   "facts": {
+    "in_water": "yes",
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "my son went under at the pool",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "we pulled him out of the sea and he is not breathing",
+   "facts": {
+    "in_water": "yes",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "a kid is drowning at the beach",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "she was underwater for a minute",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he jumped in the river and didn't come up",
+   "facts": {
+    "in_water": "yes"
+   }
+  }
+ ]
+}
