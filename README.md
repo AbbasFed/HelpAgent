@@ -83,7 +83,7 @@ Optional: **Settings → Start by voice** ("Help me, agent" with the app closed)
 
 The full test case, with every step and expected result, is in [GUIDE.md section 6](GUIDE.md#6-the-full-test-case-about-25-minutes); the other start (**Help me find where I am**) reads your location and calls nobody until asked.
 
-**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 270 unit tests and both
+**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 286 unit tests and both
 scenario suites (18 + 13) on any computer with JDK 17 (see Build below).
 
 ## What it does
@@ -146,7 +146,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools 36). The Gradle wrap
 ```powershell
 $env:JAVA_HOME = "C:\Users\<you>\.jdks\jdk-17.0.21+9"     # or any JDK 17
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat :core:test            # 270 JVM tests
+.\gradlew.bat :core:test            # 286 JVM tests
 .\gradlew.bat :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -202,7 +202,7 @@ the phone. The test calls use cellular service. The app sends and reads no text 
 
 ## Tests and measured accuracy
 
-`.\gradlew.bat :core:test` runs 270 tests in 37 classes (about 2 minutes). The main groups:
+`.\gradlew.bat :core:test` runs 286 tests in 41 classes (about 2 minutes). The main groups:
 
 | Group | Classes (tests) | Covers |
 |---|---|---|

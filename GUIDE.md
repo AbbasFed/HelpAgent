@@ -374,7 +374,7 @@ bash gradlew -PcoreOnly :core:run --args="--suite guided"
 ```
 
 `-PcoreOnly` leaves the Android part out, so the Android SDK is not needed. Expected: all tests pass
-(270 at the time of writing) and 13/13 scenarios for each of the three controllers. The expected results
+(286 at the time of writing) and 13/13 scenarios for each of the three controllers. The expected results
 (test count, scenario results and the commit they came from) are in
 [`evidence/VERSION.md`](evidence/VERSION.md) and [`evidence/`](evidence/). To regenerate all the
 evidence at once: `.\scripts\record-evidence.ps1` (Windows) or `bash scripts/record-evidence.sh`.
