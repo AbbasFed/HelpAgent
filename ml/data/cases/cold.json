@@ -203,6 +203,18 @@
    "facts": {
     "too_cold": "yes"
    }
+  },
+  {
+   "text": "he was out in the snow all night and is shivering",
+   "facts": {
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "she fell asleep outside in winter and feels freezing",
+   "facts": {
+    "too_cold": "yes"
+   }
   }
  ]
 }

@@ -253,6 +253,56 @@
    "facts": {
     "in_water": "yes"
    }
+  },
+  {
+   "text": "someone fell off the boat and is in the water",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he fell overboard",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "she fell through the ice into the lake",
+   "facts": {
+    "in_water": "yes",
+    "too_cold": "yes"
+   }
+  },
+  {
+   "text": "my son went under at the pool",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "we pulled him out of the sea and he is not breathing",
+   "facts": {
+    "in_water": "yes",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "a kid is drowning at the beach",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "she was underwater for a minute",
+   "facts": {
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "he jumped in the river and didn't come up",
+   "facts": {
+    "in_water": "yes"
+   }
   }
  ]
 }

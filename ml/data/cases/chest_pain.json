@@ -275,6 +275,36 @@
     "chest_pain": "yes",
     "trouble_breathing": "no"
    }
+  },
+  {
+   "text": "my dad says his chest is on fire",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "his chest is burning and his left arm hurts",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "she has crushing pressure in her chest",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he says it feels like an elephant on his chest",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "my grandpa has tightness in his chest and is sweating",
+   "facts": {
+    "chest_pain": "yes"
+   }
   }
  ]
 }

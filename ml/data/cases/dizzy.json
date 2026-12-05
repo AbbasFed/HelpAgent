@@ -199,6 +199,36 @@
     "awake": "yes",
     "can_talk_or_cough": "yes"
    }
+  },
+  {
+   "text": "everything is spinning for him",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "the room keeps spinning and she has to lie down",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she has vertigo",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he feels like he will fall over",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "her head is spinning",
+   "facts": {
+    "awake": "yes"
+   }
   }
  ]
 }

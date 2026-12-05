@@ -263,6 +263,42 @@
     "took_something": "yes",
     "can_talk_or_cough": "yes"
    }
+  },
+  {
+   "text": "he drank way too much alcohol and keeps throwing up",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she took a lot of pills",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he overdosed",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "my kid ate some of my medicine",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she drank cleaning liquid",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he's been drinking all night and can't stand",
+   "facts": {
+    "took_something": "yes"
+   }
   }
  ]
 }

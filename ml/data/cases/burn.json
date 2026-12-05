@@ -259,6 +259,24 @@
    "facts": {
     "burned": "yes"
    }
+  },
+  {
+   "text": "he burned his leg on the motorbike exhaust",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "she touched the hot pan",
+   "facts": {
+    "burned": "yes"
+   }
+  },
+  {
+   "text": "he grabbed the hot grill",
+   "facts": {
+    "burned": "yes"
+   }
   }
  ]
 }

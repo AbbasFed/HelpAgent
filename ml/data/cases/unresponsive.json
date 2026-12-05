@@ -277,6 +277,103 @@
     "awake": "no",
     "breathing_normally": "yes"
    }
+  },
+  {
+   "text": "she's out cold and breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "he's out cold on the floor",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "she got knocked out cold but is breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "he is not conscious but his chest is moving",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "she is unconscious, breathing fine",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "he wont wake up when i shake him, he is breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "i shook her and she doesnt react but she breathes",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "he doesnt respond to anything, breathing is normal",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "she is passed out drunk and snoring normally",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he is lying there not moving, breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "she is unresponsive but breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "he's totally out of it, eyes closed, not answering, breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "she blacked out and hasn't come round",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he is breathing but i cant wake him",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "yes"
+   }
   }
  ]
 }

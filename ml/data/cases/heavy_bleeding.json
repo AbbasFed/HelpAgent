@@ -263,6 +263,49 @@
    "facts": {
     "heavy_bleeding": "yes"
    }
+  },
+  {
+   "text": "he got shot in the leg and it's bleeding a lot",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "she was stabbed and there is a lot of blood",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "he got shot",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "gunshot wound to the arm",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "there's a knife wound and blood is everywhere",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "he cut his leg with a chainsaw",
+   "facts": {
+    "heavy_bleeding": "yes",
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "glass cut her arm deep and it won't stop bleeding",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
   }
  ]
 }

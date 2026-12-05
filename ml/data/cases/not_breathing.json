@@ -294,6 +294,75 @@
     "breathing_normally": "no",
     "awake": "no"
    }
+  },
+  {
+   "text": "he doesnt breath anymore and wont wake up",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "she stopped breathing",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "he is not breathing at all",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "she's gasping once in a while and won't wake up",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he is making gurgling sounds and his chest isnt moving",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "no breathing, no pulse",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "she turned blue and isnt breathing",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "he isnt breathin",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "his breathing stopped and he is not responding",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "she is lying there and i cant see her breathe",
+   "facts": {
+    "breathing_normally": "no",
+    "awake": "no"
+   }
   }
  ]
 }

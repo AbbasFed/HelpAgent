@@ -260,6 +260,55 @@
     "stroke_signs": "yes",
     "took_something": "no"
    }
+  },
+  {
+   "text": "she can't hold her cup and her words are slurred",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he suddenly sounds drunk but he didn't drink",
+   "facts": {
+    "stroke_signs": "yes",
+    "took_something": "no"
+   }
+  },
+  {
+   "text": "her arm suddenly went weak and she's talking funny",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he suddenly can't see on one side and his face droops",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "my mom's mouth is crooked and she cant lift her arm",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he suddenly has the worst headache and can't speak properly",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "she's mixing up her words all of a sudden",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "one side of his body went numb",
+   "facts": {
+    "stroke_signs": "yes"
+   }
   }
  ]
 }

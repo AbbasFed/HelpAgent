@@ -249,6 +249,48 @@
     "can_talk_or_cough": "no",
     "awake": "yes"
    }
+  },
+  {
+   "text": "something went down the wrong way and she can't stop coughing",
+   "facts": {
+    "can_talk_or_cough": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he's coughing hard on a piece of food",
+   "facts": {
+    "can_talk_or_cough": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she choked on water and is coughing",
+   "facts": {
+    "can_talk_or_cough": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "food went down his windpipe and he cant speak",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he swallowed something and is holding his throat",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my baby is choking on a grape",
+   "facts": {
+    "baby": "yes",
+    "awake": "yes"
+   }
   }
  ]
 }

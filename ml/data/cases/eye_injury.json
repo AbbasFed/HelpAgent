@@ -177,6 +177,18 @@
    "facts": {
     "took_something": "no"
    }
+  },
+  {
+   "text": "something flew into his eye while cutting wood",
+   "facts": {}
+  },
+  {
+   "text": "she got sand in her eye",
+   "facts": {}
+  },
+  {
+   "text": "he got poked in the eye",
+   "facts": {}
   }
  ]
 }

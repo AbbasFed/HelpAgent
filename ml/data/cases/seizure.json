@@ -267,6 +267,37 @@
     "seizing": "yes",
     "too_cold": "no"
    }
+  },
+  {
+   "text": "he is convulsing on the floor",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "she is having convulsions",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "his whole body is jerking and his eyes rolled back",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "he has epilepsy and is seizing",
+   "facts": {
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "she is stiff and twitching and won't respond",
+   "facts": {
+    "seizing": "yes",
+    "awake": "no"
+   }
   }
  ]
 }

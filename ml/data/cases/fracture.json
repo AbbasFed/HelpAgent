@@ -261,6 +261,66 @@
     "limb_injury": "yes",
     "head_injury": "no"
    }
+  },
+  {
+   "text": "he slammed his fingers in the door and cant move them",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she jammed her finger and it is crooked",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "her finger is pointing the wrong direction",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "his ankle gave out when he jumped and he can't walk",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he jumped down the stairs and cant put weight on his foot",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she landed on her foot wrong and it is swelling",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he hurt his hand in the car door",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "his arm is bent at a weird angle",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she cant move her wrist after falling",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "i think his foot is broken",
+   "facts": {
+    "limb_injury": "yes"
+   }
   }
  ]
 }
