@@ -1,0 +1,107 @@
+{
+ "id": "severe_bleeding",
+ "title": "Life-threatening bleeding",
+ "urgent": true,
+ "seed": true,
+ "_comment": "Seed case for testing the pipeline. Steps and page references are added from the Red Cross guide in the full version.",
+ "facts": {
+  "heavy_bleeding": "yes"
+ },
+ "steps": [],
+ "examples": [
+  {
+   "text": "hes bleeding a lot from his leg",
+   "facts": {
+    "heavy_bleeding": "yes",
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "there's blood everywhere",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "she cut her arm and its spurting blood",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "someone got stabbed and is bleeding",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "the bleeding wont stop",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "he cut himself with a knife deep and blood keeps coming",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "blood is soaking through the towel",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "my brother got hit by glass and is bleeding badly",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "hes bleeding alot",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "her wrist is bleeding really fast",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "a big cut on his thigh pumping blood",
+   "facts": {
+    "heavy_bleeding": "yes",
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "motorbike accident lots of blood from his arm",
+   "facts": {
+    "heavy_bleeding": "yes",
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "she's losing a lot of blood",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "blood pouring from his head",
+   "facts": {
+    "heavy_bleeding": "yes",
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "deep wound and the blood won't stop even with pressure",
+   "facts": {
+    "heavy_bleeding": "yes"
+   }
+  }
+ ]
+}

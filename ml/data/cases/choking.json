@@ -1,0 +1,99 @@
+{
+ "id": "choking",
+ "title": "Choking (cannot breathe, talk or cough)",
+ "urgent": true,
+ "seed": true,
+ "_comment": "Seed case for testing the pipeline. Steps and page references are added from the Red Cross guide in the full version.",
+ "facts": {
+  "awake": "yes",
+  "can_talk_or_cough": "no"
+ },
+ "steps": [],
+ "examples": [
+  {
+   "text": "hes choking on food",
+   "facts": {}
+  },
+  {
+   "text": "she's choking and can't talk",
+   "facts": {
+    "can_talk_or_cough": "no"
+   }
+  },
+  {
+   "text": "the kid swallowed a coin and cant talk",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "something is stuck in his throat and he cant breathe",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my son is grabbing his throat and making no sound",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she was eating and now she cant speak or cough",
+   "facts": {
+    "can_talk_or_cough": "no"
+   }
+  },
+  {
+   "text": "he choked on a piece of meat",
+   "facts": {}
+  },
+  {
+   "text": "my baby is choking",
+   "facts": {
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "grandma has food stuck she cant get it out cant talk",
+   "facts": {
+    "can_talk_or_cough": "no"
+   }
+  },
+  {
+   "text": "he swallowed a candy wrong and is turning red and cant breathe",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "theres a bone in her throat",
+   "facts": {}
+  },
+  {
+   "text": "chocking on a grape help",
+   "facts": {}
+  },
+  {
+   "text": "he is choking but still awake",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she put a toy in her mouth and now she cant breathe or cry",
+   "facts": {
+    "can_talk_or_cough": "no"
+   }
+  },
+  {
+   "text": "food went down the wrong way and hes silent holding his neck",
+   "facts": {
+    "can_talk_or_cough": "no"
+   }
+  }
+ ]
+}

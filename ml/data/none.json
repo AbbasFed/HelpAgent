@@ -1,0 +1,65 @@
+{
+ "_comment": "Sentences that are not about a first-aid case: off-topic, questions to the app, too vague. Trains the 'none' answer.",
+ "examples": [
+  {
+   "text": "we are playing football",
+   "facts": {}
+  },
+  {
+   "text": "what is the capital of France",
+   "facts": {}
+  },
+  {
+   "text": "hello",
+   "facts": {}
+  },
+  {
+   "text": "how long until the ambulance comes",
+   "facts": {}
+  },
+  {
+   "text": "did anyone answer the call",
+   "facts": {}
+  },
+  {
+   "text": "thanks",
+   "facts": {}
+  },
+  {
+   "text": "what's the weather today",
+   "facts": {}
+  },
+  {
+   "text": "can you call my mom",
+   "facts": {}
+  },
+  {
+   "text": "my phone battery is low",
+   "facts": {}
+  },
+  {
+   "text": "is help coming",
+   "facts": {}
+  },
+  {
+   "text": "tell me a joke",
+   "facts": {}
+  },
+  {
+   "text": "where am I",
+   "facts": {}
+  },
+  {
+   "text": "ok",
+   "facts": {}
+  },
+  {
+   "text": "I'm at the AUB main gate",
+   "facts": {}
+  },
+  {
+   "text": "how do I turn on the flashlight",
+   "facts": {}
+  }
+ ]
+}

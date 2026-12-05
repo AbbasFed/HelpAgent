@@ -1,0 +1,117 @@
+{
+ "id": "cardiac_arrest",
+ "title": "Not responding and not breathing (CPR)",
+ "urgent": true,
+ "seed": true,
+ "_comment": "Seed case for testing the pipeline. Steps and page references are added from the Red Cross guide in the full version.",
+ "facts": {
+  "awake": "no",
+  "breathing_normally": "no"
+ },
+ "steps": [],
+ "examples": [
+  {
+   "text": "he collapsed and hes not breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "my dad fell down and isnt breathing at all",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "she's not moving and not breathing please help",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "he's unconscious and I can't see his chest moving",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "my husband dropped on the floor, no pulse, not breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "he's gasping weirdly and won't wake up",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "the man on the street isnt responding and theres no breath",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "my mom just passed out and her lips are blue and shes not breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "he stopped breathing",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "i think hes dead hes not breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "grandpa is on the floor not answering me, not breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "she collapsed at the gym, no breathing, eyes open",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "hes not waking up and not breathing what do i do",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "found him lying there not breathing",
+   "facts": {
+    "breathing_normally": "no"
+   }
+  },
+  {
+   "text": "he was talking then just fell and now nothing no breathing",
+   "facts": {
+    "awake": "no",
+    "breathing_normally": "no"
+   }
+  }
+ ]
+}

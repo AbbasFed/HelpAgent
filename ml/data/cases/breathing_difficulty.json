@@ -1,0 +1,113 @@
+{
+ "id": "breathing_difficulty",
+ "title": "Trouble breathing / asthma attack",
+ "urgent": true,
+ "seed": true,
+ "_comment": "Seed case for testing the pipeline. Steps and page references are added from the Red Cross guide in the full version.",
+ "facts": {
+  "awake": "yes",
+  "trouble_breathing": "yes",
+  "can_talk_or_cough": "yes"
+ },
+ "steps": [],
+ "examples": [
+  {
+   "text": "she has asthma and cant breathe",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he's wheezing really bad",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my son is having an asthma attack and forgot his inhaler",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she can't catch her breath",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "hes breathing super fast and says his chest is tight",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "my friend is struggling to breathe but can still talk a bit",
+   "facts": {
+    "trouble_breathing": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "she cant breathe properly and keeps coughing",
+   "facts": {
+    "trouble_breathing": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "asthma attack",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he's short of breath and scared",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my mom is gasping for air but awake",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "breathing really hard after running and wheezing",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she says she can't breathe",
+   "facts": {
+    "trouble_breathing": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "he cant breath good his inhaler isnt working",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my daughter is coughing and wheezing and her lips look a bit blue",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "hes having a hard time breathing",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  }
+ ]
+}
