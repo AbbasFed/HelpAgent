@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.CallResumeTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T20:30:04.133Z" hostname="ABBASYASSINELOQ" time="0.088">
+<testsuite name="edu.aub.helpagent.core.CallResumeTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T21:31:59.225Z" hostname="ABBASYASSINELOQ" time="0.068">
   <properties/>
-  <testcase name="a question nobody answers holds the call for at most a minute" classname="edu.aub.helpagent.core.CallResumeTest" time="0.013"/>
-  <testcase name="not answered - after the call it goes back to the question it was on, and the checks carry on" classname="edu.aub.helpagent.core.CallResumeTest" time="0.026"/>
+  <testcase name="a question nobody answers holds the call for at most a minute" classname="edu.aub.helpagent.core.CallResumeTest" time="0.01"/>
+  <testcase name="not answered - after the call it goes back to the question it was on, and the checks carry on" classname="edu.aub.helpagent.core.CallResumeTest" time="0.018"/>
   <testcase name="an unanswered tell-me-what-happened does not hold the call" classname="edu.aub.helpagent.core.CallResumeTest" time="0.004"/>
-  <testcase name="while a step is read aloud the call waits for it, then goes out" classname="edu.aub.helpagent.core.CallResumeTest" time="0.008"/>
-  <testcase name="stop automatic calls still stops a held call" classname="edu.aub.helpagent.core.CallResumeTest" time="0.008"/>
-  <testcase name="answered with instructions - their instructions take over, as before" classname="edu.aub.helpagent.core.CallResumeTest" time="0.018"/>
-  <testcase name="answered with no instructions - help confirmed, then back to the question it was on" classname="edu.aub.helpagent.core.CallResumeTest" time="0.011"/>
+  <testcase name="while a step is read aloud the call waits for it, then goes out" classname="edu.aub.helpagent.core.CallResumeTest" time="0.007"/>
+  <testcase name="stop automatic calls still stops a held call" classname="edu.aub.helpagent.core.CallResumeTest" time="0.007"/>
+  <testcase name="answered with instructions - their instructions take over, as before" classname="edu.aub.helpagent.core.CallResumeTest" time="0.013"/>
+  <testcase name="answered with no instructions - help confirmed, then back to the question it was on" classname="edu.aub.helpagent.core.CallResumeTest" time="0.009"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

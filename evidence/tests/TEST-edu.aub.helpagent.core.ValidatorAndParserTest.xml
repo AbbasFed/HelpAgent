@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.ValidatorAndParserTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T20:30:06.343Z" hostname="ABBASYASSINELOQ" time="0.081">
+<testsuite name="edu.aub.helpagent.core.ValidatorAndParserTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T21:32:02.065Z" hostname="ABBASYASSINELOQ" time="0.086">
   <properties/>
-  <testcase name="max 6 steps then deterministic fallback" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.013"/>
-  <testcase name="two invalid outputs fall back" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.014"/>
-  <testcase name="validator rejects unknown, disallowed and malformed calls" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.009"/>
-  <testcase name="rejections are returned to the agent as observations and logged" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.016"/>
-  <testcase name="parser accepts action and say, rejects everything else" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.002"/>
-  <testcase name="llm exception never crashes the loop" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.014"/>
-  <testcase name="one repair attempt then invalid counts" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.012"/>
+  <testcase name="max 6 steps then deterministic fallback" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.014"/>
+  <testcase name="two invalid outputs fall back" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.013"/>
+  <testcase name="validator rejects unknown, disallowed and malformed calls" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.01"/>
+  <testcase name="rejections are returned to the agent as observations and logged" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.012"/>
+  <testcase name="parser accepts action and say, rejects everything else" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.004"/>
+  <testcase name="llm exception never crashes the loop" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.017"/>
+  <testcase name="one repair attempt then invalid counts" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.014"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="edu.aub.helpagent.core.WordPieceTokenizerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T21:32:02.167Z" hostname="ABBASYASSINELOQ" time="0.122">
+  <properties/>
+  <testcase name="notACaseGivesNothing" classname="edu.aub.helpagent.core.WordPieceTokenizerTest" time="0.002"/>
+  <testcase name="sureGivesOneGuide" classname="edu.aub.helpagent.core.WordPieceTokenizerTest" time="0.004"/>
+  <testcase name="lostFallsBackToTheWordMatcher" classname="edu.aub.helpagent.core.WordPieceTokenizerTest" time="0.001"/>
+  <testcase name="unsureBetweenTwoGivesBothUrgentFirst" classname="edu.aub.helpagent.core.WordPieceTokenizerTest" time="0.003"/>
+  <testcase name="sameIdsAsTheTrainingTokenizer" classname="edu.aub.helpagent.core.WordPieceTokenizerTest" time="0.109"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
