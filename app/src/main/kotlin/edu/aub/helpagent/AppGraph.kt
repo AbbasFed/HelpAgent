@@ -125,6 +125,13 @@ class AppGraph private constructor(val context: Context) {
     @Volatile var conversational = false
         private set
 
+    // Declared before init: buildController() reads it.
+    /** The decision model in assets/decision, loaded once. Null (word matching only) if it is missing or fails. */
+    private val classifier by lazy {
+        runCatching { edu.aub.helpagent.llm.OnnxCaseClassifier(context) }
+            .onFailure { android.util.Log.w("HelpAgentModel", "decision model not loaded", it) }.getOrNull()
+    }
+
     @Volatile private var controller: Controller
     val coordinator: IncidentCoordinator
 
@@ -147,14 +154,14 @@ class AppGraph private constructor(val context: Context) {
             conversational = false
             llm?.close()
             llm = null
-            return GuidedAgent(null, executor, ctx, stepLogger)
+            return GuidedAgent(null, executor, ctx, stepLogger, classifier = classifier)
         }
 
         val client = llm?.takeIf { it.id.endsWith(model.name) }
             ?: MediaPipeLlmClient(context, model.path, maxTokens = 1024, vision = true).also { llm?.close(); llm = it }
         // Model contents load when the app opens or on first use. Background services do not preload it.
         conversational = true
-        return GuidedAgent(client, executor, ctx, stepLogger, vision = true)
+        return GuidedAgent(client, executor, ctx, stepLogger, vision = true, classifier = classifier)
     }
 
     /** Call after settings change. Store, scheduler and coordinator keep running. */

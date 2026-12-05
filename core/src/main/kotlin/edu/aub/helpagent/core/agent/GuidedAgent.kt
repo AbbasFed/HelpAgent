@@ -43,10 +43,25 @@ class GuidedAgent(
     private val sequencer: RuleBasedController = RuleBasedController(ctx, executor),
     /** True when [llm] can look at photos. */
     private val vision: Boolean = false,
+    /** The decision model (ml/). When set, it picks the guide from what was said; unsure, the word matcher does. */
+    private val classifier: edu.aub.helpagent.core.guidance.CaseClassifier? = null,
 ) : Controller {
     override val id = "guided:" + (llm?.id ?: "no-model")
     private val topics get() = ctx.config.cards.guidance
     private val flow get() = ctx.config.cards.checks
+    private var lastText: String? = null
+    private var lastMatch: List<GuidanceTopic> = emptyList()
+
+    /** Guides for a sentence: the decision model when there is one, else strict word matching. One run per sentence. */
+    private fun match(text: String): List<GuidanceTopic> {
+        val c = classifier ?: return GuidanceMatcher.match(text, topics)
+        if (text == lastText) return lastMatch
+        val d = runCatching { edu.aub.helpagent.core.guidance.ModelMatcher.decide(text, topics, c) }
+            .getOrElse { return GuidanceMatcher.match(text, topics) }
+        lastText = text; lastMatch = d.topics
+        ctx.store.journal("model", d.kind + ": " + d.ranked.take(3).joinToString { (id, p) -> "$id %.2f".format(p) })
+        return d.topics
+    }
 
     override suspend fun handle(event: Event): ControllerOutcome {
         val pending = ctx.store.current.pendingQuestion?.kind
@@ -94,7 +109,7 @@ class GuidedAgent(
             // Only a name that matches exactly one known place: "the main gate" (several) stays a note next to the GPS.
             val weakGps = s.location.status == LocationStatus.GPS_FIX && (s.location.accuracyM ?: 0.0) > 50
             val namesOnePlace = PlaceResolver.resolve(text, ctx.config.landmarks.landmarks).size == 1
-            if ((weakGps && namesOnePlace) || (open && (namesLandmark || (s.pendingQuestion?.kind == QuestionKind.LOCATION && GuidanceMatcher.match(text, topics).isEmpty())))) {
+            if ((weakGps && namesOnePlace) || (open && (namesLandmark || (s.pendingQuestion?.kind == QuestionKind.LOCATION && match(text).isEmpty())))) {
                 run(ToolNames.RESOLVE_PLACE, "query" to text)
                 if (ctx.store.current.location.status == LocationStatus.AMBIGUOUS) return ControllerOutcome(steps = results.size, toolResults = results)
             }
@@ -102,7 +117,7 @@ class GuidedAgent(
 
         // 2b. Words about the place ("next to the blue pharmacy") are kept with any GPS fix: GPS can be tens of
         //     metres off, and these words are what lets the responders find the door. Reported, never verified.
-        val matchedHere = GuidanceMatcher.match(text, topics)
+        val matchedHere = match(text)
         val placeNote = if (clarified) null else if (askedWhere && matchedHere.isEmpty()) text.trim().take(120) else edu.aub.helpagent.core.location.PlaceTalk.note(text)
         if (placeNote != null) {
             ctx.store.update {
