@@ -117,7 +117,12 @@ class GuidedAgent(
 
         // 2b. Words about the place ("next to the blue pharmacy") are kept with any GPS fix: GPS can be tens of
         //     metres off, and these words are what lets the responders find the door. Reported, never verified.
-        val matchedHere = match(text)
+        // Retelling the story after a guide was given ("he wasn't breathing, I did CPR, now he's breathing again")
+        // names the old case again; that is an update to answer (FollowUp), not a new emergency to restart.
+        val givenBefore = ctx.store.current.journal.filter { it.type == "guidance" }.flatMap { it.text.split(",") }.map { it.trim() }.toSet()
+        val matchedRaw = match(text)
+        val retell = givenBefore.isNotEmpty() && matchedRaw.isNotEmpty() && matchedRaw.all { it.id in givenBefore } && FollowUp.kind(text) != null
+        val matchedHere = if (retell) emptyList() else matchedRaw
         val placeNote = if (clarified) null else if (askedWhere && matchedHere.isEmpty()) text.trim().take(120) else edu.aub.helpagent.core.location.PlaceTalk.note(text)
         if (placeNote != null) {
             ctx.store.update {

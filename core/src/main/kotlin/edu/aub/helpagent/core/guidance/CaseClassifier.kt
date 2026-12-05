@@ -24,10 +24,22 @@ object ModelMatcher {
     const val MIN = 0.35f
     const val NONE = "none"
 
+    /**
+     * A long story ("we were at a wedding, the drive took three hours, ... and now my father is not breathing") puts
+     * the emergency at the end, past what the model reads at once. Long texts are also read as their last 20, 35 and
+     * 60 words; the window naming an emergency most surely wins. "Not a case" only when every window says so.
+     */
+    fun read(text: String, classifier: CaseClassifier): List<Pair<String, Float>> {
+        val words = text.trim().split(Regex("\\s+"))
+        if (words.size <= 30) return classifier.classify(text)
+        val windows = listOf(text) + listOf(20, 35, 60).filter { it < words.size }.map { words.takeLast(it).joinToString(" ") }
+        return windows.map { classifier.classify(it) }.maxBy { r -> r.firstOrNull()?.takeIf { it.first != NONE }?.second ?: -1f }
+    }
+
     data class Decision(val topics: List<GuidanceTopic>, val kind: String, val ranked: List<Pair<String, Float>>)
 
     fun decide(text: String, topics: List<GuidanceTopic>, classifier: CaseClassifier): Decision {
-        val ranked = classifier.classify(text)
+        val ranked = read(text, classifier)
         val byId = topics.associateBy { it.id }
         val top = ranked.getOrNull(0) ?: return Decision(GuidanceMatcher.match(text, topics), "no answer", ranked)
         val second = ranked.getOrNull(1)
@@ -56,7 +68,8 @@ class WordPieceTokenizer(vocab: List<String>, private val maxLen: Int = 128) {
         val out = ArrayList<Int>()
         out += cls
         for (w in basic(text)) out += pieces(w)
-        val body = out.take(maxLen - 1)
+        // Too long: keep the END, where people say what is happening now (the start is usually the backstory).
+        val body = if (out.size > maxLen - 1) listOf(cls) + out.takeLast(maxLen - 2) else out
         return (body + sep).toIntArray()
     }
 

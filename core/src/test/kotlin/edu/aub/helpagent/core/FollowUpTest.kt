@@ -43,6 +43,7 @@ class FollowUpTest {
         val better = h.speaker.spoken.drop(before).joinToString(" | ")
         assertTrue("head and neck" in better, better)
         assertTrue("checked by a doctor" in better, better)
+        assertTrue("This case is handled" in better, better)
         assertFalse("Tap Call help and I'll call" in better, better)
 
         val b2 = h.speaker.spoken.size
@@ -51,9 +52,34 @@ class FollowUpTest {
         assertTrue("I'm staying with you" in alone, alone)
         assertFalse("written down" in alone, alone)
 
+        // Retelling the whole story names the old case again: answered as an update, not restarted.
+        val b4 = h.speaker.spoken.size
+        h.send(Event.UserSpeech("he was not breathing and I did CPR and now he is breathing again"))
+        val retold = h.speaker.spoken.drop(b4).joinToString(" | ")
+        assertTrue("That's good" in retold, retold)
+        assertFalse("start chest compressions now" in retold, retold)
+
         val b3 = h.speaker.spoken.size
         h.send(Event.UserSpeech("what next"))
         val next = h.speaker.spoken.drop(b3).joinToString(" | ")
         assertTrue("Keep going" in next, next)
+    }
+}
+
+class LongInputTest {
+    private val case = edu.aub.helpagent.core.guidance.CaseClassifier { t ->
+        // Stands in for the model: only sees an emergency if "not breathing" is in what it reads, and reads 40 words at most.
+        val seen = t.split(" ").take(40).joinToString(" ")
+        if ("not breathing" in seen) listOf("not_breathing" to 0.97f, "none" to 0.03f) else listOf("none" to 0.95f, "not_breathing" to 0.05f)
+    }
+
+    @Test fun `the emergency at the end of a long story is found`() {
+        val story = (1..80).joinToString(" ") { "blah" } + " and then my father fell down and is not breathing"
+        assertEquals("not_breathing", edu.aub.helpagent.core.guidance.ModelMatcher.read(story, case).first().first)
+    }
+
+    @Test fun `a long story with no emergency stays not a case`() {
+        val story = (1..80).joinToString(" ") { "blah" } + " and now we are all sitting and laughing"
+        assertEquals("none", edu.aub.helpagent.core.guidance.ModelMatcher.read(story, case).first().first)
     }
 }

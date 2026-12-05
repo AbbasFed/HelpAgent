@@ -120,3 +120,12 @@ unit tests, and the question engine that uses it. The current fixed guide stays 
   also feeds the handover. A new emergency mid-way switches guide (urgent first); an update is answered from the record.
 - **No "I don't know" guide yet.** When the model is unsure (top case under 85%, top two under 80% together) the old
   word matcher and fixed safety questions decide. What to do for those is still being decided from phone tests.
+- **One incident = one emergency, one person.** When the situation is under control (or help arrives) the app says
+  "This case is handled for now" and tells the person to tap End incident and start a new one for a different person
+  or a new emergency. A second emergency in the same incident still switches guide, but the report gets mixed.
+- **Long stories.** The model reads about 100 words at once. Long messages are read from the end in windows (last 20,
+  35, 60 words) because people end with what is happening now (`ModelMatcher.read`). Tested on Dec 5: a 134-word
+  wedding story ending in "not breathing, lips blue" gave not_breathing 0.99; with only the start it said "not a case".
+  Still weak: a long story whose emergency is only in the middle; a bleach story read as choking (needs more data).
+- **Retelling.** "He wasn't breathing, I did CPR, now he's breathing again" names the old case; when the guide was
+  already given and the sentence is an update (better, worse, what now), it is answered as an update, not restarted.

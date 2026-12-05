@@ -44,6 +44,10 @@ object FollowUp {
 
     private val REVIVED = setOf("not_breathing", "unresponsive", "drowning")
 
+    /** Said when the situation is under control, so the person knows the app has done its part. */
+    const val CLOSE = "This case is handled for now. Stay with them until help takes over and tell me if anything changes. " +
+        "For a different person or a new emergency, tap End incident and start a new one, so the steps and the report stay clear."
+
     /**
      * [given]: guides given in this incident, oldest first (the last is the current one).
      * [mayMentionCall]: no call has been made and the app has not already told them about the Call help button.
@@ -55,7 +59,8 @@ object FollowUp {
         val call = if (mayMentionCall) " If you can, tap Call help once so someone is on the way." else ""
         val watch = "Tell me at once if anything changes."
         return when (kind) {
-            Kind.ARRIVED -> "Good. Tell them what happened and what you did. The summary for them is ready in the app."
+            Kind.ARRIVED -> "Good. Tell them what happened and what you did. The summary for them is ready in the app. " +
+                "When they have taken over, tap End incident. For a new emergency, start a new one."
             Kind.WORSE -> "Stay with them. Check now: do they respond, and are they breathing normally? " +
                 "If they are not breathing, start chest compressions: push hard and fast in the centre of the chest, about two pushes every second.$call $watch"
             Kind.BETTER -> when {
@@ -63,12 +68,12 @@ object FollowUp {
                     (if (neck) "keep them still on their back with the head and neck in line. Only roll them onto their side if they vomit, keeping the head in line with the body. "
                     else "roll them onto their side and tilt the head back a little so they can breathe. ") +
                     "If they're awake, keep them still and calm. Keep watching their breathing: if it stops, start chest compressions again. " +
-                    "Stay with them until help arrives. They still need to be checked by a doctor."
+                    "They still need to be checked by a doctor. $CLOSE"
                 current?.id == "choking" -> "That's good. Stay with them and watch their breathing. Even if it came out, they should be checked by a doctor, " +
-                    "especially after thrusts to the belly. $watch"
+                    "especially after thrusts to the belly. $CLOSE"
                 else -> "That's good, you're doing the right thing. Stay with them and keep them comfortable" +
                     (if (neck) ", with their head and neck still" else "") +
-                    ". Keep watching how they breathe and how alert they are. They should still be checked by a doctor. $watch"
+                    ". Keep watching how they breathe and how alert they are. They should still be checked by a doctor. $CLOSE"
             }
             Kind.ALONE -> "I'm staying with you, and you're doing the right thing.$call" +
                 (current?.let { " Keep going: ${it.say}" } ?: " Tell me what you see.")
