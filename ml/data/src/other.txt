@@ -1,0 +1,302 @@
+# Non-urgent topics. Same format as urgent.txt.
+
+## nosebleed
+my son has a nosebleed | hb-
+her nose is bleeding | hb-
+he has a nose bleed that wont stop |
+blood coming from her nose | hb-
+nosebleed | hb-
+he got hit in the nose and its bleeding | hb-
+my daughter's nose started bleeding out of nowhere | hb-
+his nose has been bleeding for 10 minutes |
+she picked her nose and now its bleeding | hb-
+nose bleeding in the heat | hb-
+my dad has a nosebleed, he takes blood thinners |
+blood dripping from his nostril | hb-
+he has a bloody nose | hb-
+her nose is bleeding a little | hb-
+my kid's nose is bleeding at school | hb-
+nose bleed after sneezing | hb-
+he got punched and his nose is bleeding | hb-
+she has blood coming out of both nostrils |
+nosbleed | hb-
+his nose wont stop bleeding |
+bleeding from the nose | hb-
+i have a nosebleed | hb-
+my nose is bleeding | hb-
+the ball hit her face and her nose is bleeding | hb-
+he's spitting blood from a nosebleed | hb-
+nose bleeding and he feels dizzy | hb-
+her nose bled all over her shirt |
+blood from nose after he fell | hb-
+small nose bleed | hb-
+he gets nosebleeds and has one now | hb-
+my grandma's nose is bleeding a lot |
+his nostril is bleeding | hb-
+nose is pouring blood | hb+
+she has a nosebleed and is swallowing blood | hb-
+nose bleeding after blowing it hard | hb-
+
+## bites_stings
+he got bit by a dog | bs+
+a bee stung my son | bs+ sw-
+she was stung by a wasp | bs+
+a snake bit him on the leg | bs+
+my daughter got bitten by a cat | bs+
+he stepped on a jellyfish | bs+
+a spider bit her | bs+
+there's a tick on his skin | bs+
+the dog bit my hand and its bleeding a bit | bs+ hb-
+he got stung by a scorpion | bs+
+a stray dog attacked him | bs+
+my kid got bit by a monkey at the zoo | bs+
+bee sting | bs+
+snake bite | bs+
+he got stung by a hornet on his neck | bs+
+a sea urchin spine is in her foot | bs+
+he was bitten by a rat | bs+
+my son got stung and the stinger is still in | bs+
+the cat scratched and bit her arm | bs+
+a jellyfish stung her at the beach | bs+
+a bat bit him | bs+
+he got bitten by a dog and it might have rabies | bs+
+she has a bee sting on her hand but she is fine | bs+ sw-
+he was bit by a snake in the garden | bs+
+a horse bit him | bs+
+mosquito bites all over and itchy | bs+
+my brother was bitten by a black spider | bs+
+the neighbours dog bit my daughter's leg | bs+
+he got stung by many bees | bs+
+there is a stinger in his arm | bs+
+a dog bit him on the face | bs+
+she got bit by something in the grass | bs+
+stung by an insect | bs+
+the snake was brown and bit his ankle | bs+
+my son got bitten by another kid | bs+
+the dog bite is deep | bs+
+he was stung on the lip by a wasp but breathing fine | bs+ b+
+dog bit | bs+
+she got bit by a squirrel | bs+
+he got stung by a fish when he was swimming | bs+ w+
+
+## burn
+she burned her hand on the stove | bu+
+he spilled boiling water on his leg | bu+
+my son touched the hot iron | bu+
+she got burned by hot oil | bu+
+burn | bu+
+he burned himself with fire | bu+
+my kid pulled hot tea on himself | bu+
+there was a fire and his arm is burned | bu+
+she has a burn blister on her hand | bu+
+he got scalded in the shower | bu+
+burned by the barbecue | bu+
+my daughter's hand is burned and red | bu+
+he touched the exhaust of the motorbike | bu+
+she burned her face with steam | bu+
+he got a chemical burn from cleaning stuff | bu+ ts-
+my baby touched the oven | bu+ baby+
+he has a sunburn and blisters | bu+
+the pot of soup fell on her | bu+
+his skin is burned and peeling | bu+
+she was cooking and burned her fingers | bu+
+he caught fire | bu+
+the candle burned her arm | bu+
+burnt my hand | bu+
+hot coffee spilled on my friend | bu+
+he burned his foot on hot sand | bu+
+he has a big burn on his back | bu+
+my son burned himself with a lighter | bu+
+fireworks burned his hand | bu+
+she burnt her arm on the heater | bu+
+the kettle tipped over onto him | bu+
+he got burned in the kitchen | bu+
+hot water burn on her chest | bu+
+his clothes caught fire | bu+
+my grandma burned her leg with a hot water bottle | bu+
+the iron fell on her foot | bu+
+he burned his tongue badly | bu+
+she has burns from the fire | bu+
+boiling oil on his arm | bu+
+his hand is burned black | bu+
+my son is burned | bu+
+
+## head_neck
+he hit his head | hi+
+she fell and hit her head on the floor | hi+
+my son fell off his bike and hit his head | hi+
+he fell from the stairs | sp+
+he fell off the roof | sp+
+she has a head injury | hi+
+car accident, he says his neck hurts | sp+
+he dove into the pool and hit the bottom | sp+ w+
+my dad fell from a ladder | sp+
+she hit her head and is confused | hi+
+he has a concussion | hi+
+my baby fell off the bed and hit his head | hi+ baby+
+he fell and has a bump on his head | hi+
+she was hit by a car | sp+
+his head is hurting after the fall | hi+
+he fell from the balcony | sp+
+my friend fell from a tree | sp+
+she can't feel her legs after the fall | sp+
+he hurt his back and neck | sp+
+he got hit on the head with a bottle | hi+
+she banged her head and threw up | hi+
+my son hit his head playing football | hi+
+he crashed his motorbike | sp+
+the scaffolding fell and he is under it | sp+
+she fell down the stairs and is lying there | sp+
+he hit his head on the car door and feels dizzy | hi+
+my grandma fell in the bathroom and hit her head | hi+
+there was a car accident | sp+
+he got knocked out in a fight | hi+ a-
+his neck hurts after the crash | sp+
+he fell off a horse | sp+
+she slipped on ice and hit the back of her head | hi+
+he has a headache after hitting his head yesterday | hi+
+the kid fell from the swing on his head | hi+
+he jumped off the wall and landed on his back | sp+
+she fell 3 meters | sp+
+he got hit in the head by a rock | hi+
+head injury from a fall | hi+
+he fell and cant move his neck | sp+
+my brother was in a car crash and is lying on the road | sp+
+
+## fracture
+he broke his arm | li+
+i think her leg is broken | li+
+his ankle is twisted and swollen | li+
+she fell and her wrist looks bent | li+
+my son fell off the trampoline and his arm looks weird | li+
+he twisted his knee playing football | li+
+broken bone | li+
+her finger is bent the wrong way | li+
+he can't walk on his foot after jumping | li+
+she dislocated her shoulder | li+
+my dad fell and cant move his hip | li+
+he broke his leg skiing | li+
+her arm is swollen and very painful after the fall | li+
+he sprained his ankle | li+
+the bone is sticking out of his leg | li+ hb+
+she broke her collarbone | li+
+he fell on his hand and the wrist is swollen | li+
+my grandma fell and i think she broke her hip | li+
+his leg is deformed after the motorbike accident | li+ sp+
+she twisted her ankle on the stairs | li+
+broken arm | li+
+we were playing football and he twisted his ankle | li+
+she fell off her bike and her arm hurts | li+
+his knee popped out | li+
+he cant move his fingers after the door slammed on them | li+
+her leg is broken and bleeding a little | li+ hb-
+he fractured his foot | li+
+my son fell and his elbow is swollen | li+
+she hurt her leg and cant stand on it | li+
+he broke his wrist | li+
+the kid fell from the slide and his arm is bent | li+
+he has a broken rib |
+her toe is broken | li+
+he landed badly and his ankle is huge now | li+
+i think his shin is broken | li+
+she fell and hurt her shoulder, it looks out of place | li+
+he got kicked in the leg and cant walk | li+
+broke his leg | li+
+his arm is broke | li+
+she sprained her wrist | li+
+
+## vomiting
+he's throwing up |
+she keeps vomiting |
+my son is vomiting and has a stomach ache |
+he threw up and is lying on his back |
+she is being sick |
+vomiting |
+he vomited several times |
+my daughter has been throwing up all morning |
+he is puking |
+she feels nauseous and vomited |
+he threw up after eating |
+my baby is vomiting | baby+
+he is vomiting and has diarrhea |
+she's throwing up and very weak |
+he vomited blood |
+she ate something bad and is vomiting |
+he cant stop throwing up |
+my friend is sick and vomiting in the toilet |
+she is lying down and vomiting |
+he threw up on himself |
+the kid is vomiting after the car ride |
+he is vomitting |
+she has food poisoning and is vomiting |
+my dad keeps throwing up |
+he is sick to his stomach |
+she vomited and is pale |
+he puked and feels dizzy |
+my son has stomach flu and is vomiting |
+he's retching |
+throwing up a lot |
+
+## dizzy
+she feels dizzy | a+
+he feels faint | a+
+my mom is lightheaded | a+
+she fainted but she's awake now | a+
+he's dizzy and has to sit down | a+
+i feel like i'm going to faint | a+
+she almost passed out | a+
+he's dizzy and the room is spinning | a+
+my grandpa stood up and nearly fell, he's dizzy | a+
+she fainted for a few seconds and woke up | a+
+he feels weak and dizzy | a+
+she is lightheaded and pale | a+
+my friend fainted in the queue but is talking now | a+ t+
+he feels like blacking out | a+
+dizzy | a+
+she got up fast and feels faint | a+
+he passed out briefly and is now sitting up | a+
+the room is spinning for her | a+
+he is woozy | a+
+she gets dizzy when she stands | a+
+my daughter fainted at school, she's awake | a+
+he feels lightheaded after giving blood | a+
+she's feeling faint in the crowd | a+
+i'm dizzy | a+
+he fainted and came back quickly | a+
+she feels like she will pass out | a+
+my mother is dizzy and nauseous | a+
+he is dizzy and his vision is blurry | a+
+she fainted at church and is ok now | a+
+he feels off balance and dizzy | a+
+
+## cold
+he's shivering and very cold | cold+
+she was in the cold water and is freezing | cold+ w+
+my grandpa is very cold and confused | cold+
+he has hypothermia | cold+
+her hands are blue from the cold | cold+
+he's been out in the snow too long | cold+
+she is freezing and can't stop shaking | cold+
+we were hiking in the snow and he is very cold and sleepy | cold+
+my son fell in the cold lake | cold+ w+
+he has frostbite on his fingers | cold+
+she's cold and wet and shivering | cold+
+he's so cold his lips are blue | cold+
+hypothermia | cold+
+my friend was stuck in the snow | cold+
+he's shaking from the cold | cold+
+she slept outside and is very cold | cold+
+his feet are frozen and white | cold+
+the old man is cold to the touch and mumbling | cold+
+he fell in the river in winter | cold+ w+
+my baby is very cold | cold+ baby+
+she is shivering a lot | cold+
+he's freezing | cold+
+his skin is cold and pale | cold+
+she has been in the cold rain for hours | cold+
+he cant feel his toes from the cold | cold+
+he is too cold | cold+
+she got stuck on the mountain in the snow | cold+
+his fingers are numb and hard from the cold | cold+
+he was swimming in cold water and is shaking | cold+ w+
+she's cold and her speech is slow | cold+

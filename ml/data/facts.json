@@ -1,0 +1,27 @@
+{
+  "_comment": "Yes/no facts the decision model reads from what the user says. Each has one fixed question the app may ask. 'order' follows the Red Cross Check, Call, Care primary assessment (guide p. 25-27): scene safety, responsiveness, airway/breathing, life-threatening bleeding, then the rest. Lower order is asked first when several questions are equally useful.",
+  "facts": [
+    { "id": "scene_danger", "order": 1, "question": "Is anything still dangerous there, like electricity, fire, smoke, gas, traffic or deep water?" },
+    { "id": "awake", "order": 2, "question": "Do they respond when you talk to them or tap their shoulders?" },
+    { "id": "breathing_normally", "order": 3, "question": "Are they breathing normally? Gasping now and then does not count." },
+    { "id": "can_talk_or_cough", "order": 4, "question": "Can they talk, cry or cough?" },
+    { "id": "heavy_bleeding", "order": 5, "question": "Is blood spurting, flowing fast, or soaking through cloth?" },
+    { "id": "trouble_breathing", "order": 6, "question": "Are they struggling to breathe, wheezing, or breathing very fast?" },
+    { "id": "swelling_or_hives", "order": 7, "question": "Is their face, lips, tongue or throat swelling, or do they have hives or a rash?" },
+    { "id": "chest_pain", "order": 8, "question": "Do they have pain, pressure or squeezing in their chest?" },
+    { "id": "stroke_signs", "order": 9, "question": "Is one side of their face drooping, one arm weak, or their speech slurred?" },
+    { "id": "seizing", "order": 10, "question": "Are they shaking or jerking and unable to stop it?" },
+    { "id": "in_water", "order": 11, "question": "Were they under water or pulled out of the water?" },
+    { "id": "head_injury", "order": 12, "question": "Did they hit their head?" },
+    { "id": "spine_risk", "order": 13, "question": "Did they fall from higher than their own height, dive, or get hit by a car or in a crash?" },
+    { "id": "limb_injury", "order": 14, "question": "Is an arm or leg very painful, swollen, or bent in a strange way?" },
+    { "id": "burned", "order": 15, "question": "Is any skin burned?" },
+    { "id": "took_something", "order": 16, "question": "Did they swallow, breathe in or take something harmful, like pills, drugs, alcohol or chemicals?" },
+    { "id": "bitten_or_stung", "order": 17, "question": "Were they bitten or stung by an animal, insect, snake or sea creature?" },
+    { "id": "diabetic", "order": 18, "question": "Do they have diabetes?" },
+    { "id": "too_hot", "order": 19, "question": "Is their skin very hot, or were they out in strong heat?" },
+    { "id": "too_cold", "order": 20, "question": "Are they very cold or shivering, or were they in cold water or snow?" },
+    { "id": "pregnant", "order": 21, "question": "Is she pregnant?" },
+    { "id": "baby", "order": 22, "question": "Is it a baby under one year old?" }
+  ]
+}

@@ -1,0 +1,115 @@
+# Vague first sentences that fit several cases: "text | case case case".
+# The model must NOT pick one from the sentence alone. Training spreads the answer over the listed cases,
+# then narrows it as the questions get answered (only cases that agree with the answers keep probability).
+# This is what teaches "ask, then decide" and "say it's one of these two".
+he collapsed | not_breathing unresponsive seizure chest_pain stroke diabetic heat_illness dizzy
+she just fell down | head_neck fracture dizzy unresponsive
+my dad is not feeling well | chest_pain stroke diabetic dizzy heat_illness
+help someone is hurt | heavy_bleeding fracture head_neck burn
+he is lying on the floor | not_breathing unresponsive seizure head_neck
+she cant breathe | asthma choking allergic_reaction not_breathing
+he is acting strange | stroke diabetic poisoning head_neck heat_illness
+she is confused | stroke diabetic heat_illness cold head_neck poisoning
+he is shaking | seizure cold diabetic
+my kid swallowed something | choking poisoning
+she is turning blue | choking not_breathing cold
+there was an accident | head_neck fracture heavy_bleeding
+he is bleeding | heavy_bleeding nosebleed
+she is in a lot of pain | chest_pain fracture burn
+my grandma fainted | dizzy unresponsive
+he is not moving | not_breathing unresponsive head_neck
+she is weak and sweaty | diabetic chest_pain heat_illness
+her face is swollen | allergic_reaction bites_stings
+he got stung | bites_stings allergic_reaction
+he is wheezing | asthma allergic_reaction
+he passed out | unresponsive dizzy not_breathing
+she is throwing up and confused | poisoning head_neck heat_illness diabetic
+they pulled him out of the pool | drowning not_breathing
+something is wrong with my baby | choking not_breathing seizure
+he is slurring his words | stroke diabetic poisoning
+his chest hurts and he can't breathe well | chest_pain asthma allergic_reaction
+she hit her head and now she is shaking | head_neck seizure
+there is so much blood | heavy_bleeding nosebleed
+emergency please help | not_breathing unresponsive choking heavy_bleeding chest_pain stroke
+he is gasping | not_breathing asthma choking
+my friend went down suddenly | not_breathing unresponsive seizure dizzy
+she looks really pale | dizzy diabetic heavy_bleeding
+he is making weird noises | not_breathing choking seizure
+she ate something and now feels bad | allergic_reaction poisoning vomiting
+he is not answering me | not_breathing unresponsive seizure stroke
+my mom is sick | vomiting dizzy diabetic chest_pain
+# ---- Round 2 (Dec 5): more openers. The first run was over-sure on these.
+my mom is sick and confused | diabetic stroke heat_illness poisoning
+he is not well at all | chest_pain stroke diabetic dizzy heat_illness poisoning
+she is not okay | not_breathing unresponsive chest_pain stroke diabetic dizzy
+something happened to my dad | not_breathing unresponsive chest_pain stroke head_neck
+he feels really bad | chest_pain dizzy vomiting diabetic heat_illness
+she looks bad | dizzy diabetic heat_illness unresponsive
+please come quickly | not_breathing unresponsive choking heavy_bleeding chest_pain stroke
+my brother is in trouble | not_breathing unresponsive choking heavy_bleeding drowning
+i need help with my son | choking not_breathing seizure poisoning head_neck
+my daughter is hurt | heavy_bleeding fracture head_neck burn
+he got hurt at work | heavy_bleeding fracture head_neck burn eye_injury
+she had a fall | head_neck fracture dizzy
+my grandpa fell in the bathroom | head_neck fracture dizzy unresponsive
+he fell and is not getting up | head_neck fracture unresponsive
+he is on the ground | not_breathing unresponsive seizure head_neck dizzy
+she dropped to the floor | not_breathing unresponsive seizure dizzy
+he suddenly fell over | not_breathing unresponsive seizure stroke dizzy
+she is not responding | not_breathing unresponsive seizure
+he wont wake up | not_breathing unresponsive poisoning diabetic
+she is unconscious | not_breathing unresponsive
+he blacked out | unresponsive dizzy not_breathing
+she is struggling | asthma choking allergic_reaction
+he is breathing weird | asthma not_breathing allergic_reaction
+she is breathing fast | asthma allergic_reaction heat_illness
+her lips are blue | choking not_breathing cold
+he looks blue | choking not_breathing cold
+he is coughing a lot | choking asthma
+she cant talk | choking stroke
+he cant speak properly | stroke diabetic poisoning
+she is talking nonsense | stroke diabetic heat_illness head_neck poisoning
+he is drowsy and confused | diabetic head_neck poisoning cold
+she is very sleepy | diabetic poisoning cold head_neck
+he is trembling | seizure cold diabetic
+she is twitching | seizure diabetic
+his body is jerking | seizure cold
+she is sweating a lot | heat_illness diabetic chest_pain
+he is very pale and sweaty | chest_pain diabetic dizzy
+she is hot and confused | heat_illness diabetic
+he has a bad headache | stroke head_neck heat_illness
+she has a terrible headache suddenly | stroke head_neck
+his chest feels tight | chest_pain asthma allergic_reaction
+he has pain in his arm | chest_pain fracture
+she has stomach pain and is vomiting | vomiting poisoning
+he swallowed something bad | poisoning choking
+the kid put something in his mouth | choking poisoning
+my toddler got into the cabinet | poisoning burn
+he drank something | poisoning choking
+she took something | poisoning allergic_reaction
+he ate something weird | allergic_reaction poisoning choking
+she has a rash | allergic_reaction bites_stings
+his skin is red | burn allergic_reaction heat_illness bites_stings
+her arm is swollen | fracture bites_stings allergic_reaction
+his hand is swollen and red | fracture burn bites_stings
+she has blisters | burn cold
+there is blood | heavy_bleeding nosebleed fracture
+he is bleeding from his face | nosebleed heavy_bleeding head_neck eye_injury
+her eye is red and hurts | eye_injury allergic_reaction
+he cant see well | eye_injury stroke diabetic
+he got hit | head_neck fracture nosebleed eye_injury
+she got hit by something | head_neck fracture heavy_bleeding eye_injury
+they got into a fight | head_neck heavy_bleeding nosebleed fracture
+there was a car crash | head_neck fracture heavy_bleeding
+he was in the water | drowning cold
+we found him at the beach | drowning heat_illness
+he was outside for hours | heat_illness cold
+she was in the sun | heat_illness burn
+the baby is not okay | choking not_breathing seizure
+my baby is crying and red | burn allergic_reaction choking
+the baby is limp | not_breathing unresponsive
+an old man is lying in the street | not_breathing unresponsive head_neck cold
+someone is lying on the sidewalk | not_breathing unresponsive head_neck
+a man collapsed at the gym | not_breathing chest_pain dizzy heat_illness
+she collapsed at the party | poisoning dizzy unresponsive
+he is drunk and not okay | poisoning unresponsive vomiting

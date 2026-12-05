@@ -17,3 +17,6 @@ eval-out/
 
 # Offline map data (OpenStreetMap via Mapsforge, ~44 MB): downloaded locally, see README
 app/src/main/assets/maps/*.map
+
+# Decision models: only the shipped one (app/src/main/assets/decision) is committed; older versions keep their scores
+ml/models/**/*.onnx

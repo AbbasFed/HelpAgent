@@ -1,0 +1,314 @@
+{
+ "id": "stroke",
+ "title": "Stroke signs",
+ "urgent": true,
+ "facts": {
+  "stroke_signs": "yes"
+ },
+ "examples": [
+  {
+   "text": "my mom's face is drooping and she can't talk properly",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "i think he's having a stroke",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "her speech is slurred and one side of her face fell",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he cant lift his right arm and his face looks weird",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "his words are coming out wrong",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "she suddenly can't speak properly",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "half his face isnt moving",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "stroke",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "my grandpa suddenly can't move one side of his body",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "her mouth is crooked and she is confused",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he's slurring his words but he hasnt been drinking",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "one arm is weak and she cant smile on one side",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "my dad suddenly cant see out of one eye and is talking funny",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he has a terrible sudden headache and his face is drooping",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "she is mumbling and cant understand what i say",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "his face is drooping",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "the left side of her body is numb",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "suddenly he can't walk straight and his speech is weird",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "my mom is having a stroke",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "her face looks uneven and her arm dropped",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he is talking nonsense all of a sudden",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "she can't hold her cup, her hand is weak, and she sounds drunk",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "my grandmother's face is lopsided",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he cant raise both arms",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "my husband's speech became slurred just now",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "his smile is crooked",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "signs of a stroke, face droop arm weak",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "she was fine then suddenly couldnt speak",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "my uncle cant feel his left arm and leg",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "his eye and mouth are drooping on one side",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "she might have had a stroke",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he is confused and his face is drooping on one side",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "strok",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he had a stroke before and its happening again",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "my aunt suddenly lost her balance and cant talk right",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "the old lady is slurring and one hand is limp",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "his face fell on one side, he is awake",
+   "facts": {
+    "stroke_signs": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she's dizzy and her speech is strange and her face is droopy",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he cant say words properly and his arm is weak",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "facial droop and slurred speech",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "she is confused and her face droops, not diabetic",
+   "facts": {
+    "stroke_signs": "yes",
+    "diabetic": "no"
+   }
+  },
+  {
+   "text": "his speech is slurred and he hasnt been drinking",
+   "facts": {
+    "stroke_signs": "yes",
+    "took_something": "no"
+   }
+  },
+  {
+   "text": "she can't hold her cup and her words are slurred",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he suddenly sounds drunk but he didn't drink",
+   "facts": {
+    "stroke_signs": "yes",
+    "took_something": "no"
+   }
+  },
+  {
+   "text": "her arm suddenly went weak and she's talking funny",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he suddenly can't see on one side and his face droops",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "my mom's mouth is crooked and she cant lift her arm",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "he suddenly has the worst headache and can't speak properly",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "she's mixing up her words all of a sudden",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  },
+  {
+   "text": "one side of his body went numb",
+   "facts": {
+    "stroke_signs": "yes"
+   }
+  }
+ ]
+}
