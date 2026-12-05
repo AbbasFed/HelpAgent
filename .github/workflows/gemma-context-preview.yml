@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 532c74a6c179c047257cd4a70b37ca19839191a2
+          ref: 5635b4ff83f5faf43f8314b1e0e737eb38c05854
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
@@ -32,7 +32,7 @@ jobs:
           app = Path("app")
           main = app / "src/main"
           original = "edu.aub.helpagent"
-          side_by_side = original + ".gemmacontext"
+          side_by_side = original + ".gemmacontextfast"
           
           def replace_once(path, old, new):
               text = path.read_text(encoding="utf-8")
@@ -47,7 +47,7 @@ jobs:
           replace_once(
               main / "res/values/strings.xml",
               '<string name="app_name">HelpAgent</string>',
-              '<string name="app_name">HelpAgent Gemma Context</string>',
+              '<string name="app_name">HelpAgent Gemma Fast Preview</string>',
           )
           shortcut = main / "res/xml/shortcuts.xml"
           replace_once(
@@ -69,14 +69,14 @@ jobs:
                   )
           PY
           bash gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk HelpAgent-Gemma-Context.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify HelpAgent-Gemma-Context.apk
-          sha256sum HelpAgent-Gemma-Context.apk
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging HelpAgent-Gemma-Context.apk | grep -F "package: name='edu.aub.helpagent.gemmacontext'"
+          cp app/build/outputs/apk/release/app-release.apk HelpAgent-Gemma-Fast-Preview.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify HelpAgent-Gemma-Fast-Preview.apk
+          sha256sum HelpAgent-Gemma-Fast-Preview.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging HelpAgent-Gemma-Fast-Preview.apk | grep -F "package: name='edu.aub.helpagent.gemmacontextfast'"
       - uses: actions/upload-artifact@v7
         with:
-          name: HelpAgent-Gemma-Context.apk
-          path: HelpAgent-Gemma-Context.apk
+          name: HelpAgent-Gemma-Fast-Preview.apk
+          path: HelpAgent-Gemma-Fast-Preview.apk
           archive: false
       - uses: actions/upload-artifact@v7
         if: failure()
