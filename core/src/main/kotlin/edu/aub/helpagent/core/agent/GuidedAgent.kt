@@ -19,6 +19,7 @@ import edu.aub.helpagent.core.tools.ToolContext
 import edu.aub.helpagent.core.tools.ToolExecutor
 import edu.aub.helpagent.core.tools.ToolNames
 import edu.aub.helpagent.core.tools.ToolResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
@@ -235,16 +236,12 @@ class GuidedAgent(
             val reply = if (StatusAnswers.isQuestion(text) && !isNextStepQuestion(text)) StatusAnswers.answer(text, ctx.store.current, ctx.config, ctx.clock.now()) + " " else ""
             return outcome(say(reply + node.ask))
         }
-        // "What's wrong?" answered in words no topic knows, about someone who is awake: the model may suggest a topic,
-        // which the user confirms. A No carries on with the checks (see confirmTopic).
-        // What the user says is wrong goes in the record for the responders, in their words.
-        if (node.free) executor.run(ToolCall(ToolNames.RECORD_OBSERVATION, buildJsonObject {
-            put("text", JsonPrimitive(text.trim().take(200))); put("source", JsonPrimitive("USER")); put("confirmed", JsonPrimitive(false))
-        }))
-        if (node.free && step !is CheckStep.Topics && llm != null) {
-            val asked = suggest(text)
-            if (ctx.store.current.pendingQuestion?.kind == QuestionKind.TOPIC_CONFIRM) return asked
-        }
+        // Route unfamiliar replies to the open-ended check before recording them as observations.
+        val routing = if (node.free && step !is CheckStep.Topics && llm != null) {
+            suggest(text, checkQuestion = node.ask)
+        } else ControllerOutcome()
+        if (routing.spoken != null) return routing
+        if (node.free) recordCheckObservation(text)
         if (step is CheckStep.Unclear) {
             val s = ctx.store.current
             if (s.checkReasks < f.maxReasks) {
@@ -262,7 +259,15 @@ class GuidedAgent(
             put("source", JsonPrimitive("USER")); put("confirmed", JsonPrimitive(false))
         }))
         ctx.store.journal("check", "${node.id}: ${answer?.name?.lowercase() ?: "words"} -> ${describe(step)}")
-        return apply(step, node, answer)
+        return routing + apply(step, node, answer)
+    }
+
+    private suspend fun recordCheckObservation(text: String) {
+        executor.run(ToolCall(ToolNames.RECORD_OBSERVATION, buildJsonObject {
+            put("text", JsonPrimitive(text.trim().take(200)))
+            put("source", JsonPrimitive("USER"))
+            put("confirmed", JsonPrimitive(false))
+        }))
     }
 
     private suspend fun apply(step: CheckStep, from: CheckNode, answer: CheckAnswer?): ControllerOutcome = when (step) {
@@ -314,15 +319,36 @@ class GuidedAgent(
     private fun isNextStepQuestion(text: String): Boolean = text.lowercase().replace('’', '\'').let { t -> NEXT_STEP.any { it in t } }
 
     /** The model may only name one topic from the list; the user decides whether it applies. */
-    private suspend fun suggest(text: String): ControllerOutcome {
-        val prompt = classifyPrompt(text, topics)
-        val response = try { llm!!.complete(LlmRequest("", prompt, maxTokens = 12, freeText = true)) } catch (e: Exception) {
-            ctx.store.journal("agent", "LLM error: ${e.javaClass.simpleName} ${e.message?.take(100)}"); null
+    private suspend fun suggest(text: String, checkQuestion: String? = null): ControllerOutcome {
+        val prompt = if (checkQuestion == null) classifyPrompt(text, topics) else checkReplyPrompt(checkQuestion, text)
+        val response = try {
+            llm!!.complete(LlmRequest("", prompt, maxTokens = 12, freeText = true))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ctx.store.journal("agent", "LLM error: ${e.javaClass.simpleName} ${e.message?.take(100)}")
+            null
         }
-        val answer = response?.text?.trim()?.lowercase()?.split(Regex("[^a-z_]+"))?.firstOrNull { it.isNotBlank() }
+        val normalized = response?.text?.trim()?.lowercase()
+        val answer = if (checkQuestion != null) normalized
+            else normalized?.split(Regex("[^a-z_]+"))?.firstOrNull { it.isNotBlank() }
         val topic = topics.firstOrNull { it.id == answer }
-        logger.log(StepRecord(ctx.clock.now(), ctx.store.current.incidentId, "classify: ${text.take(60)}", 1, prompt.length, response?.text?.take(80) ?: "", if (response == null) "llm failure" else "ok", "suggested: ${topic?.id ?: "none"}", null, null, response?.latencyMs ?: 0, 0, llm!!.id))
-        if (topic == null) return ControllerOutcome(llmLatencyMs = response?.latencyMs ?: 0, invalidOutputs = if (response == null) 1 else 0)
+        val latency = response?.latencyMs ?: 0
+        val route = topic?.id ?: answer?.takeIf { checkQuestion != null && it in CHECK_REPLY_LABELS }
+        logger.log(StepRecord(ctx.clock.now(), ctx.store.current.incidentId, "classify: ${text.take(60)}", 1, prompt.length, response?.text?.take(80) ?: "", if (response == null) "llm failure" else "ok", "suggested: ${route ?: "none"}", null, null, latency, 0, llm!!.id))
+        if (topic == null) {
+            if (checkQuestion == null || route == "incident_report") {
+                return ControllerOutcome(llmLatencyMs = latency, invalidOutputs = if (response == null) 1 else 0)
+            }
+            val reply = when (route) {
+                "unrelated" -> "I can help with the incident."
+                "help_status" -> StatusAnswers.eta(ctx.store.current, ctx.config, ctx.clock.now())
+                else -> "I couldn't tell what happened from that. Please describe what you see."
+            }
+            return ControllerOutcome(say("$reply $checkQuestion"), steps = 1, llmLatencyMs = latency,
+                invalidOutputs = if (route == null) 1 else 0)
+        }
+        if (checkQuestion != null) recordCheckObservation(text)
         val q = "Do you need steps for ${topic.title.lowercase()}?"
         ctx.store.update { it.copy(pendingQuestion = PendingQuestion(QuestionKind.TOPIC_CONFIRM, q, listOf("Yes", "No")), suggestedTopicId = topic.id).withJournal(ctx.clock.now(), "ask", q) }
         ctx.speaker.speak(q)
@@ -369,6 +395,22 @@ class GuidedAgent(
         return ControllerOutcome(spoken, steps = 2, toolResults = listOf(r), llmLatencyMs = response.latencyMs)
     }
 
+    private fun checkReplyPrompt(question: String, text: String): String = buildString {
+        appendLine("Classify the user's latest reply to an open incident question.")
+        appendLine("Return exactly one label. Do not give advice or report a call outcome.")
+        appendLine("First-aid topic IDs: " + topics.joinToString(", ") { it.id } + ".")
+        appendLine("incident_report: a description of the person or incident without a clear topic.")
+        appendLine("help_status: a question about whether help is coming or how long it will take.")
+        appendLine("unrelated: a request or statement unrelated to the incident.")
+        appendLine("clarify: unclear meaning or insufficient context to classify.")
+        appendLine("They seem unwell but I can't describe it -> incident_report")
+        appendLine("Any idea when somebody will get here -> help_status")
+        appendLine("Could you recommend a comedy film -> unrelated")
+        appendLine("Over there, that thing -> clarify")
+        appendLine("Current question: " + JsonPrimitive(question))
+        append("User reply: " + JsonPrimitive(text.take(200)) + " ->")
+    }
+
     private fun say(text: String): String {
         ctx.speaker.speak(text)
         ctx.store.update { it.copy(lastSpoken = text).withJournal(ctx.clock.now(), "say", text) }
@@ -378,6 +420,7 @@ class GuidedAgent(
     private fun outcome(spoken: String, invalid: Int = 0) = ControllerOutcome(spoken, steps = 1, invalidOutputs = invalid)
 
     companion object {
+        private val CHECK_REPLY_LABELS = setOf("incident_report", "help_status", "unrelated", "clarify")
         private val YES = setOf("yes", "yeah", "yep", "ok", "okay", "sure", "yes please")
         private val NO = setOf("no", "nope", "not now", "not yet", "no thanks", "no thank you")
         private val NEXT_STEP = listOf("what should i do", "what do i do", "what can i do", "what do we do", "what should we do", "what now", "help me", "how do i help", "how can i help")

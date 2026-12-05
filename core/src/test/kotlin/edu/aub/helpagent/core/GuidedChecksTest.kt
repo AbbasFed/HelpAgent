@@ -282,6 +282,38 @@ class GuidedChecksTest {
         assertTrue(y.state.observations.any { "room is spinning" in it.text }, "the answer is in the record")
     }
 
+    @Test
+    fun `context routing leaves unrelated status and ambiguous replies out of the incident record`() = runTest {
+        val h = app(FakeLlmClient(listOf("unrelated", "help_status", "clarify", "stroke call now")))
+        h.start()
+        h.say("my friend is acting strange")
+        h.say("yes she is awake")
+        val observations = h.state.observations
+        for ((reply, expected) in listOf(
+            "Could you recommend a comedy film" to "I can help with the incident",
+            "Any idea how far away the crew is" to "help is not confirmed",
+            "Over there, that thing" to "Please describe what you see",
+            "Something over there" to "Please describe what you see",
+        )) {
+            h.say(reply)
+            assertEquals("awake_problem", h.asking())
+            assertEquals(observations, h.state.observations)
+            assertTrue(h.state.lastSpoken!!.contains(expected), h.state.lastSpoken)
+            assertTrue(h.dialer.dialed.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a general report can continue the check without a topic suggestion`() = runTest {
+        val h = app(FakeLlmClient(listOf("incident_report")))
+        h.start()
+        h.say("my friend is acting strange")
+        h.say("yes she is awake")
+        h.say("she just feels off")
+        assertEquals("face_check", h.asking())
+        assertTrue(h.state.observations.any { it.text == "she just feels off" })
+    }
+
     // ---- calls come first ----
 
     @Test
