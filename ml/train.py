@@ -154,7 +154,7 @@ def encode_examples(rows, labels, facts, rnd, copies, train, profiles=None):
     out = []
     for r in rows:
         if r["case"] == VAGUE and not train:
-            continue
+            continue   # vague rows are scored by vague_rows_logits / simulate
         for k in range(copies if train else 1):
             if train:
                 if r["case"] == VAGUE:
@@ -315,14 +315,16 @@ def ece(probs, targets, bins=10):
     return e
 
 
-def choose_threshold(probs, targets, max_wrong=0.01):
-    """Lowest top-probability at which confident-and-wrong stays at or under max_wrong of all sentences."""
+def choose_threshold(probs, targets, max_wrong=0.01, vague_probs=None, max_vague_sure=0.1):
+    """Lowest top-probability at which confident-and-wrong stays at or under max_wrong of all sentences,
+    and (when given) the model is sure on at most max_vague_sure of the vague sentences: those must ask first."""
     conf, pred = probs.max(1)
-    for t in [x / 100 for x in range(30, 100)]:
+    for t in [x / 100 for x in range(30, 100)] + [0.995, 0.999]:
         wrong = ((conf >= t) & (pred != targets)).float().mean().item()
-        if wrong <= max_wrong:
+        vague_ok = vague_probs is None or len(vague_probs) == 0 or (vague_probs.max(1).values >= t).float().mean().item() <= max_vague_sure
+        if wrong <= max_wrong and vague_ok:
             return t
-    return 0.99
+    return 0.999
 
 
 def report(probs, targets, labels, urgent, threshold):
@@ -454,7 +456,9 @@ def main():
     t_case = fit_temperature(vc, vy)
     t_fact = fit_temperature(vf.reshape(-1, 3), vfy.reshape(-1))
     vp = F.softmax(vc / t_case, 1)
-    threshold = choose_threshold(vp, vy)
+    vague_val = [(r["text"], [0.0] * len(labels), [2] * len(facts)) for r in va_rows if r["case"] == VAGUE]
+    vvp = F.softmax(logits_for(model, vague_val, tok, device, a.max_len)[0] / t_case, 1) if vague_val else None
+    threshold = choose_threshold(vp, vy, vague_probs=vvp)
     metrics = {"encoder": a.encoder, "case_temperature": t_case, "fact_temperature": t_fact,
                "validation": report(vp, vy, labels, urgent, threshold)}
     fp = F.softmax(vf / t_fact, -1).argmax(-1)
