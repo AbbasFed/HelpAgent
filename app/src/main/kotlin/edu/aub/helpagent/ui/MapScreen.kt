@@ -2,8 +2,6 @@ package edu.aub.helpagent.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -38,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import edu.aub.helpagent.core.data.ContactType
 import edu.aub.helpagent.core.location.PlaceTalk
 import edu.aub.helpagent.core.model.LocationStatus
 import kotlin.math.cos
@@ -84,14 +80,11 @@ fun MapScreen(vm: MainViewModel, onBack: () -> Unit) {
             }
             if (lat == null || lng == null) return@Column
 
-            val help = config.directory.contacts.filter { it.type == ContactType.HOSPITAL || it.type == ContactType.AMBULANCE_SERVICE }
-                .map { c -> Triple(c, PlaceTalk.distanceAndDirection(lat, lng, c.lat, c.lng).first, PlaceTalk.distanceAndDirection(lat, lng, c.lat, c.lng).second) }
-                .sortedBy { it.second }
             val places = config.landmarks.landmarks
                 .map { l -> Triple(l, PlaceTalk.distanceAndDirection(lat, lng, l.lat, l.lng).first, PlaceTalk.distanceAndDirection(lat, lng, l.lat, l.lng).second) }
                 .sortedBy { it.second }
-            // Scale: the two nearest help points and the nearest places fit, between 300 m and 5 km across.
-            val radiusM = (listOfNotNull(help.getOrNull(1)?.second, places.getOrNull(3)?.second).maxOrNull() ?: 1000).times(1.2).coerceIn(300.0, 5000.0)
+            // Scale: the nearest places fit, between 300 m and 5 km across.
+            val radiusM = (places.getOrNull(3)?.second ?: 1000).times(1.2).coerceIn(300.0, 5000.0)
 
             VSpace(12)
             val measurer = rememberTextMeasurer()
@@ -100,12 +93,12 @@ fun MapScreen(vm: MainViewModel, onBack: () -> Unit) {
             if (streets) {
                 // The real street map (OpenStreetMap, on the phone). Pinch to zoom, drag to move.
                 var recenter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-                StreetMap(lat, lng, loc.accuracyM, help.map { it.first }, Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(16.dp)), recenter) {
+                StreetMap(lat, lng, loc.accuracyM, Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(16.dp)), recenter) {
                     Text("Opening the map…", fontSize = 15.sp, color = Palette.Muted, modifier = Modifier.padding(24.dp))
                 }
                 VSpace(6)
                 SmallButton("Back to me", Palette.Blue, filled = true) { recenter++ }
-                Text("Map data © OpenStreetMap contributors. Blue: you. Red: help points from the app's list.", fontSize = 11.sp, color = Palette.Muted, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp))
+                Text("Map data © OpenStreetMap contributors. Blue: you; the light circle shows how far off the GPS may be.", fontSize = 11.sp, color = Palette.Muted, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp))
             } else Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) {
                 val c = Offset(size.width / 2, size.height / 2)
                 val px = (size.minDimension / 2) / radiusM.toFloat()
@@ -114,7 +107,7 @@ fun MapScreen(vm: MainViewModel, onBack: () -> Unit) {
                     c.y - ((la - lat) * 110_540.0 * px).toFloat(),
                 )
                 // Labels never overlap: one that would cover another is tried on the other side, else left out
-                // (its dot is still drawn). Help points are labelled first, then the nearest places.
+                // (its dot is still drawn). The nearest places are labelled.
                 val taken = mutableListOf<androidx.compose.ui.geometry.Rect>()
                 fun label(text: String, p: Offset, color: Color, bold: Boolean = false) {
                     val layout = measurer.measure(text, TextStyle(fontSize = 11.sp, color = color, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal))
@@ -132,16 +125,8 @@ fun MapScreen(vm: MainViewModel, onBack: () -> Unit) {
                 drawLine(Palette.Ink, Offset(size.width - 30, 70f), Offset(size.width - 30, 20f), strokeWidth = 5f)
                 label("N", Offset(size.width - 44, 85f), Palette.Ink, bold = true)
                 val shownPlaces = places.filter { it.second <= radiusM }.take(10)
-                val shownHelp = help.filter { it.second <= radiusM }
                 shownPlaces.forEach { (l, _, _) -> drawCircle(Color(0xFF90A4AE), 9f, at(l.lat, l.lng)) }
-                shownHelp.forEach { (h, _, _) ->
-                    val p = at(h.lat, h.lng)
-                    drawRect(Palette.Red, Offset(p.x - 14, p.y - 14), androidx.compose.ui.geometry.Size(28f, 28f))
-                    drawLine(Color.White, Offset(p.x - 8, p.y), Offset(p.x + 8, p.y), strokeWidth = 5f)
-                    drawLine(Color.White, Offset(p.x, p.y - 8), Offset(p.x, p.y + 8), strokeWidth = 5f)
-                }
                 taken += androidx.compose.ui.geometry.Rect(c.x - 18, c.y - 18, c.x + 18, c.y + 18) // the person
-                shownHelp.forEach { (h, _, _) -> label(h.name.removeSuffix(" (demo)"), at(h.lat, h.lng) + Offset(8f, 0f), Palette.Red, bold = true) }
                 shownPlaces.forEach { (l, _, _) -> label(l.name, at(l.lat, l.lng), Color(0xFF546E7A)) }
                 for (k in 1..3) label(PlaceTalk.friendlyDistance((radiusM * k / 3).toInt()), Offset(c.x + 2, c.y - size.minDimension / 2 * k / 3 + 12), Palette.Muted)
                 // the person, with how far off the GPS may be
@@ -150,24 +135,11 @@ fun MapScreen(vm: MainViewModel, onBack: () -> Unit) {
             }
 
             VSpace(14)
-            Text("Nearest help", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            help.take(4).forEach { (h, d, dir) ->
-                Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(color = Palette.Red, shape = RoundedCornerShape(4.dp), modifier = Modifier.size(14.dp)) {}
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(h.name.removeSuffix(" (demo)"), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                        Text("${PlaceTalk.friendlyDistance(d)} $dir, ${h.area}", fontSize = 13.sp, color = Palette.Muted)
-                    }
-                }
-            }
-            VSpace(8)
             Text("Places nearby", fontWeight = FontWeight.Bold, fontSize = 17.sp)
             places.take(5).forEach { (l, d, dir) -> Text("${l.name} (${l.area}): ${PlaceTalk.friendlyDistance(d)} $dir", fontSize = 14.sp, modifier = Modifier.padding(vertical = 3.dp)) }
             VSpace(10)
             Text(
-                "Works offline: the map is stored on the phone. Help points and places come from the app's own list " +
-                    "(demo data for this course project); distances are straight-line.",
+                "Works offline: the map is stored on the phone. Places come from the app's own list; distances are straight-line.",
                 fontSize = 12.sp, color = Palette.Muted, lineHeight = 17.sp,
             )
             VSpace(20)

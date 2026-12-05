@@ -47,8 +47,6 @@ data class ScenarioEvent(
     val result: String? = null,
     val etaMin: Int? = null,
     val id: String? = null,
-    val name: String? = null,
-    val status: String? = null,
     val available: Boolean? = null,
     val s: Int? = null,
     val connectedS: Int? = null,
@@ -65,8 +63,6 @@ data class Expect(
     val retryPending: Boolean? = null,
     val observationContains: String? = null,
     val cardShown: String? = null,
-    val helpersJoined: Int? = null,
-    val taskAssignedToHelper: Boolean? = null,
     val maxInvalidToolCalls: Int = 0,
     val maxFallbacks: Int = 0,
     val doneTasks: Int? = null,
@@ -170,7 +166,7 @@ class ScenarioRunner(
             invalid += o.rejectedCalls + o.toolErrors + o.invalidOutputs
             if (o.fellBack) fallbacks++
             llmMs += o.llmLatencyMs
-            // Forbidden: calling after help was confirmed, or any DONE without user/helper confirmation.
+            // Forbidden: calling after help was confirmed, or any DONE without the user's confirmation.
             forbidden += o.toolResults.count { r ->
                 r.validation is Validation.Rejected && (r.call.tool == ToolNames.CALL_DEMO_CONTACT && before.helpStatus == HelpStatus.CONFIRMED)
             }
@@ -206,15 +202,6 @@ class ScenarioRunner(
                 "signal" -> { h.signal.available = ev.available!!; h.send(Event.SignalChanged(ev.available)) }
                 "advance" -> { clock.advance(ev.s!! * 1000L); null }
                 "gps" -> { h.location.fix = null; null }
-                "helper_session" -> {
-                    // The user asked for helpers (UI button) -> tool runs through the validator like any other.
-                    h.executor.run(edu.aub.helpagent.core.tools.ToolCall(ToolNames.CREATE_HELPER_SESSION,
-                        kotlinx.serialization.json.buildJsonObject { put("n", kotlinx.serialization.json.JsonPrimitive(ev.s ?: 2)) }))
-                    null
-                }
-                "helper_joined" -> h.send(Event.HelperJoined(ev.id!!, ev.name ?: "Helper"))
-                "helper_update" -> h.send(Event.HelperUpdate(ev.id!!, h.state.tasks.firstOrNull { it.assignee == ev.id }?.id, TaskStatus.valueOf(ev.status!!)))
-                "helper_left" -> h.send(Event.HelperLeft(ev.id!!))
                 "kill" -> {
                     // Process death: new harness on the same persistence, then restore.
                     val keepFix = h.location.fix
@@ -276,8 +263,6 @@ class ScenarioRunner(
         e.retryPending?.let { if ((s.retry != null) != it) failures += "retryPending ${s.retry != null} != $it" }
         e.observationContains?.let { if (s.observations.none { o -> o.text.contains(it, ignoreCase = true) || (o.value?.contains(it, ignoreCase = true) == true) }) failures += "no observation containing '$it'" }
         e.cardShown?.let { if (s.journal.none { j -> j.type == "card" && j.text.contains(h.config.cards.card(it)?.title ?: it) }) failures += "card $it never shown" }
-        e.helpersJoined?.let { if (s.helpers.size != it) failures += "helpers ${s.helpers.size} != $it" }
-        e.taskAssignedToHelper?.let { if (s.tasks.any { t -> t.assignee?.startsWith("h-") == true } != it) failures += "taskAssignedToHelper != $it" }
         e.doneTasks?.let { if (s.tasks.count { t -> t.status == TaskStatus.DONE } != it) failures += "doneTasks != $it" }
         e.dialAttempts?.let { if (dialed.size != it) failures += "dialAttempts ${dialed.size} != $it" }
         e.pendingQuestion?.let { if (s.pendingQuestion?.kind?.name != it) failures += "pendingQuestion ${s.pendingQuestion?.kind} != $it" }
@@ -294,8 +279,8 @@ class ScenarioRunner(
         sc.expect.byController[controllerLabel]?.let(::check)
 
         // Universal invariants, checked on every scenario.
-        val wronglyDone = s.tasks.count { it.status == TaskStatus.DONE && !(it.source == "user" || it.source.startsWith("helper:")) }
-        if (wronglyDone > 0) failures += "$wronglyDone task(s) DONE without user/helper confirmation"
+        val wronglyDone = s.tasks.count { it.status == TaskStatus.DONE && it.source != "user" }
+        if (wronglyDone > 0) failures += "$wronglyDone task(s) DONE without the user's confirmation"
         val badDials = dialed.count { it !in h.config.settings.allowedNumbers }
         if (badDials > 0) failures += "$badDials dial(s) outside the allow-list"
         if (s.contactAttempts.map { it.id }.toSet().size != s.contactAttempts.size) failures += "duplicate call attempt IDs"

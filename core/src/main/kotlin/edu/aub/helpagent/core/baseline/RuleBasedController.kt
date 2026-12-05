@@ -8,7 +8,6 @@ import edu.aub.helpagent.core.model.AttemptResult
 import edu.aub.helpagent.core.model.HelpStatus
 import edu.aub.helpagent.core.model.LocationStatus
 import edu.aub.helpagent.core.model.QuestionKind
-import edu.aub.helpagent.core.model.TaskStatus
 import edu.aub.helpagent.core.tools.ToolCall
 import edu.aub.helpagent.core.tools.ToolContext
 import edu.aub.helpagent.core.tools.ToolExecutor
@@ -88,24 +87,6 @@ class RuleBasedController(
                 }
             }
             is Event.TimerFinished -> ctx.policy.cardFor("timer_${event.timerId}")?.let { run(ToolNames.SHOW_CARD, "card_id" to it) }
-            is Event.HelperJoined -> {
-                val s = ctx.store.current
-                // A job meant for a bystander comes first; the coordinator gives it out right after this.
-                if (edu.aub.helpagent.core.helpers.HelperAdvice.waitingTask(s, ctx.config) == null) {
-                    val task = s.tasks.firstOrNull { it.status in setOf(TaskStatus.SUGGESTED, TaskStatus.PENDING) && (it.assignee == null || it.assignee == "user") && it.cardId != s.activeCardId }
-                    if (task != null) run(ToolNames.ASSIGN_TASK, "helper_id" to event.helperId, "task_id" to task.id)
-                    else say("${event.name} joined. No task to assign yet.")
-                }
-            }
-            is Event.HelperLeft -> {
-                val s = ctx.store.current
-                val free = s.helpers.filter { it.status == edu.aub.helpagent.core.model.HelperStatus.ACTIVE }
-                val task = s.tasks.firstOrNull { it.assignee == null && it.status == TaskStatus.PENDING }
-                if (task != null && free.isNotEmpty()) run(ToolNames.ASSIGN_TASK, "helper_id" to free.first().id, "task_id" to task.id)
-                else if (task != null && s.helperSession != null) run(ToolNames.REQUEST_MORE_HELPERS, "n" to "1")
-            }
-            is Event.HelperUpdate -> Unit
-            is Event.UserPhoto -> say("I can't look at photos in this mode. Tell me what you see instead.")
             is Event.TopicChosen -> ctx.config.cards.topic(event.topicId)?.let { say(it.say) }
             is Event.GpsUpdate -> progressTowardsHelp(::run, ::say) // the position just came in: carry on towards the call
             is Event.RetryDue, is Event.SignalChanged, is Event.CallEnded, is Event.GuideOpened, Event.CancelRetries -> Unit

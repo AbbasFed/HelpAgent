@@ -17,9 +17,7 @@ import edu.aub.helpagent.core.ports.Clock
 import edu.aub.helpagent.core.ports.CounterIdGenerator
 import edu.aub.helpagent.core.ports.DialResult
 import edu.aub.helpagent.core.ports.Dialer
-import edu.aub.helpagent.core.ports.HelperHub
 import edu.aub.helpagent.core.ports.IdGenerator
-import edu.aub.helpagent.core.ports.HelperSessionStart
 import edu.aub.helpagent.core.ports.InMemoryPersistence
 import edu.aub.helpagent.core.ports.LocationFix
 import edu.aub.helpagent.core.ports.LocationProvider
@@ -63,6 +61,9 @@ class FakeSpeaker : Speaker {
     override fun speak(text: String) { spoken += text }
     override fun stop() { stops += spoken.size }
     val last: String? get() = spoken.lastOrNull()
+    /** Set by a test to act as if a step were still being read aloud. */
+    var speakingNow = false
+    override fun isSpeaking() = speakingNow
 }
 
 class FakeSignal(var available: Boolean = true) : SignalMonitor {
@@ -79,17 +80,6 @@ class FakeScheduler : Scheduler {
     override fun scheduleTimer(timerId: String, endsAtMillis: Long) { timers[timerId] = endsAtMillis }
     override fun cancelTimer(timerId: String) { timers.remove(timerId) }
     override fun cancelAll() { retry = null; timers.clear() }
-}
-
-class FakeHelperHub(var available: Boolean = true) : HelperHub {
-    var running = false
-    val assignments = mutableListOf<Triple<String, String?, String?>>()
-    var wanted = 0
-    override fun isRunning() = running
-    override fun start(): HelperSessionStart? = if (!available) null else { running = true; HelperSessionStart("HelpAgent-1234", "pass1234", "http://192.168.43.1:8080/") }
-    override fun stop() { running = false }
-    override fun pushAssignment(helperId: String, taskId: String?, taskTitle: String?) { assignments += Triple(helperId, taskId, taskTitle) }
-    override fun announceWanted(n: Int) { wanted = n }
 }
 
 val TEST_SETTINGS = Settings(testNumbers = mapOf("test1" to "+96170000001", "test2" to "+96170000002", "test3" to "+96170000003"), explainFirst = false)
@@ -110,13 +100,12 @@ class Harness(
     val dialer = FakeDialer()
     val signal = FakeSignal()
     val scheduler = FakeScheduler()
-    val helperHub = FakeHelperHub()
     val store = IncidentStore(persistence, clock, ids)
     val policy = PolicyEngine(config)
     val registryAndSession = ToolRegistry.standard(config, speaker)
     val registry = registryAndSession.first
     val handover = registryAndSession.second
-    val ctx = ToolContext(store, config, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub)
+    val ctx = ToolContext(store, config, policy, clock, ids, location, dialer, speaker, signal, scheduler)
     val validator = ActionValidator(registry)
     val executor = ToolExecutor(registry, validator, ctx)
     val stepLogger = MemoryStepLogger()

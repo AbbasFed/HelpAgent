@@ -28,7 +28,6 @@
       "title": "Help is on the way",
       "text": "PLACEHOLDER – to be reviewed. Help is confirmed. Keep the person as they are, keep the path clear for responders, and send someone to the street to wave them in.",
       "taskTitle": "Guide the responders in from the street",
-      "forHelpers": true,
       "timerId": "eta_check_5min",
       "say": "Keep them as they are, and keep the way clear. If someone is with you, send them to the street to wave the responders in."
     },
@@ -37,7 +36,6 @@
       "title": "No signal",
       "text": "PLACEHOLDER – to be reviewed. There is no phone signal. If someone else is here, ask them to find signal or a landline. I will retry automatically when signal returns.",
       "taskTitle": "Find phone signal or a landline",
-      "forHelpers": true,
       "say": "There's no phone signal here. If anyone is with you, ask them to look for signal or a landline. I'll call the second it comes back."
     },
     {
@@ -46,13 +44,6 @@
       "text": "PLACEHOLDER – to be reviewed. Tell the responder what you saw and what was done. I will read the handover now.",
       "taskTitle": "Give the handover",
       "say": "Tell the responder what you saw and what was done. I'll read them the summary now."
-    },
-    {
-      "id": "gather_helpers",
-      "title": "Get helpers",
-      "text": "PLACEHOLDER – to be reviewed. Ask nearby people to scan the code on the screen so I can give them tasks.",
-      "taskTitle": "Recruit helpers",
-      "say": "Ask the people around you to scan the code on the screen, and I'll give each of them a job."
     }
   ],
   "timers": [

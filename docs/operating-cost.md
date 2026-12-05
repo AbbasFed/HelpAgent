@@ -46,13 +46,13 @@ The harness checks itself: in the limited conditions every simulated share sits 
 | At most 2 attempts | 63.6% | 110 s | 2.49 |
 | At most 5 attempts | 91.1% | 250 s | 2.58 |
 | 30% answer, at most 5 attempts | 72.9% (from 55.9%) | 290 s | 4.38 |
-| 70% answer, no signal for the first 120 s | 90.8% | 290 s (from 170 s) | 1.78 |
+| 70% answer, no signal for the first 120 s | 90.8% | 390 s (from 170 s) | 1.78 |
 
 ## 3. Where this changes the recommendation
 
 - **The attempt limit is the setting that decides outcomes.** With contacts that answer 70% of the time or more, 3 attempts confirm help in about 9 of 10 incidents. At 50% or less, 3 attempts leave 1 in 5 to almost half of incidents with no confirmed help when the app stops. Going to 5 attempts adds 11 to 17 points for about 0.4 to 0.8 extra dials per incident. **Decision (December 4, 2026):** the app ships with **no limit**. With a limit, a hard-to-reach line ends the search for help while the person still needs it; with no limit, section 1 shows 92.7% confirmed within 10 minutes at a 30% answer rate against 55.9% with 3 attempts, for about the same dials per confirmed help. The cost is repeated calls (about one a minute while nobody answers), which the user can stop (**Stop automatic calls**) or prevent (**Settings → Automatic calls**); see threat T12. A deployment that must cap calls can set `maxAttemptsTotal` in `policy.json`, and `CallNumbersTest` checks that with a limit the app never claims Call help will try again after the last allowed call.
 - **The retry interval moves time, not success.** From 15 s to 120 s, the confirmed share stays between 77.7% and 79.7%, within sampling noise, but the 90th percentile time grows from 140 s to 350 s. In this model a shorter interval is simply faster. The 30 s default is a judgment that a real dispatch line may still be busy right after a missed call, which this model does not capture. It is not a measured optimum.
-- **A signal outage costs its own length.** Two minutes without service adds about two minutes to the median (50 s to 170 s) and does not change the confirmed share, because the pending attempt starts once when service returns (`04_signal_returns`).
+- **A signal outage costs its own length, plus the wait for an open check in this model.** Two minutes without service do not change the confirmed share, because the pending attempt starts once when service returns (`04_signal_returns`). The median goes from 50 s to 230 s (90th percentile 390 s). About 120 s of that is the outage. The rest is because the simulated person describes what happened, gets a yes/no check, and never answers it, so the call that comes due waits the full 60 s cap for the answer (`CallResumeTest`). With the wait turned off the median is 170 s. A person who answers the check within a few seconds gets the call right after the answer, so 230 s is the worst case.
 
 ## 4. Constraints of the optional on-device model
 
@@ -74,17 +74,17 @@ Loading a second copy of Gemma 3n exhausted memory, and Android killed the app a
 
 ## 5. A model choosing every step, against rules: cost per success
 
-The original design let a model choose every tool (ReAct, `AgentLoop`). On the 20 legacy scenarios
+The original design let a model choose every tool (ReAct, `AgentLoop`). On the 18 legacy scenarios
 ([`evidence/legacy-suite/`](../evidence/legacy-suite/), scripted stand-in model) both controllers
 reach the same outcomes, so the difference is pure cost:
 
-| Per confirmed incident (18 of 20 scenarios confirm) | ReAct loop | Rule-based baseline |
+| Per confirmed incident (16 of 18 scenarios confirm) | ReAct loop | Rule-based baseline |
 |---|---|---|
-| Controller steps | 7.56 | 5.0 (the loop needs 51% more) |
-| User interactions | 8.0 | 4.94 (62% more) |
-| Dials | 1.5 | 1.5 |
+| Controller steps | 7.25 | 5.0 (the loop needs 45% more) |
+| User interactions | 7.75 | 4.88 (59% more) |
+| Dials | 1.56 | 1.56 |
 | Invalid tool calls caught by the validator (whole suite) | 4, plus 1 unparseable output | 0 |
-| Prompt size | about 2,800 tokens per confirmed incident (198,652 characters in 136 steps) | none |
+| Prompt size | about 2,400 tokens per confirmed incident (156,018 characters in 116 steps) | none |
 
 At the measured 5 tokens/s of Gemma 3n on the phone, re-reading prompts of that size at every step
 would add minutes per incident. Together with the quality results in section 4, this is why the app
@@ -92,4 +92,4 @@ uses `GuidedAgent` and gives the model one bounded decision ([`agent-decision-co
 
 ## 6. Phone and network cost
 
-Each dial is a normal cellular call to a configured test number, and each helper message is one SMS. No internet is used; the `INTERNET` permission only lets the helper page serve requests over the local hotspot. Dials per confirmed help (section 1) is therefore also the number of billed calls per confirmed help.
+Each dial is a normal cellular call to a configured test number. The app sends no text messages and has no `INTERNET` permission, so it uses no data. Dials per confirmed help (section 1) is therefore also the number of billed calls per confirmed help.

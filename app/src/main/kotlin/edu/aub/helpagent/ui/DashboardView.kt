@@ -19,7 +19,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,15 +27,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import edu.aub.helpagent.core.events.ButtonKind
-import edu.aub.helpagent.core.helpers.HelperAdvice
 import edu.aub.helpagent.core.model.IncidentPhase
 import edu.aub.helpagent.core.model.IncidentState
 import edu.aub.helpagent.core.model.QuestionKind
-import edu.aub.helpagent.core.tools.ToolCall
-import edu.aub.helpagent.core.tools.ToolNames
-import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 
 /** The current question or help status is first. Other incident tools are available from More. */
 @Composable
@@ -44,8 +37,8 @@ fun Dashboard(
     vm: MainViewModel,
     state: IncidentState,
     now: Long,
-    onOpenHelpers: () -> Unit,
     onOpenChat: () -> Unit,
+    onOpenMap: () -> Unit = {},
 ) {
     val speaking by vm.speaking.collectAsState()
     val busy by vm.busy.collectAsState()
@@ -57,7 +50,7 @@ fun Dashboard(
         NowCard(vm, state, now)
         val here by vm.graph.here.collectAsState()
         // The incident's own card once GPS is recorded; until then, the live one kept since the app opened.
-        LocationCardView(state.location.card ?: here)
+        LocationCardView(state.location.card ?: here, onOpenMap = onOpenMap)
         if (lastMessage != null) {
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenChat),
@@ -82,25 +75,6 @@ fun Dashboard(
             TextButton(onClick = vm::stopTalking) { Text("Stop audio") }
         } else if (busy) {
             Text("Thinking…", color = Palette.Muted, fontSize = 14.sp)
-        }
-
-        val helperJob = HelperAdvice.waitingTask(state, vm.graph.config)
-        if (helperJob != null && HelperAdvice.freeHelper(state) == null) {
-            val scope = rememberCoroutineScope()
-            Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Text(helperJob.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = {
-                        scope.launch {
-                            if (vm.graph.store.current.helperSession == null) {
-                                vm.graph.executor.run(ToolCall(ToolNames.CREATE_HELPER_SESSION,
-                                    buildJsonObject { put("n", JsonPrimitive(1)) }))
-                            }
-                            onOpenHelpers()
-                        }
-                    }) { Text("Show helper code") }
-                }
-            }
         }
     }
 }

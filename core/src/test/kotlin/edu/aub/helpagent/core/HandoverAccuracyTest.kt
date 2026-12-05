@@ -2,8 +2,6 @@ package edu.aub.helpagent.core
 
 import edu.aub.helpagent.core.agent.GuidedAgent
 import edu.aub.helpagent.core.agent.LlmClient
-import edu.aub.helpagent.core.agent.LlmRequest
-import edu.aub.helpagent.core.agent.LlmResponse
 import edu.aub.helpagent.core.data.ConfigLoader
 import edu.aub.helpagent.core.eval.TEST_SETTINGS
 import edu.aub.helpagent.core.events.ButtonKind
@@ -22,9 +20,9 @@ import kotlin.test.assertTrue
  * nothing unconfirmed is called confirmed, nothing is left out that the user said.
  */
 class HandoverAccuracyTest {
-    private fun app(gps: Boolean = true, llm: LlmClient? = null, vision: Boolean = false): Harness =
+    private fun app(gps: Boolean = true, llm: LlmClient? = null): Harness =
         Harness(config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = true)), llm = null,
-            controllerFactory = { h -> GuidedAgent(llm, h.executor, h.ctx, vision = vision) })
+            controllerFactory = { h -> GuidedAgent(llm, h.executor, h.ctx) })
             .also { it.location.fix = if (gps) LocationFix(33.8995, 35.4810, 8.0, 2) else null }
 
     private fun Harness.handover() = HandoverBuilder(config).build(state, clock.now())
@@ -66,17 +64,6 @@ class HandoverAccuracyTest {
         assertTrue("ETA unknown" in t && "Unknown: ETA" in t, t)
     }
 
-    @Test
-    fun `a photo description stays marked as not verified`() = runTest {
-        val llm = object : LlmClient {
-            override val id = "fake-vision"
-            override suspend fun complete(request: LlmRequest) = LlmResponse("A man lying on the floor next to a chair.", 10, 10)
-        }
-        val h = app(llm = llm, vision = true); h.start(); h.send(Event.UserSpeech("he fell"))
-        h.send(Event.UserPhoto("/tmp/photo.jpg"))
-        val line = h.handover().section("observations")!!.lines.first { "photo" in it }
-        assertTrue("not verified" in line && "(reported" in line, line)
-    }
 
     @Test
     fun `first-aid steps that were only shown are never listed as done`() = runTest {

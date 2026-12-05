@@ -1,20 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.EdgeCaseTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-05T17:31:09.250Z" hostname="ABBASYASSINELOQ" time="0.111">
+<testsuite name="edu.aub.helpagent.core.EdgeCaseTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:55:59.256Z" hostname="ABBASYASSINELOQ" time="0.082">
   <properties/>
-  <testcase name="unknown timer, unknown helper and helper events without a session are harmless" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.012"/>
+  <testcase name="an unknown timer is harmless" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.006"/>
   <testcase name="never more than the allowed number of calls, whatever is pressed" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.006"/>
   <testcase name="empty, blank and very long input never crash and never call by themselves" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.006"/>
   <testcase name="no test numbers configured means no call, a clear message and no crash" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.003"/>
-  <testcase name="a helper cannot complete a task that is not theirs" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.014"/>
-  <testcase name="late and duplicate call events are ignored" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.006"/>
-  <testcase name="an emergency number in the settings is refused even when the user presses Call help" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.021"/>
-  <testcase name="pressing Call help again and again places one call" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.003"/>
-  <testcase name="arrival time out of range or attached to a non-acceptance is dropped" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.006"/>
-  <testcase name="after handover, talking and tapping change nothing important" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.007"/>
+  <testcase name="late and duplicate call events are ignored" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.005"/>
+  <testcase name="an emergency number in the settings is refused even when the user presses Call help" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.019"/>
+  <testcase name="pressing Call help again and again places one call" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.002"/>
+  <testcase name="arrival time out of range or attached to a non-acceptance is dropped" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.005"/>
+  <testcase name="after handover, talking and tapping change nothing important" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.005"/>
   <testcase name="starting a new incident clears the old one completely" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.005"/>
-  <testcase name="losing signal during a call and getting it back does not dial twice" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.005"/>
-  <testcase name="a retry that fires after help is confirmed, cancelled or handed over does not dial" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.014"/>
-  <testcase name="blank first message does not count as an explanation" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.002"/>
+  <testcase name="losing signal during a call and getting it back does not dial twice" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.006"/>
+  <testcase name="a retry that fires after help is confirmed, cancelled or handed over does not dial" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.011"/>
+  <testcase name="blank first message does not count as an explanation" classname="edu.aub.helpagent.core.EdgeCaseTest" time="0.003"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

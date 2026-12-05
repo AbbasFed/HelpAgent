@@ -1,3 +1,3 @@
-guided: 13/13 passed, invalid=0, wronglyDone=0, avgStepsToConfirmed=3.8, avgInteractions=6.0, dials=15, llmMs=0
-guided+model: 13/13 passed, invalid=0, wronglyDone=0, avgStepsToConfirmed=3.8, avgInteractions=6.0, dials=15, llmMs=0
-rules: 13/13 passed, invalid=0, wronglyDone=0, avgStepsToConfirmed=4.0, avgInteractions=6.9, dials=15, llmMs=0
+guided: 13/13 passed, invalid=0, wronglyDone=0, avgStepsToConfirmed=3.8, avgInteractions=5.6, dials=15, llmMs=0
+guided+model: 13/13 passed, invalid=0, wronglyDone=0, avgStepsToConfirmed=3.8, avgInteractions=5.6, dials=15, llmMs=0
+rules: 13/13 passed, invalid=0, wronglyDone=0, avgStepsToConfirmed=4.0, avgInteractions=6.5, dials=15, llmMs=0

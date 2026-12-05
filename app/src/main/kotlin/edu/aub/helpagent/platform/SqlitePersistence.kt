@@ -5,7 +5,6 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import edu.aub.helpagent.core.model.ContactAttempt
-import edu.aub.helpagent.core.model.Helper
 import edu.aub.helpagent.core.model.IncidentState
 import edu.aub.helpagent.core.model.Observation
 import edu.aub.helpagent.core.model.Task
@@ -14,7 +13,7 @@ import kotlinx.serialization.builtins.ListSerializer
 
 /**
  * Incident store on SQLite. The full state is written as one JSON row (the source of truth for
- * restore) plus normalised tables (observations, tasks, contact_attempts, helpers) that mirror it
+ * restore) plus normalised tables (observations, tasks, contact_attempts) that mirror it
  * for inspection with `adb shell sqlite3` and for the final report. Every save is one transaction.
  */
 class SqlitePersistence(context: Context) : Persistence {
@@ -25,7 +24,6 @@ class SqlitePersistence(context: Context) : Persistence {
             db.execSQL("CREATE TABLE observations (id TEXT PRIMARY KEY, incident_id TEXT, ts INTEGER, source TEXT, field TEXT, value TEXT, text TEXT, confirmed INTEGER)")
             db.execSQL("CREATE TABLE tasks (id TEXT PRIMARY KEY, incident_id TEXT, title TEXT, assignee TEXT, status TEXT, updated_at INTEGER, source TEXT)")
             db.execSQL("CREATE TABLE contact_attempts (id TEXT PRIMARY KEY, incident_id TEXT, contact_id TEXT, started_at INTEGER, result TEXT, eta_min INTEGER)")
-            db.execSQL("CREATE TABLE helpers (id TEXT PRIMARY KEY, incident_id TEXT, name TEXT, joined_at INTEGER, last_heartbeat INTEGER, status TEXT)")
         }
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
     }
@@ -69,15 +67,10 @@ class SqlitePersistence(context: Context) : Persistence {
             put("id", a.id); put("incident_id", inc); put("contact_id", a.contactId); put("started_at", a.startedAt)
             put("result", a.result.name); put("eta_min", a.etaMin)
         })
-        db.delete("helpers", "incident_id=?", arrayOf(inc))
-        for (h: Helper in s.helpers) db.insert("helpers", null, ContentValues().apply {
-            put("id", h.id); put("incident_id", inc); put("name", h.name); put("joined_at", h.joinedAt)
-            put("last_heartbeat", h.lastHeartbeat); put("status", h.status.name)
-        })
     }
 
     override fun clear() {
         val db = helper.writableDatabase
-        for (t in listOf("incident", "observations", "tasks", "contact_attempts", "helpers")) db.delete(t, null, null)
+        for (t in listOf("incident", "observations", "tasks", "contact_attempts")) db.delete(t, null, null)
     }
 }

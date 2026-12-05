@@ -8,7 +8,6 @@ import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.model.AttemptResult
 import edu.aub.helpagent.core.model.HelpStatus
 import edu.aub.helpagent.core.model.IncidentPhase
-import edu.aub.helpagent.core.model.TaskStatus
 import edu.aub.helpagent.core.ports.LocationFix
 import edu.aub.helpagent.core.testing.Harness
 import kotlinx.coroutines.test.runTest
@@ -144,22 +143,10 @@ class EdgeCaseTest {
     }
 
     @Test
-    fun `unknown timer, unknown helper and helper events without a session are harmless`() = runTest {
+    fun `an unknown timer is harmless`() = runTest {
         val h = app().started()
-        h.send(Event.TimerFinished("no_such_timer")); h.send(Event.HelperUpdate("ghost", "task-99", TaskStatus.DONE)); h.send(Event.HelperLeft("ghost")); h.send(Event.HelperJoined("h1", ""))
+        h.send(Event.TimerFinished("no_such_timer"))
         assertTrue(h.state.journal.none { it.type == "error" }, h.state.journal.filter { it.type == "error" }.toString())
-        assertTrue(h.state.tasks.none { it.id == "task-99" })
-    }
-
-    @Test
-    fun `a helper cannot complete a task that is not theirs`() = runTest {
-        val h = app().started()
-        h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 5))
-        val mine = h.state.tasks.firstOrNull { it.assignee == "user" } ?: return@runTest
-        h.send(Event.HelperJoined("stranger", "X"))
-        h.send(Event.HelperUpdate("stranger", mine.id, TaskStatus.DONE))
-        val after = h.state.tasks.first { it.id == mine.id }
-        assertTrue(after.status != TaskStatus.DONE || after.assignee == "stranger", "a task assigned to the user was completed by another helper: $after")
     }
 
     @Test

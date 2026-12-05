@@ -7,7 +7,6 @@ typealias FakeDialer = edu.aub.helpagent.core.eval.FakeDialer
 typealias FakeSpeaker = edu.aub.helpagent.core.eval.FakeSpeaker
 typealias FakeSignal = edu.aub.helpagent.core.eval.FakeSignal
 typealias FakeScheduler = edu.aub.helpagent.core.eval.FakeScheduler
-typealias FakeHelperHub = edu.aub.helpagent.core.eval.FakeHelperHub
 typealias Harness = edu.aub.helpagent.core.eval.Harness
 
 val TEST_SETTINGS = edu.aub.helpagent.core.eval.TEST_SETTINGS

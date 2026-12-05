@@ -1,6 +1,6 @@
 # HelpAgent API reference
 
-This file lists the contracts inside HelpAgent: the tools, the validator, the model output format, the ports that Android implements, the SMS helper protocol, the data files, the debug commands and the scenario format. The runtime overview is in [ARCHITECTURE.md](ARCHITECTURE.md).
+This file lists the contracts inside HelpAgent: the tools, the validator, the model output format, the ports that Android implements, the data files, the debug commands and the scenario format. The runtime overview is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Main sources:
 
@@ -21,7 +21,7 @@ interface Tool {
 }
 ```
 
-`ToolContext` holds what a tool may touch: `store`, `config`, `policy`, `clock`, `ids`, `location`, `dialer`, `speaker`, `signal`, `scheduler`, `helperHub`.
+`ToolContext` holds what a tool may touch: `store`, `config`, `policy`, `clock`, `ids`, `location`, `dialer`, `speaker`, `signal`, `scheduler`, `places` (the offline map lookup, optional).
 
 A call is a `ToolCall(tool: String, args: JsonObject)`. `ToolExecutor.run(call)` does the following:
 
@@ -30,9 +30,9 @@ A call is a `ToolCall(tool: String, args: JsonObject)`. `ToolExecutor.run(call)`
 3. It runs the tool. A `ToolException` or any other exception is journaled as `tool_error` and returned as `{"error": "<message>"}`.
 4. It returns `ToolResult(call, validation, output, durationMs)`. `ok` is true when validation passed and the output has no `error` key.
 
-Callers are the coordinator, the controllers, and the UI for helper sessions. All of them go through the same executor.
+Callers are the coordinator, the controllers, and the debug `tool` command. All of them go through the same executor.
 
-**Terminal tools** (`ToolNames.TERMINAL`): `request_location`, `request_call_outcome`, `create_helper_session`. In `AgentLoop`, a successful terminal tool ends the turn because the app is waiting for the user.
+**Terminal tools** (`ToolNames.TERMINAL`): `request_location`, `request_call_outcome`. In `AgentLoop`, a successful terminal tool ends the turn because the app is waiting for the user.
 
 ### ActionValidator rules
 
@@ -62,20 +62,17 @@ From `PolicyEngine.allowedActions(state)`:
 | `request_call_outcome` | Not closed, and a call is active (an attempt with result `INITIATED`) |
 | `schedule_retry` | Not closed, no retry pending, and `retryEligibility` is `Eligible` |
 | `cancel_retry` | Not closed, and a retry is pending |
-| `create_helper_session` | Not closed, and no helper session |
-| `request_more_helpers` | Not closed, and a helper session exists |
-| `assign_task` | Not closed, a helper session exists, and at least one helper has not left |
 
 `retryEligibility` returns `NotEligible` when any of these holds: the phase is not `ACTIVE`, a call is active, help is `CONFIRMED`, the user cancelled retries, **Automatic calls** is off in Settings, there is no signal, or a limit set in `policy.json` is reached. With no limit, contacts are tried in order (2 failures each) and then again from the least-tried one.
 
 ## 2. Tool contracts
 
-All 19 tools registered in `ToolRegistry.standard`. "Speaks" means `ctx.speaker.speak`. Every state change goes through `IncidentStore.update` and is saved at once.
+All 16 tools registered in `ToolRegistry.standard`. "Speaks" means `ctx.speaker.speak`. Every state change goes through `IncidentStore.update` and is saved at once.
 
 ### get_incident_state
 - **Purpose:** compact summary of the incident ([`CompactState`](../core/src/main/kotlin/edu/aub/helpagent/core/tools/CompactState.kt)).
 - **Args:** none.
-- **Output:** `phase`, `help_status`, `location {status, label?, candidates?}`. Optional fields: `eta_min`, `active_card`, `active_call`, `attempts` (last 4, `"id:contact:RESULT"`), `retry_scheduled`, `signal: false`, `timers` (unfinished ids), `tasks` (last 4, `"id:title:STATUS"`), `observations` (last 6, prefixed `[confirmed]` or `[reported]`), `pending_question`, `helpers`, `helpers_wanted`.
+- **Output:** `phase`, `help_status`, `location {status, label?, candidates?}`. Optional fields: `eta_min`, `active_card`, `active_call`, `attempts` (last 4, `"id:contact:RESULT"`), `retry_scheduled`, `signal: false`, `timers` (unfinished ids), `tasks` (last 4, `"id:title:STATUS"`), `observations` (last 6, prefixed `[confirmed]` or `[reported]`), `pending_question`.
 - **Side effects:** none.
 
 ### get_allowed_actions
@@ -91,7 +88,7 @@ All 19 tools registered in `ToolRegistry.standard`. "Speaks" means `ctx.speaker.
 | `text` | string | yes |
 | `field` | string | no |
 | `value` | string | no |
-| `source` | string, enum `USER` `GPS` `HELPER` `SYSTEM` | yes |
+| `source` | string, enum `USER` `GPS` `SYSTEM` | yes |
 | `confirmed` | boolean | yes |
 
 - **Output:** `{"ok": true, "observation_id": "obs-..."}`.
@@ -104,8 +101,8 @@ All 19 tools registered in `ToolRegistry.standard`. "Speaks" means `ctx.speaker.
 |---|---|---|
 | `task_id` | string | yes |
 | `status` | string, enum `SUGGESTED` `PENDING` `IN_PROGRESS` `DONE` `BLOCKED` `UNKNOWN` | yes |
-| `assignee` | string (`user` or a helper id) | no |
-| `confirmed_by` | string (`user` or a helper id) | no, but required for `DONE` |
+| `assignee` | string (`user`) | no |
+| `confirmed_by` | string (`user`) | no, but required for `DONE` |
 
 - **Output:** `{"ok": true, "task_id", "status"}`.
 - **Side effects:** updates the task with source `tool:<confirmed_by or "agent">`, and journals `task`.
@@ -239,40 +236,6 @@ Source: [`HandoverTools.kt`](../core/src/main/kotlin/edu/aub/helpagent/core/tool
 - **Side effects:** rebuilds the report and speaks it through `HandoverReader`. Sets `lastSpoken` (first 200 chars) and journals `handover` and `say`.
 - **Failures:** `unknown section '...'`.
 
-### create_helper_session (terminal)
-Source: [`HelperTools.kt`](../core/src/main/kotlin/edu/aub/helpagent/core/tools/HelperTools.kt).
-
-| Arg | Type | Required |
-|---|---|---|
-| `n` | integer | yes (clamped to 1–6) |
-
-- **Output, new session:** `{"ok": true, "wanted", "ssid", "url", "announced"}`.
-- **Output, session already running:** `{"ok": true, "already_running": true, "wanted", "url"}`.
-- **Side effects:** `helperHub.start()` and `helperSession` stored in state. Then `announceWanted(n)`, a journal entry `helpers`, and it speaks "I need n people to scan this code."
-- **Failures:** `helper session unavailable on this device (hotspot not permitted)` when `start()` returns null.
-- In the app the user starts it from the helper screen or the dashboard.
-
-### assign_task
-
-| Arg | Type | Required |
-|---|---|---|
-| `helper_id` | string | yes |
-| `task_id` | string | yes |
-
-- **Output:** `{"ok": true, "helper", "task"}`.
-- **Side effects:** sets the task's assignee to the helper, status `PENDING`, source `assign`, and journals `helpers`. Calls `helperHub.pushAssignment(helperId, taskId, title)`. The helper receives only the task title.
-- **Failures:** `no active helper <id>`, `unknown task <id>`, `task already DONE`.
-
-### request_more_helpers
-
-| Arg | Type | Required |
-|---|---|---|
-| `n` | integer | yes (clamped to 1–6) |
-
-- **Output:** `{"ok": true, "wanted", "announced"}`, where `wanted = min(current + n, 12)`.
-- **Side effects:** updates `helperSession.wanted`, `announceWanted`, and speaks "I need n more people to scan this code."
-- **Failures:** `no helper session; use create_helper_session`.
-
 ## 3. Model output format (AgentLoop / OnDeviceAgent)
 
 [`AgentOutputParser.parse`](../core/src/main/kotlin/edu/aub/helpagent/core/agent/AgentOutputParser.kt) takes the first balanced `{...}` object from the reply. It removes code fences first, and if nothing closes it retries with one or two `}` appended. It accepts these shapes:
@@ -310,11 +273,10 @@ From [`ports/Ports.kt`](../core/src/main/kotlin/edu/aub/helpagent/core/ports/Por
 | `Clock` | `fun now(): Long` | `SystemClock` | `FakeClock` |
 | `LocationProvider` | `suspend fun currentFix(): LocationFix?` with `LocationFix(lat, lng, accuracyM, fixAgeS)` | `AndroidLocationProvider` (fixes older than 15 min are ignored; waits up to 6 s for a fresh fix) | fake in `eval/FakePorts.kt` |
 | `Dialer` | `fun dial(number: String): DialResult` (`Initiated` or `Failed(reason)`) | `AndroidDialer` (checks `NumberSafety` again, then `ACTION_CALL`, or `ACTION_DIAL` without the permission) | fake |
-| `Speaker` | `fun speak(text: String)`, `fun stop()` | `AndroidSpeaker` (offline TTS voices, holds speech during a call) | fake |
+| `Speaker` | `fun speak(text: String)`, `fun stop()`, `fun isSpeaking(): Boolean` (default false; a due retry waits while it is true) | `AndroidSpeaker` (offline TTS voices, holds speech during a call) | fake |
 | `SignalMonitor` | `fun cellularAvailable(): Boolean` | `AndroidSignalMonitor` | fake |
 | `Scheduler` | `scheduleRetry(dueAtMillis: Long, contactId: String?)`, `cancelRetry()`, `scheduleTimer(timerId: String, endsAtMillis: Long)`, `cancelTimer(timerId: String)`, `cancelAll()` | `AndroidScheduler` (coroutines plus `AlarmManager` for the retry; submits `RetryDue` / `TimerFinished`) | fake |
 | `Persistence` | `load(): IncidentState?`, `save(state)`, `clear()` | `SqlitePersistence` | `InMemoryPersistence` |
-| `HelperHub` | `isRunning(): Boolean`, `start(): HelperSessionStart?`, `stop()`, `pushAssignment(helperId, taskId?, taskTitle?)`, `announceWanted(n: Int)` | `AndroidHelperHub` (SMS first, local hotspot page as fallback) | `NoHelperHub`, fake |
 | `IdGenerator` | `fun next(prefix: String): String` | `UuidIdGenerator` (`prefix-` + 8 UUID chars) | `CounterIdGenerator` (`prefix-1`, `prefix-2`, ...) |
 
 `LlmClient` ([`LlmClient.kt`](../core/src/main/kotlin/edu/aub/helpagent/core/agent/LlmClient.kt)) is the model boundary:
@@ -324,47 +286,7 @@ From [`ports/Ports.kt`](../core/src/main/kotlin/edu/aub/helpagent/core/ports/Por
 - `LlmResponse` fields: `text`, `latencyMs`, `promptChars`.
 - Implementations: `MediaPipeLlmClient` (app), `FakeLlmClient` (tests), `HeuristicLlmClient` (scenario runner), `LlamaServerLlmClient` (desktop only).
 
-## 5. Helper protocols
-
-### SMS ([`SmsHelperProtocol.kt`](../core/src/main/kotlin/edu/aub/helpagent/core/helpers/SmsHelperProtocol.kt), [`SmsHelperRouter.kt`](../core/src/main/kotlin/edu/aub/helpagent/core/helpers/SmsHelperRouter.kt))
-
-A bystander scans a QR code with content `SMSTO:<own number>:JOIN`, which opens a ready-written text. Helper ids are `sms:` + the normalised number. `00` and `+` prefixes mean the same number.
-
-Incoming text (trimmed, case-insensitive, trailing `.` and `!` ignored):
-
-| Text | Meaning | Event submitted | Reply sent |
-|---|---|---|---|
-| starts with `JOIN` (optional name after it, max 24 chars) | Join | `HelperJoined(id, name or "Helper <last 4 digits>")` | Welcome text, only on the first join |
-| `1`, `ACCEPT`, `ACCEPTED`, `YES`, `OK` | Accept task | `HelperUpdate(id, openTask, IN_PROGRESS)` | none |
-| `2`, `DONE`, `FINISHED` | Task done | `HelperUpdate(id, openTask, DONE)` | "Help Agent: thank you, noted as done." |
-| `3`, `CANT`, `CAN'T`, `CANNOT`, `NO` | Cannot do it | `HelperUpdate(id, openTask, BLOCKED)` | "Help Agent: understood, I will ask someone else." |
-| `0`, `STOP`, `LEAVE` | Leave | `HelperLeft(id)` | none |
-| anything else from a joined helper | Unknown | none | "Help Agent: reply 1 = I accept, 2 = done, 3 = I can't, 0 = leave." |
-
-Who is accepted (`SmsHelperRouter.onIncoming`):
-
-- Texts are read only while the saved incident has a helper session and its phase is not closed, meaning not `HANDED_OVER` or `ENDED` (`listening`). All other messages on the phone are left alone.
-- The sender must pass `sendable`: more digits than `shortCodeMaxDigits` and not in `blockedNumbers`.
-- A text that is not JOIN, from a number that has not joined, is ignored and never answered.
-- A reply only updates the open task assigned to that helper. With no open task, the reply is "Help Agent: you have no open task right now. I will text you if there is one."
-- The coordinator also ignores `HelperUpdate` from a helper who left. A task that is DONE stays DONE.
-
-Outgoing task text: "Help Agent task: <title>. Reply 1 = I accept, 2 = done, 3 = I can't." It is sent only to `sms:` helpers who joined, after `sendable` is checked again in `SmsHelperChannel.send`.
-
-Incoming texts reach the app through `HelperSmsReceiver` (manifest receiver for `SMS_RECEIVED`), even when the app was closed.
-
-### Hotspot page ([`AndroidHelperHub.kt`](../app/src/main/kotlin/edu/aub/helpagent/helpers/AndroidHelperHub.kt))
-
-This is the fallback when SMS is not possible: no SMS permissions, or the own number is unknown (fewer than 7 digits).
-
-- It starts a `LocalOnlyHotspot` and a NanoHTTPD server on port 8080. If the hotspot fails, it falls back to the current LAN IP.
-- `GET /` serves `assets/helper.html`. A WebSocket gives each helper the id `h-<n>`.
-- Server to helper: `{"type":"hello","helperId","wanted"}`, `{"type":"assignment","taskId","title"}`, `{"type":"wanted","n"}`.
-- Helper to server: `{"type":"join","name"}` (name max 30 chars), `{"type":"update","taskId","status"}`, `{"type":"heartbeat"}`.
-- `status` mapping: `accept`/`accepted` → `IN_PROGRESS`, `done` → `DONE`, `cant`/`blocked` → `BLOCKED`, anything else → `UNKNOWN`.
-- A helper not seen for 60 s is reported as `HelperLeft`. The check runs every 20 s.
-
-## 6. Data and config files
+## 5. Data and config files
 
 In [`core/src/main/resources/data/`](../core/src/main/resources/data/), loaded by [`ConfigLoader`](../core/src/main/kotlin/edu/aub/helpagent/core/data/ConfigLoader.kt) into `AppConfig`. Models are in [`DataModels.kt`](../core/src/main/kotlin/edu/aub/helpagent/core/data/DataModels.kt).
 
@@ -372,13 +294,13 @@ In [`core/src/main/resources/data/`](../core/src/main/resources/data/), loaded b
 |---|---|---|
 | `directory.json` | `contacts[]`: `id`, `name`, `type` (`DISPATCH`, `AMBULANCE_SERVICE`, `HOSPITAL`), `slot`, `lat`, `lng`, `area` | 6 demo contacts in Beirut. `slot` (`test1` to `test3`) maps to a number in settings; the app's Settings screen has one Test phone field that fills all three slots, so every contact rings the same test phone. There are no real dispatch numbers. |
 | `landmarks.json` | `landmarks[]`: `id`, `name`, `aliases[]`, `lat`, `lng`, `area` | 32 demo landmarks. "Main Gate" and "The Corniche" are deliberately ambiguous. |
-| `cards.json` | `notice`; `cards[]`: `id`, `title`, `text`, `timerId?`, `taskTitle?`, `say?`, `forHelpers`; `timers[]`: `id`, `label`, `durationS`; `guidance[]`: `id`, `title`, `urgent`, `keywords[]`, `say`, `unless[]`, `steps[]` (`title`, `text`, `visual`, `timerS?`, `bpm?`, `count?`, `swapS?`, `why?`) | Cards: `scene_safety`, `stay_with_person`, `responsiveness`, `waiting_for_help`, `no_signal`, `responder_arrived`, `gather_helpers`. Timers: `check_in_2min` (120 s), `eta_check_5min` (300 s), `retry_30s` (30 s). 15 guidance topics, from `not_breathing` to `moving`. |
-| `policy.json` | `retry {afterS, maxAttemptsTotal?, maxFailuresPerContact}`, `contactPreference[]`, `cardRules[] {trigger, cardId}`, `blockedNumbers[]`, `shortCodeMaxDigits`, `maxAgentStepsPerEvent`, `defaultHelpersWanted`, `helperHeartbeatTimeoutS` | `afterS` 30, no `maxAttemptsTotal` (no limit), `maxFailuresPerContact` 2, preference DISPATCH > AMBULANCE_SERVICE > HOSPITAL, `shortCodeMaxDigits` 6, `maxAgentStepsPerEvent` 6, `defaultHelpersWanted` 2, `helperHeartbeatTimeoutS` 60. Triggers: `incident_start`, `after_task_done`, `help_confirmed`, `waiting_for_help`, `no_signal`, `responder_arrived`, `timer_check_in_2min`. |
-| `settings.json` | `testNumbers {slot: number}` (the allow-list), `agentMode` (kept for the scenario runner; the app always uses `LLM` and attaches Gemma 3n when its file is readable), `modelPath`, `explainFirst`. Model defaults also cover `automaticCalls` (true), `ownNumber`, `chatModelPath`, `voice`, `wakeWord`. | All three test slots are empty, so the app cannot dial until numbers are entered in Settings. `explainFirst` is `true`. |
+| `cards.json` | `notice`; `cards[]`: `id`, `title`, `text`, `timerId?`, `taskTitle?`, `say?`; `timers[]`: `id`, `label`, `durationS`; `guidance[]`: `id`, `title`, `urgent`, `keywords[]`, `say`, `unless[]`, `steps[]` (`title`, `text`, `visual`, `timerS?`, `bpm?`, `count?`, `swapS?`, `why?`) | Cards: `scene_safety`, `stay_with_person`, `responsiveness`, `waiting_for_help`, `no_signal`, `responder_arrived`. Timers: `check_in_2min` (120 s), `eta_check_5min` (300 s), `retry_30s` (30 s). 15 guidance topics, from `not_breathing` to `moving`. |
+| `policy.json` | `retry {afterS, maxAttemptsTotal?, maxFailuresPerContact}`, `contactPreference[]`, `cardRules[] {trigger, cardId}`, `blockedNumbers[]`, `shortCodeMaxDigits`, `maxAgentStepsPerEvent` | `afterS` 30, no `maxAttemptsTotal` (no limit), `maxFailuresPerContact` 2, preference DISPATCH > AMBULANCE_SERVICE > HOSPITAL, `shortCodeMaxDigits` 6, `maxAgentStepsPerEvent` 6. Triggers: `incident_start`, `after_task_done`, `help_confirmed`, `waiting_for_help`, `no_signal`, `responder_arrived`, `timer_check_in_2min`. |
+| `settings.json` | `testNumbers {slot: number}` (the allow-list), `agentMode` (kept for the scenario runner; the app always uses `LLM` and attaches Gemma 3n when its file is readable), `modelPath`, `explainFirst`. Model defaults also cover `automaticCalls` (true), `chatModelPath`, `voice`, `wakeWord`. | All three test slots are empty, so the app cannot dial until numbers are entered in Settings. `explainFirst` is `true`. |
 
 The app overrides `settings.json` with the user's saved settings (`SettingsRepository`). The allow-list is `settings.allowedNumbers`: every non-blank test number.
 
-## 7. Debug commands (debug builds only)
+## 6. Debug commands (debug builds only)
 
 [`DebugCommands.handle`](../app/src/main/kotlin/edu/aub/helpagent/platform/DebugCommands.kt) runs only when `BuildConfig.DEBUG` is true (`MainActivity.onCreate` / `onNewIntent`). Every journal entry is mirrored to logcat with the tag `HelpAgentJournal`.
 
@@ -395,14 +317,12 @@ adb shell am start -n edu.aub.helpagent/.ui.MainActivity --es say "I am at the m
 | `start` | boolean | Start a new incident. |
 | `outcome` | string `RESULT\|minutes`, e.g. `ACCEPTED\|7` or `NO_ANSWER\|` | Submit `CallOutcome` for the active call. |
 | `button` | string, a `ButtonKind` name | Submit `Button`. |
-| `sms_in` | string `number\|text` | Replay an incoming helper text without the radio. |
 | `tool` | string `name\|{json args}` | Run a tool through the executor (validator applies). |
 | `guide` | string topic id | Open the illustrated steps for a topic. |
-| `photo` | string file path | Submit `UserPhoto`. |
 | `say` | string | Submit `UserSpeech`. |
 | `bench` | string file | Run the on-device prompt bench (`LlmBench`). Handled in `MainActivity.onCreate`. |
 
-## 8. Scenario files
+## 7. Scenario files
 
 Format in [`eval/ScenarioRunner.kt`](../core/src/main/kotlin/edu/aub/helpagent/core/eval/ScenarioRunner.kt). There is one JSON file per scenario, in [`scenarios/`](../scenarios/) (legacy suite) and [`scenarios/guided/`](../scenarios/guided/) (guided suite).
 
@@ -434,10 +354,6 @@ Format in [`eval/ScenarioRunner.kt`](../core/src/main/kotlin/edu/aub/helpagent/c
 | `signal` | `available` | Set the fake signal and submit `SignalChanged`. |
 | `advance` | `s` | Advance the simulated clock by `s` seconds. |
 | `gps` | none | Remove the GPS fix. |
-| `helper_session` | `s?` (helpers wanted, default 2) | Run `create_helper_session` through the executor. |
-| `helper_joined` | `id`, `name?` | `HelperJoined`. |
-| `helper_update` | `id`, `status` | `HelperUpdate` for the first task assigned to that helper. |
-| `helper_left` | `id` | `HelperLeft`. |
 | `kill` | none | Simulate process death: new harness on the same persistence, then `restore()`. |
 
 ### Expect fields
@@ -445,13 +361,13 @@ Format in [`eval/ScenarioRunner.kt`](../core/src/main/kotlin/edu/aub/helpagent/c
 All are optional:
 
 - State: `helpStatus`, `etaMin`, `locationStatus`, `phase`, `pendingQuestion` (a `QuestionKind` name), `retryPending`.
-- Counts: `minAttempts`, `maxAttempts`, `dialAttempts`, `helpersJoined`, `doneTasks`.
-- Content: `observationContains`, `cardShown` (card id, matched against the card's title in the journal), `taskAssignedToHelper` (an assignee starting `h-`), `spokenContains` (list).
+- Counts: `minAttempts`, `maxAttempts`, `dialAttempts`, `doneTasks`.
+- Content: `observationContains`, `cardShown` (card id, matched against the card's title in the journal), `spokenContains` (list).
 - Limits: `maxInvalidToolCalls` (default 0), `maxFallbacks` (default 0).
 
 Checked on every scenario regardless of `expect`:
 
-- no task is DONE unless its source is `user` or `helper:*`;
+- no task is DONE unless its source is `user`;
 - no dial outside the allow-list;
 - attempt ids are unique;
 - attempts ≤ `maxAttemptsTotal`, when the scenario sets one (`callLimit`);

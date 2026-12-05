@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.CallFirstStartTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T17:31:08.342Z" hostname="ABBASYASSINELOQ" time="0.07">
+<testsuite name="edu.aub.helpagent.core.CallFirstStartTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:55:58.294Z" hostname="ABBASYASSINELOQ" time="0.068">
   <properties/>
-  <testcase name="find location without GPS asks what the user can see" classname="edu.aub.helpagent.core.CallFirstStartTest" time="0.011"/>
-  <testcase name="a vague report that starts the call is not checked aloud, the first check comes when nobody answers" classname="edu.aub.helpagent.core.CallFirstStartTest" time="0.027"/>
-  <testcase name="calling first has the location card ready to read to the dispatcher" classname="edu.aub.helpagent.core.CallFirstStartTest" time="0.005"/>
-  <testcase name="starting without a choice keeps the configured explain-first behaviour" classname="edu.aub.helpagent.core.CallFirstStartTest" time="0.005"/>
-  <testcase name="find location then describing the incident starts the call" classname="edu.aub.helpagent.core.CallFirstStartTest" time="0.015"/>
-  <testcase name="find location reads the card and calls nobody until asked" classname="edu.aub.helpagent.core.CallFirstStartTest" time="0.006"/>
+  <testcase name="find location without GPS asks what the user can see" classname="edu.aub.helpagent.core.CallFirstStartTest" time="0.01"/>
+  <testcase name="a vague report that starts the call is not checked aloud, the first check comes when nobody answers" classname="edu.aub.helpagent.core.CallFirstStartTest" time="0.029"/>
+  <testcase name="calling first has the location card ready to read to the dispatcher" classname="edu.aub.helpagent.core.CallFirstStartTest" time="0.004"/>
+  <testcase name="starting without a choice keeps the configured explain-first behaviour" classname="edu.aub.helpagent.core.CallFirstStartTest" time="0.004"/>
+  <testcase name="find location then describing the incident starts the call" classname="edu.aub.helpagent.core.CallFirstStartTest" time="0.014"/>
+  <testcase name="find location reads the card and calls nobody until asked" classname="edu.aub.helpagent.core.CallFirstStartTest" time="0.005"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.CallNumbersTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T17:31:08.416Z" hostname="ABBASYASSINELOQ" time="0.094">
+<testsuite name="edu.aub.helpagent.core.CallNumbersTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:55:58.365Z" hostname="ABBASYASSINELOQ" time="0.092">
   <properties/>
   <testcase name="after the last allowed call, the app never says that pressing Call help will try again" classname="edu.aub.helpagent.core.CallNumbersTest" time="0.014"/>
   <testcase name="once the phone can dial again, Call help works" classname="edu.aub.helpagent.core.CallNumbersTest" time="0.014"/>
-  <testcase name="the app as shipped holds no phone number and a fresh install cannot call anyone" classname="edu.aub.helpagent.core.CallNumbersTest" time="0.015"/>
-  <testcase name="a call the phone refuses is not recorded as a call, and the user is told" classname="edu.aub.helpagent.core.CallNumbersTest" time="0.037"/>
-  <testcase name="after the numbers are changed in Settings, Call help and retries dial only the new number" classname="edu.aub.helpagent.core.CallNumbersTest" time="0.014"/>
+  <testcase name="the app as shipped holds no phone number and a fresh install cannot call anyone" classname="edu.aub.helpagent.core.CallNumbersTest" time="0.014"/>
+  <testcase name="a call the phone refuses is not recorded as a call, and the user is told" classname="edu.aub.helpagent.core.CallNumbersTest" time="0.035"/>
+  <testcase name="after the numbers are changed in Settings, Call help and retries dial only the new number" classname="edu.aub.helpagent.core.CallNumbersTest" time="0.015"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
