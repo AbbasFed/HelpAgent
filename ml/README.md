@@ -119,8 +119,9 @@ unit tests, and the question engine that uses it. The current fixed guide stays 
   incident (what was said, which checks were answered, which guides were given) is the app's incident record, which
   also feeds the handover. A new emergency mid-way switches guide (urgent first); an update is answered from the record.
 - **When the model is not sure** (top case under 85%, top two under 80% together): the app asks ONCE for a short,
-  clear description (GUIDE.md, "How to describe what happened"); still unsure, or "I don't know": the fixed safety
-  checks (responding? breathing?). Top case under 35% (VERY_LOW): no extra question, the safety checks at once.
+  clear description (GUIDE.md, "How to describe what happened"); still unsure, or "I don't know": it says it is not
+  sure and gives general safe steps (`GuidedAgent.NOT_SURE`). No fallback to the word list or the yes/no checks while
+  the model is loaded. Top case under 35% (VERY_LOW): that line at once, no extra question.
 - **Several emergencies in one message**: the multi-label output (one yes/no per case; urgent cases at 0.3, others
   at 0.5) lists them, the most urgent first (`ModelMatcher.PRIORITY`); one guide at a time, "next" or "better" moves on.
   Wrong extras happen (about 0.25 per message on test messages), so a listed guide may not apply: the person sees it.

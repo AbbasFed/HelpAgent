@@ -25,7 +25,7 @@ object FollowUp {
     private val ALONE = listOf("no help", "nobody", "no one", "noone", "alone", "by myself", "on my own", "reliant on you",
         "only you", "no ambulance", "cant call", "can't call", "cannot call", "no signal", "no one is coming", "nobody is coming")
     private val NEXT = listOf("what should i do", "what do i do", "what can i do", "what do we do", "what should we do", "what now",
-        "now what", "what next", "what else", "anything else", "then what", "and now", "next step", "help me", "how do i help", "how can i help")
+        "now what", "what next", "whats next", "what's next", "what is next", "whats now", "what's now", "what else", "anything else", "then what", "and now", "next step", "help me", "how do i help", "how can i help")
 
     private fun norm(text: String) = " " + text.lowercase().replace('’', '\'').replace(Regex("[^a-z0-9' ]"), " ").replace(Regex("\\s+"), " ").trim() + " "
     private fun String.hasAny(ps: List<String>) = ps.any { " $it " in this }

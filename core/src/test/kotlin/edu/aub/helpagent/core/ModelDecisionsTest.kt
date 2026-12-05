@@ -61,32 +61,51 @@ class ModelDecisionsTest {
     private val odd = "something is weird with him, he is acting strange after the thing"
     private val unsure = listOf("dizzy" to 0.45f, "diabetic" to 0.2f, "stroke" to 0.15f)
 
-    @Test fun `not sure asks once for a clearer description, then the safety checks`() = runTest {
+    @Test fun `not sure asks once for a clearer description, then says it is not sure (no old checks)`() = runTest {
         val h = app(Fake(mapOf(odd to unsure, "he is still strange I think" to unsure)))
         h.start()
         val asked = h.say(odd)
         assertTrue(GuidedAgent.CLARIFY in asked, asked)
-        assertTrue(h.state.journal.none { it.type == "check" }, "no checks yet: we asked for a clearer description")
-        h.say("he is still strange I think")
-        assertTrue(h.state.journal.any { it.type == "check" && it.text.startsWith("start") }, h.state.journal.joinToString("\n"))
-        assertEquals(QuestionKind.CHECK, h.state.pendingQuestion?.kind)
+        val second = h.say("he is still strange I think")
+        assertTrue(GuidedAgent.NOT_SURE in second, second)
+        noFallback(h)
     }
 
-    @Test fun `I don't know after the clear-description question starts the safety checks`() = runTest {
+    @Test fun `I don't know after the clear-description question gets the honest not-sure line`() = runTest {
         val h = app(Fake(mapOf(odd to unsure)))
         h.start()
         h.say(odd)
-        h.say("I don't know")
-        assertEquals(QuestionKind.CHECK, h.state.pendingQuestion?.kind, h.state.journal.joinToString("\n"))
+        val said = h.say("I don't know")
+        assertTrue(GuidedAgent.NOT_SURE in said, said)
+        noFallback(h)
     }
 
-    @Test fun `no idea at all goes straight to the safety checks without asking again`() = runTest {
+    @Test fun `no idea at all says it is not sure at once, without asking again`() = runTest {
         val h = app(Fake(mapOf(odd to listOf("dizzy" to 0.2f, "burn" to 0.15f, "cold" to 0.1f))))
         h.start()
         val said = h.say(odd)
         assertFalse(GuidedAgent.CLARIFY in said, said)
-        // The first safety check, held while the call rang and said when it ended.
-        assertTrue("Do they respond?" in said, said)
+        assertTrue(GuidedAgent.NOT_SURE in said, said)
+        noFallback(h)
+    }
+
+    @Test fun `the phone test - whats next after the bleeding guide continues the guide, no checks`() = runTest {
+        val arm = "my friend's arm looks like it is bleeding and is infected"
+        val h = app(Fake(mapOf(arm to listOf("heavy_bleeding" to 0.95f))))
+        h.start()
+        h.say(arm)
+        val next = h.say("whats next")
+        assertTrue("Keep going" in next && "Press hard on the wound" in next, next)
+        val other = h.say("should I wash it?")
+        assertTrue("Keep going" in other, other)
+        noFallback(h)
+        assertEquals(listOf("heavy_bleeding"), h.state.journal.filter { it.type == "guidance" }.map { it.text })
+    }
+
+    /** With the model loaded, the old yes/no checks and the word list never take over. */
+    private fun noFallback(h: Harness) {
+        assertTrue(h.state.journal.none { it.type == "check" }, h.state.journal.joinToString(" | "))
+        assertTrue(h.state.pendingQuestion?.kind != QuestionKind.CHECK)
     }
 
     @Test fun `a sure case stays first unless a more urgent one is likely too`() {

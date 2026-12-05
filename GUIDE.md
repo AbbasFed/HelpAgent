@@ -136,7 +136,7 @@ The model file is not in the repository; the Gemma terms of use apply to it.
 | **Handover summary** | A spoken, timed summary for the responders: what happened, location, check answers, observations, the dispatcher's instructions, calls, help status with ETA, unknowns. Reported and verified facts are worded differently. You can add a correction. | **Responders are here**, or **More → Read the handover summary** |
 | **Something changed** | Records a change with its time, for the handover. | **More → Something changed**, or just say it |
 | **Offline map** | Street map of Lebanon with your position (blue) and the GPS accuracy circle, plus the nearest known places. No internet. | **More → Open location map**, or tap the location card |
-| **Decision model** (built in, offline) | A small model (ml/) reads what you said and picks the guide. Sure: that guide. Several emergencies in one message ("car crash, bleeding, arm broken, not breathing"): it lists them, the most urgent first, and gives them one at a time (say "next"). Not sure: it asks you **once** to describe it again in one short sentence (see *How to describe what happened* below); still not sure, or you say "I don't know": the guided checks. No idea at all: straight to the guided checks, without asking again. | Any description |
+| **Decision model** (built in, offline) | A small model (ml/) reads what you said and picks the guide. Sure: that guide. Several emergencies in one message ("car crash, bleeding, arm broken, not breathing"): it lists them, the most urgent first, and gives them one at a time (say "next"). Not sure: it asks you **once** to describe it again in one short sentence (see *How to describe what happened* below); still not sure, or you say "I don't know": it says it is not sure and gives only general safe steps (it never guesses a guide, and the old word list and yes/no checks are not used while the model is loaded). No idea at all: that line at once, without asking again. | Any description |
 | **Word limit** | Messages stop at 50 words, with a counter from 35. The model was trained on short descriptions and reads them best. Spoken stories longer than that are read from the end, where people say what is happening now. | The message box |
 | **AI topic suggestion** (Gemma 3n) | Only when the decision model is missing: for a sentence the word list does not know, the model may suggest one topic. Nothing is read until you say Yes. Off when the decision model is loaded (its guesses were often wrong on the phone). | "Do you need steps for …?" |
 | **"Help me, agent"** (optional) | Starts an incident by voice while the app is closed or the phone is locked. | **Settings → Start by voice** |
@@ -155,7 +155,7 @@ Good: "my dad fell off the ladder, he is awake, his leg is bleeding a lot."
 Good: "she is not breathing." Good: "there was a car crash, he is bleeding from the leg and not breathing."
 Harder for the app: a long story where the emergency is in the middle, past tense only ("he was not breathing"
 without saying how he is now), or slang. If the app is not sure, it asks you once to say it again like this.
-If you don't know, say "I don't know": the app asks simple yes/no questions instead.
+If you don't know, say "I don't know": the app says it is not sure and gives general safe steps until you can say more.
 After the steps, say how it is going ("he's breathing now", "what next?", "it's worse"). For a different person
 or a new emergency, tap **End incident** and start a new one.
 

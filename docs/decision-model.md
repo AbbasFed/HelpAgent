@@ -67,10 +67,10 @@ what the person said ──> bge-small encoder (33M parameters, int8, 34 MB, off
 | two cases together at 80% or more | both, the more urgent first | it's one of two; no time lost choosing |
 | several emergencies at once | lists them, most urgent first, one guide at a time ("next") | the car crash |
 | not sure (top case 35–85%) | asks **once**: "Tell me again in one short sentence: who is hurt, and what you see right now. Awake? Breathing? Bleeding?" | a clearer sentence is usually enough |
-| still not sure, or "I don't know" | the safety checks: "Do they respond?" "Are they breathing normally?" | never stall |
-| no idea at all (under 35%) | the safety checks at once, no extra question | asking again would only cost the victim time |
+| still not sure, or "I don't know" | says so honestly: "I'm not sure what is happening, so I won't guess a guide", then general safe steps (stay with them, watch breathing, say "not breathing" for CPR) | no guessing, no fallback to the old word list or yes/no checks |
+| no idea at all (under 35%) | the same honest line at once, no extra question | asking again would only cost the victim time |
 | "not an emergency" | "I can only help with a medical emergency…" | |
-| after a guide: "he's better", "what now?", "help is here" | answers about the same case; "This case is handled" at the end | an update, not a new case |
+| after a guide: "he's better", "whats next", any other question, "help is here" | answers about the same case; "This case is handled" at the end | an update, not a new case |
 
 In a list of several, a case the model is sure of stays first, unless a more urgent one is itself likely (60% or more).
 Urgency alone put "choking" before "allergic reaction" for "throat closing after peanuts". With this rule, single
@@ -99,7 +99,7 @@ Other evidence:
   - the tokenizer's parity with the Python tokenizer.
 - **Simulated conversations** (`metrics.json`, `dialogue_validation`): on clear descriptions the model was never
   confidently wrong. On vague openers it asks about one question on average; 7 of 69 still ended confidently on a
-  wrong urgent case. That is why vague openers go through the clarify question and the safety checks.
+  wrong urgent case. That is why vague openers go through the clarify question and, if still unclear, the honest "not sure" line.
 
 **Real outputs of the shipped model** (run on the model file in `app/src/main/assets/decision`):
 
@@ -120,8 +120,8 @@ Other evidence:
 1. **Clear and urgent:** "my dad collapsed and he is not breathing". The CPR guide follows at once. Then "he's
    breathing again": recovery-position advice, then "This case is handled for now… for a new emergency, tap End incident".
 2. **Several at once:** the car crash sentence above. The app lists the problems, the most urgent first; say "next" for each.
-3. **Not sure → clearer → safe:** "he is acting strange". The app asks for one short sentence. Answer "I don't
-   know": the yes/no safety checks start.
+3. **Not sure, said honestly:** "he is acting strange". The app asks for one short sentence. Answer "I don't
+   know": it says it is not sure, gives only general safe steps, and does not guess a guide.
 4. **Follow-up memory:** after any guide, try "what now?", "there is no help, I'm alone", "it's getting worse",
    "the ambulance is here". Each is answered about the same case, not as a new one.
 5. **Long story:** a long paragraph about a wedding that ends with "and now my father is not breathing". It is read from the end.
@@ -140,7 +140,7 @@ Other evidence:
 
 - **Not a diagnosis, not a doctor.** It picks which fixed first-aid guide to show. The guides were not reviewed by a clinician.
 - **It can be wrong.** It is sure and wrong on about 1 in 100 clear single descriptions, and more often on vague ones
-  (hence the clarify question and safety checks). Always call for help; the app calls only the test number.
+  (hence the clarify question and the honest "not sure" line). Always call for help; the app calls only the test number.
 - **Several emergencies:** about 1 urgent emergency in 9 is missed in mixed messages. It also adds a wrong extra
   item on about 1 in 4 such lists; often a plausible companion ("dizzy" with "chest pain"), but the person must
   judge it.
@@ -153,7 +153,7 @@ Other evidence:
 - **22 cases.** Not covered yet:
   - shock, minor cuts, impaled objects, amputation, chest wounds;
   - electrical injury, chemical burns, childbirth, carbon monoxide, opioid overdose.
-  For those, the app falls back to the safety checks and the "no steps for that" line.
+  For those, the app says it is not sure, or gives the "no steps for that" line.
 - **The test sentences were written by the team.** A test set written by people outside the team (`ml/data/test.jsonl`)
   is the next step; until then, treat the numbers as an upper bound.
 
