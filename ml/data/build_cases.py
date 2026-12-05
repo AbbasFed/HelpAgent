@@ -82,7 +82,8 @@ def main():
     total = 0
     for case, ex in merged.items():
         if case not in topics:
-            sys.exit(f"case {case!r} is not a guidance topic in cards.json")
+            print(f"SKIPPED {case!r}: no guide with this id in cards.json yet (sentences kept for when it exists)")
+            continue
         seen, uniq = set(), []
         for e in ex:
             k = e["text"].lower()
@@ -95,7 +96,17 @@ def main():
         print(f"{case:<18} {len(uniq)}")
     json.dump({"_comment": "Built from src/none.txt by build_cases.py.", "examples": none},
               open(os.path.join(HERE, "none.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-    print(f"cases={len(merged)} sentences={total} none={len(none)}")
+    vague = []
+    for n, raw in enumerate(open(os.path.join(HERE, "src", "vague.txt"), encoding="utf-8"), 1):
+        if not raw.strip() or raw.startswith("#"):
+            continue
+        text, _, ids = raw.partition("|")
+        ids = [i for i in ids.split() if i in merged and i in topics]
+        if len(ids) >= 2:
+            vague.append({"text": text.strip(), "cases": ids})
+    json.dump({"_comment": "Built from src/vague.txt by build_cases.py. Sentences that fit several cases.", "examples": vague},
+              open(os.path.join(HERE, "vague.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    print(f"cases={total and len([c for c in merged if c in topics])} sentences={total} none={len(none)} vague={len(vague)}")
 
 
 if __name__ == "__main__":

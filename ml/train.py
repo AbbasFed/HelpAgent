@@ -20,6 +20,7 @@ from transformers import AutoModel, AutoTokenizer
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 FACT_VALUES = ["yes", "no", "not_said"]
 NONE = "none"
+VAGUE = "__vague__"   # rows that fit several cases; they carry "cands"
 
 
 # ---------------- data ----------------
@@ -35,6 +36,12 @@ def load_data(data_dir=DATA):
             rows.append({"text": e["text"], "case": c["id"], "facts": e.get("facts", {}), "profile": c.get("facts", {})})
     for e in none:
         rows.append({"text": e["text"], "case": NONE, "facts": e.get("facts", {}), "profile": {}})
+    vp = os.path.join(data_dir, "vague.json")
+    if os.path.exists(vp):
+        for e in json.load(open(vp, encoding="utf-8"))["examples"]:
+            cands = [c for c in e["cases"] if c in labels]
+            if len(cands) >= 2:
+                rows.append({"text": e["text"], "case": VAGUE, "cands": cands, "facts": {}, "profile": {}})
     test = []
     tp = os.path.join(data_dir, "test.jsonl")
     if os.path.exists(tp):
@@ -93,35 +100,150 @@ def noisy(text, rnd):
     return t
 
 
-def with_answers(row, facts_by_id, rnd, max_q=3):
-    """A dialogue state: the description plus 0-3 answered questions, as the app will feed it after asking.
-    Answers come from the case profile, so the model learns to use them. Returns (text, fact labels)."""
+REPLIES = {"yes": ["yes", "yeah", "yep", "yes he is", "yes she is", "i think so"],
+           "no": ["no", "nope", "not at all", "no he isnt", "i dont think so"],
+           "not_said": ["not sure", "i dont know", "i cant tell"]}
+
+
+def true_answer(fact, case, row, profiles):
+    """What a person in this case would answer: the case profile, else what the sentence said, else no."""
+    return profiles.get(case, {}).get(fact) or row["facts"].get(fact) or "no"
+
+
+def consistent(cands, answers, profiles):
+    """Cases that do not contradict any yes/no answer given so far."""
+    return [c for c in cands if all(profiles.get(c, {}).get(f) in (None, v) for f, v in answers.items() if v != "not_said")]
+
+
+def dialogue(row, case, cands, facts_by_id, profiles, rnd, max_q=3):
+    """A dialogue state as the app builds it: the description plus 0-3 answered questions.
+    Questions come from the true case's profile AND from look-alike cases' profiles (what the app asks to
+    tell them apart), so the model learns what a yes and a no rule in and out. Answers can be "not sure".
+    Returns (text, fact labels, case target distribution over cands, or None for a one-hot on case)."""
     labels = dict(row["facts"])
-    text = row["text"]
-    unknown = [f for f, v in row["profile"].items() if f not in labels and f in facts_by_id]
-    rnd.shuffle(unknown)
-    for f in unknown[: rnd.randint(0, min(max_q, len(unknown)))]:
-        v = row["profile"][f]
-        reply = v if rnd.random() < 0.7 else rnd.choice({"yes": ["yeah", "yes he is", "yep"], "no": ["no", "nope", "not at all"]}[v])
-        text += f" | asked: {facts_by_id[f]['question']} answer: {reply}"
-        labels[f] = v
-    return text, labels
+    text, answers = row["text"], {}
+    own = [f for f in profiles.get(case, {}) if f not in labels]
+    other = sorted({f for c in cands for f in profiles.get(c, {})} - set(own) - set(labels))
+    rnd.shuffle(own); rnd.shuffle(other)
+    for _ in range(rnd.randint(0, max_q)):
+        pool = own if own and (not other or rnd.random() < 0.6) else other
+        if not pool:
+            break
+        f = pool.pop()
+        if f not in facts_by_id:
+            continue
+        v = true_answer(f, case, row, profiles)
+        if rnd.random() < 0.1:
+            v = "not_said"                      # the caller does not know
+        text += f" | asked: {facts_by_id[f]['question']} answer: {rnd.choice(REPLIES[v]) if rnd.random() < 0.5 else REPLIES[v][0]}"
+        answers[f] = v
+        if v != "not_said":
+            labels[f] = v
+    target = None
+    if row["case"] == VAGUE:
+        left = consistent(cands, answers, profiles) or [case]
+        target = {c: 1 / len(left) for c in left}
+    return text, labels, target
 
 
-def encode_examples(rows, labels, facts, rnd, copies, train):
+def encode_examples(rows, labels, facts, rnd, copies, train, profiles=None):
+    """Each example: (text, case target distribution, fact labels). Vague rows are training-only."""
     fid = [f["id"] for f in facts]
     fby = {f["id"]: f for f in facts}
+    real = [l for l in labels if l != NONE]
     out = []
     for r in rows:
-        n = copies if train else 1
-        for k in range(n):
+        if r["case"] == VAGUE and not train:
+            continue
+        for k in range(copies if train else 1):
             if train:
-                text, fl = with_answers(r, fby, rnd)
+                if r["case"] == VAGUE:
+                    case, cands = rnd.choice(r["cands"]), r["cands"]
+                else:
+                    case = r["case"]
+                    cands = [case] + rnd.sample(real, 3)
+                text, fl, target = dialogue(r, case, cands, fby, profiles, rnd)
                 if k > 0:
                     text = noisy(text, rnd)
             else:
-                text, fl = r["text"], r["facts"]
-            out.append((text, labels.index(r["case"]), [FACT_VALUES.index(fl.get(f, "not_said")) for f in fid]))
+                text, fl, target = r["text"], r["facts"], None
+                case = r["case"]
+            dist = [0.0] * len(labels)
+            for c, p in (target or {case: 1.0}).items():
+                dist[labels.index(c)] = p
+            out.append((text, dist, [FACT_VALUES.index(fl.get(f, "not_said")) for f in fid]))
+    return out
+
+
+# ---------------- the app's question loop, for testing ----------------
+
+def pick_question(p, fp, labels, profiles, fid, order, asked):
+    """The question the app would ask: the fact that best splits the likely cases (top cases up to 90% mass),
+    skipping facts the model already reads from what was said. Ties go to Check-Call-Care order."""
+    cands, mass = [], 0.0
+    top = p.topk(4)
+    for pr, i in zip(top.values.tolist(), top.indices.tolist()):
+        cands.append((labels[i], pr)); mass += pr
+        if mass >= 0.9:
+            break
+    best = None
+    for k, f in enumerate(fid):
+        if f in asked or (fp[k].max() > 0.85 and fp[k].argmax() != 2):
+            continue
+        g = {"yes": 0.0, "no": 0.0, None: 0.0}
+        for c, pr in cands:
+            g[profiles.get(c, {}).get(f)] += pr
+        gain = sum(g.values()) - max(g.values())
+        if gain < 0.02:
+            continue
+        key = (-round(gain, 1), order[f])
+        if best is None or key < best[0]:
+            best = (key, f)
+    return best[1] if best else None
+
+
+@torch.no_grad()
+def simulate(model, tok, device, episodes, profiles, facts, labels, urgent, t_case, t_fact, threshold, max_len, max_q=3):
+    """Plays the app on (row, true case) episodes: ask the most useful question until confident or max_q asked.
+    The simulated caller answers from the true case. Scores what the user would actually get."""
+    fby = {f["id"]: f for f in facts}
+    order = {f["id"]: f["order"] for f in facts}
+    fid = [f["id"] for f in facts]
+    st = [{"text": r["text"], "asked": [], "case": c, "row": r, "done": False} for r, c in episodes]
+    for step in range(max_q + 1):
+        live = [x for x in st if not x["done"]]
+        if not live:
+            break
+        cl, fl = logits_for(model, [(x["text"], [0.0] * len(labels), [2] * len(fid)) for x in live], tok, device, max_len)
+        cp, fpr = F.softmax(cl / t_case, 1), F.softmax(fl / t_fact, -1)
+        for x, p, fp in zip(live, cp, fpr):
+            x["p"] = p
+            q = None if (p.max() >= threshold or step == max_q) else pick_question(p, fp, labels, profiles, fid, order, x["asked"])
+            if q is None:
+                x["done"] = True
+                continue
+            v = true_answer(q, x["case"], x["row"], profiles)
+            x["text"] += f" | asked: {fby[q]['question']} answer: {v}"
+            x["asked"].append(q)
+    n = len(st)
+    out = {"n": n, "confident_right": 0, "confident_wrong": 0, "unsure_but_in_top2": 0, "lost": 0,
+           "urgent_confident_wrong": 0, "avg_questions": 0.0, "per_case_confident_right": {}, "failures": []}
+    per = {}
+    for x in st:
+        p = x["p"]; top2 = [labels[i] for i in p.topk(2).indices.tolist()]
+        sure, right = p.max().item() >= threshold, top2[0] == x["case"]
+        kind = ("confident_right" if right else "confident_wrong") if sure else ("unsure_but_in_top2" if x["case"] in top2 else "lost")
+        out[kind] += 1
+        if kind == "confident_wrong" and x["case"] in urgent:
+            out["urgent_confident_wrong"] += 1
+        out["avg_questions"] += len(x["asked"]) / n
+        per.setdefault(x["case"], []).append(kind == "confident_right")
+        if kind in ("confident_wrong", "lost"):
+            out["failures"].append({"expected": x["case"], "got": top2, "p": round(p.max().item(), 3), "dialogue": x["text"]})
+    for k in ["confident_right", "confident_wrong", "unsure_but_in_top2", "lost"]:
+        out[k] = round(out[k] / n, 3)
+    out["avg_questions"] = round(out["avg_questions"], 2)
+    out["per_case_confident_right"] = {c: round(sum(v) / len(v), 2) for c, v in sorted(per.items())}
     return out
 
 
@@ -152,7 +274,7 @@ def batches(data, tok, bs, shuffle, rnd, max_len):
     for i in range(0, len(idx), bs):
         b = [data[j] for j in idx[i:i + bs]]
         enc = tok([x[0] for x in b], padding=True, truncation=True, max_length=max_len, return_tensors="pt")
-        yield enc, torch.tensor([x[1] for x in b]), torch.tensor([x[2] for x in b])
+        yield enc, torch.tensor([x[1] for x in b], dtype=torch.float), torch.tensor([x[2] for x in b])
 
 
 @torch.no_grad()
@@ -296,8 +418,9 @@ def main():
 
     facts, cases, labels, rows, test = load_data()
     urgent = {c["id"] for c in cases if c.get("urgent")}
+    profiles = {c["id"]: c.get("facts", {}) for c in cases}
     tr_rows, va_rows = split(rows, a.val, a.seed)
-    train = encode_examples(tr_rows, labels, facts, rnd, a.copies, True)
+    train = encode_examples(tr_rows, labels, facts, rnd, a.copies, True, profiles)
     val = encode_examples(va_rows, labels, facts, rnd, 1, False)
     print(f"device={device} cases={len(labels) - 1} facts={len(facts)} sentences={len(rows)} "
           f"train={len(train)} (augmented) val={len(val)} test={len(test)}")
@@ -321,12 +444,12 @@ def main():
             opt.zero_grad(); loss.backward(); opt.step(); sched.step()
             tot += loss.item()
         vc, _ = logits_for(model, val, tok, device, a.max_len)
-        acc = (vc.argmax(1) == torch.tensor([x[1] for x in val])).float().mean().item() if val else float("nan")
+        acc = (vc.argmax(1) == torch.tensor([x[1] for x in val]).argmax(1)).float().mean().item() if val else float("nan")
         print(f"epoch {ep + 1}/{a.epochs} loss={tot:.2f} val_accuracy={acc:.3f}")
 
     # Calibration on the validation set.
     vc, vf = logits_for(model, val, tok, device, a.max_len)
-    vy = torch.tensor([x[1] for x in val])
+    vy = torch.tensor([x[1] for x in val]).argmax(1)
     vfy = torch.tensor([x[2] for x in val])
     t_case = fit_temperature(vc, vy)
     t_fact = fit_temperature(vf.reshape(-1, 3), vfy.reshape(-1))
@@ -343,15 +466,28 @@ def main():
                                                       "p": round(vp[i].max().item(), 3)})
 
     if test:
-        te = [(t["text"], labels.index(t["case"]), [2] * len(facts)) for t in test if t["case"] in labels]
+        te = [(t["text"], [float(l == t["case"]) for l in labels], [2] * len(facts)) for t in test if t["case"] in labels]
         tc, _ = logits_for(model, te, tok, device, a.max_len)
         tp = F.softmax(tc / t_case, 1)
-        ty = torch.tensor([x[1] for x in te])
+        ty = torch.tensor([x[1] for x in te]).argmax(1)
         metrics["test"] = report(tp, ty, labels, urgent, threshold)
         for i in range(len(te)):
             if tp[i].argmax().item() != ty[i].item():
                 metrics["test"]["mistakes"].append({"text": te[i][0], "expected": labels[ty[i]], "got": labels[tp[i].argmax()],
                                                     "p": round(tp[i].max().item(), 3)})
+
+    # The whole conversation, as the app plays it: held-out sentences, held-out vague openers (once per case
+    # they could be), and the human test set. Answers come from the true case.
+    sim = dict(model=model, tok=tok, device=device, profiles=profiles, facts=facts, labels=labels, urgent=urgent,
+               t_case=t_case, t_fact=t_fact, threshold=threshold, max_len=a.max_len)
+    eps = [(r, r["case"]) for r in va_rows if r["case"] != VAGUE]
+    metrics["dialogue_validation"] = simulate(episodes=eps, **sim)
+    veps = [(r, c) for r in va_rows if r["case"] == VAGUE for c in r["cands"]]
+    if veps:
+        metrics["dialogue_vague"] = simulate(episodes=veps, **sim)
+    if test:
+        teps = [({"text": t["text"], "facts": {}}, t["case"]) for t in test if t["case"] in labels]
+        metrics["dialogue_test"] = simulate(episodes=teps, **sim)
 
     json.dump(metrics, open(os.path.join(a.out, "metrics.json"), "w"), indent=1)
     torch.save(model.state_dict(), os.path.join(a.out, "model.pt"))
@@ -361,6 +497,12 @@ def main():
             print(f"{part}: n={m['n']} top1={m['accuracy_top1']:.3f} top2={m['in_top2']:.3f} ece={m['ece']:.3f} "
                   f"threshold={m['threshold']:.2f} confident={m['answered_confidently']:.3f} "
                   f"confident_wrong={m['confident_and_wrong']:.3f} urgent_confident_wrong={m['urgent_confident_and_wrong']}")
+    for part in ["dialogue_validation", "dialogue_vague", "dialogue_test"]:
+        if part in metrics:
+            m = metrics[part]
+            print(f"{part}: n={m['n']} confident_right={m['confident_right']} confident_wrong={m['confident_wrong']} "
+                  f"unsure_but_in_top2={m['unsure_but_in_top2']} lost={m['lost']} urgent_confident_wrong={m['urgent_confident_wrong']} "
+                  f"avg_questions={m['avg_questions']}")
     save_meta(tok, labels, facts, (t_case, t_fact), threshold, a.out, a.encoder)
     if not a.no_export:
         export(model, tok, a.out, device)

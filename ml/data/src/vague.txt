@@ -1,0 +1,40 @@
+# Vague first sentences that fit several cases: "text | case case case".
+# The model must NOT pick one from the sentence alone. Training spreads the answer over the listed cases,
+# then narrows it as the questions get answered (only cases that agree with the answers keep probability).
+# This is what teaches "ask, then decide" and "say it's one of these two".
+he collapsed | not_breathing unresponsive seizure chest_pain stroke diabetic heat_illness dizzy
+she just fell down | head_neck fracture dizzy unresponsive
+my dad is not feeling well | chest_pain stroke diabetic dizzy heat_illness
+help someone is hurt | heavy_bleeding fracture head_neck burn
+he is lying on the floor | not_breathing unresponsive seizure head_neck
+she cant breathe | asthma choking allergic_reaction not_breathing
+he is acting strange | stroke diabetic poisoning head_neck heat_illness
+she is confused | stroke diabetic heat_illness cold head_neck poisoning
+he is shaking | seizure cold diabetic
+my kid swallowed something | choking poisoning
+she is turning blue | choking not_breathing cold
+there was an accident | head_neck fracture heavy_bleeding
+he is bleeding | heavy_bleeding nosebleed
+she is in a lot of pain | chest_pain fracture burn
+my grandma fainted | dizzy unresponsive
+he is not moving | not_breathing unresponsive head_neck
+she is weak and sweaty | diabetic chest_pain heat_illness
+her face is swollen | allergic_reaction bites_stings
+he got stung | bites_stings allergic_reaction
+he is wheezing | asthma allergic_reaction
+he passed out | unresponsive dizzy not_breathing
+she is throwing up and confused | poisoning head_neck heat_illness diabetic
+they pulled him out of the pool | drowning not_breathing
+something is wrong with my baby | choking not_breathing seizure
+he is slurring his words | stroke diabetic poisoning
+his chest hurts and he can't breathe well | chest_pain asthma allergic_reaction
+she hit her head and now she is shaking | head_neck seizure
+there is so much blood | heavy_bleeding nosebleed
+emergency please help | not_breathing unresponsive choking heavy_bleeding chest_pain stroke
+he is gasping | not_breathing asthma choking
+my friend went down suddenly | not_breathing unresponsive seizure dizzy
+she looks really pale | dizzy diabetic heavy_bleeding
+he is making weird noises | not_breathing choking seizure
+she ate something and now feels bad | allergic_reaction poisoning vomiting
+he is not answering me | not_breathing unresponsive seizure stroke
+my mom is sick | vomiting dizzy diabetic chest_pain
