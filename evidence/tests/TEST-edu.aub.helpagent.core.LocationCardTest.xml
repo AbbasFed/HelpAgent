@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.LocationCardTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:56:00.044Z" hostname="ABBASYASSINELOQ" time="0.011">
+<testsuite name="edu.aub.helpagent.core.LocationCardTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-05T20:30:05.666Z" hostname="ABBASYASSINELOQ" time="0.012">
   <properties/>
-  <testcase name="a loose fix lists the other streets it could be" classname="edu.aub.helpagent.core.LocationCardTest" time="0.009"/>
+  <testcase name="a loose fix lists the other streets it could be" classname="edu.aub.helpagent.core.LocationCardTest" time="0.01"/>
   <testcase name="accuracy grades" classname="edu.aub.helpagent.core.LocationCardTest" time="0.0"/>
   <testcase name="at Bliss Street the card names the street, area, city and close landmarks" classname="edu.aub.helpagent.core.LocationCardTest" time="0.0"/>
   <testcase name="the same shop listed in two languages is named once" classname="edu.aub.helpagent.core.LocationCardTest" time="0.0"/>

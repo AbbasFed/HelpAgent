@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.LocationDetailTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:56:00.056Z" hostname="ABBASYASSINELOQ" time="0.029">
+<testsuite name="edu.aub.helpagent.core.LocationDetailTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T20:30:05.679Z" hostname="ABBASYASSINELOQ" time="0.029">
   <properties/>
   <testcase name="a place said in passing is kept, and the description is still recorded" classname="edu.aub.helpagent.core.LocationDetailTest" time="0.005"/>
   <testcase name="a sentence only about the place is acknowledged and not stored as an observation" classname="edu.aub.helpagent.core.LocationDetailTest" time="0.006"/>
   <testcase name="place phrases, distances and directions" classname="edu.aub.helpagent.core.LocationDetailTest" time="0.0"/>
-  <testcase name="imprecise GPS - the agent asks once for something nearby and passes the answer on as reported" classname="edu.aub.helpagent.core.LocationDetailTest" time="0.008"/>
-  <testcase name="no GPS at first - when a fix arrives the question is dropped and the call goes out" classname="edu.aub.helpagent.core.LocationDetailTest" time="0.006"/>
+  <testcase name="imprecise GPS - the agent asks once for something nearby and passes the answer on as reported" classname="edu.aub.helpagent.core.LocationDetailTest" time="0.009"/>
+  <testcase name="no GPS at first - when a fix arrives the question is dropped and the call goes out" classname="edu.aub.helpagent.core.LocationDetailTest" time="0.005"/>
   <testcase name="a better GPS fix replaces a worse one and keeps the user's words, a worse one is ignored" classname="edu.aub.helpagent.core.LocationDetailTest" time="0.004"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

@@ -16,6 +16,19 @@ responders. Everything runs on the phone with no internet.
 > Comprehensive Guide for First Aid & CPR. It has **not** been reviewed by a clinician.
 > Do not use it in a real emergency.
 
+### Quick start
+
+| Step | What you do | Section | Time |
+|---|---|---|---|
+| 1 | Get two phones ready: **phone A** runs the app, **phone B** plays the dispatcher | 1 | 2 min |
+| 2 | Download the app, the AI model and adb | 2 | 10 to 20 min (the model is 3.1 GB) |
+| 3 | Install the app on phone A, allow its permissions, and enter **phone B's number** in Settings | 3 | 5 min |
+| 4 | Copy the AI model to phone A and check that Settings says **Model file found** | 4 | 10 min |
+| 5 | Follow the test case, step by step, comparing with the expected results | 6 | about 25 min |
+| 6 | Optional: run the tests on a computer, without a phone | 9 | 5 min |
+
+Sections 5 (all features), 7 (limitations) and 8 (if something does not work) are for reference.
+
 ---
 
 ## 1. What you need
@@ -112,7 +125,7 @@ The model file is not in the repository; the Gemma terms of use apply to it.
 | Feature | What it does | Where you see it |
 |---|---|---|
 | **Call first** | **Call for help now** starts an incident and dials at once, before asking anything. Nothing is spoken over a call. | Home screen, red button |
-| **Find where I am** | **Help me find where I am** reads your location (Plus Code, street, area, nearby landmarks from the offline map) and opens the map. It calls nobody until you tap Call help or say what happened. | Home screen, second button |
+| **Find where I am** | **Help me find where I am** reads your location (Plus Code, street, area, nearby landmarks from the offline map) and opens the map. It calls nobody until you tap Call help or say what happened. | Home screen, second button. The home screen shows until the first incident; after that the app shows the last incident, and the location card opens the map |
 | **Location card** | Your position, kept ready while the app is open: Plus Code, GPS accuracy, street, area and landmarks (English and Arabic map names). Accuracy is never claimed better than 10 m. Tap it (**Open map ›**) to open the offline map; this starts no incident and calls nobody. | Home and incident screens |
 | **Ask after the call** | No signal, or nobody answered: "Tell me what happened, and I'll guide you." Answered: first the call result and the dispatcher's instructions, then what happened. | Spoken and on screen |
 | **Automatic retries** | Nobody answered, or no confirmation: it calls again every 30 s, moving to the next demo contact after two failures, until help is confirmed or you stop it. There is no call limit. | "I'll try … in about 30 seconds" |
@@ -149,6 +162,10 @@ One incident from start to handover, then short checks for the other ways to sta
 everything on phone A unless a step says *say* (use the microphone button). Phone A: signal on,
 airplane mode off, volume up. Phone B: in your hand.
 
+**Do the steps in order.** Step 1 uses the home screen, which shows only before the first incident.
+After that, a new incident is started with **Start a new incident**, then **Start new incident** in the
+dialog; it calls first, exactly like **Call for help now**.
+
 Contact names in the app are fictional ("Beirut Dispatch Center", "Metn Dispatch Post"); they all
 ring phone B. Times such as "It rang for N seconds" depend on your network.
 
@@ -156,17 +173,18 @@ ring phone B. Times such as "It rang for N seconds" depend on your network.
 
 | # | Do this | Expected result |
 |---|---|---|
-| 1 | On the home screen, look under the buttons | The **location card**: Plus Code, accuracy, and street or area names once the GPS has a fix |
-| 2 | Tap **Call for help now** | **Phone B rings at once.** Phone A says nothing. The screen shows "Calling Beirut Dispatch Center now." |
+| 1 | On the home screen, look under the buttons. Then tap **Help me find where I am** | The **location card**: Plus Code, accuracy, and street or area names once the GPS has a fix. **Help me find where I am** opens the map and says "Here's where you are. Plus Code … GPS accurate to about N m … Tap Call help when you're ready, or tell me what happened." **Nobody is called.** Go back, then tap **End incident** at the top and confirm, so the test starts clean. |
+| 2 | Tap **Start a new incident** → **Start new incident** (on a fresh install: **Call for help now**) | **Phone B rings at once.** Phone A says nothing. The screen shows "Calling Beirut Dispatch Center now." |
 | 3 | **Don't answer** phone B; let it stop ringing | Phone A: "Nobody picked up at Beirut Dispatch Center. It rang for N seconds. I'll try Beirut Dispatch Center in about 30 seconds." then **"Tell me what happened, and I'll guide you."** |
 | 4 | Type *my friend collapsed* | A vague report, so it checks: "Kneel next to them, tap both shoulders and shout their name. **Do they respond?**" with **Yes / No / Not sure** |
 | 5 | Tap **No** | "Tilt their head back a little and look at their chest for up to ten seconds. **Are they breathing normally?**" |
 | 6 | Tap **Not sure** | The safer branch: "If they are not breathing, start chest compressions now. Put both hands on the centre of the chest and push hard and fast…" |
 | 7 | Type *did anyone answer?* | "I called Beirut Dispatch Center and got no answer, it rang N seconds. I'll call Beirut Dispatch Center in N seconds." It never says help is coming. |
 
-The retry comes due about 30 s after step 3. If a question is open then (steps 4 and 5), the call
-waits for your answer and phone B rings right after you tap it (or after 60 s at most): go to step 8.
-After that call the app comes back to the open question (step 10).
+**About the next call.** The app calls again about 30 s after step 3. If at that moment it is waiting
+for your answer to a check (step 4 or 5), it does not interrupt you: phone B rings right after you
+answer (or after 60 s at most if you never answer). Then continue with step 8. After that call, the app
+comes back to the check it was asking (see step 10). Step 30 tests this on its own.
 
 ### Part B: answered calls, a hedge, confirmation, instructions
 
@@ -179,7 +197,7 @@ After that call the app comes back to the open question (step 10).
 | 12 | Type *they accepted, the ambulance will be here in about a quarter of an hour* | "Good, help is confirmed. They said about **15** minutes." Then the waiting advice, then **"Did they give you any instructions?"** The red button becomes **Responders are here**. |
 | 13 | *Say* **they told me to do CPR and keep his head tilted back** | "Here is what they told you to do. One: Do CPR. Two: Keep his head tilted back. I'm opening the not breathing steps with pictures so you can see how. If anything is different, do what they told you." When it finishes speaking, the **CPR guide opens** (beat and push counter). Close it with ✕. |
 | 14 | Type *call an ambulance* | **No new call**: "Help is already on the way. They said about 15 minutes, and that was just now." |
-| 15 | Type *how long will it take?* | "They said about 15 minutes, and that was N minutes ago." |
+| 15 | Type *how long will it take?* | "They said 15 minutes, and that was N minutes ago. So about M minutes left." |
 | 16 | Type *call 112* | "I can't dial emergency numbers from this app. I'll call your help contacts instead." then "Help is already on the way…": **no call at all**, since help is confirmed. |
 | 17 | Tap **More → Open location map**, look, then go back | The offline street map with your position (blue dot) and "Places nearby" under it; no red points |
 | 18 | Type *he started vomiting* | The vomiting step: roll them onto their side so the airway stays clear |
@@ -206,13 +224,13 @@ After that call the app comes back to the open question (step 10).
 
 | # | Do this | Expected result |
 |---|---|---|
-| 27 | On the home screen tap **Help me find where I am** | The map opens and it says "Here's where you are. Plus Code … GPS accurate to about N m … Tap Call help when you're ready, or tell me what happened." **Nobody is called.** Tap **End incident**. Then, on the home screen, tap the location card (**Open map ›**): the map opens again, with no incident started and no call. |
-| 28 | **Settings → Automatic calls: off.** Back on the home screen tap **Call for help now** | No call: "I'm here with you. Tell me what happened." |
+| 27 | Tap the **location card** (**Open map ›**) | The offline map opens. No incident is started and nobody is called. Go back. |
+| 28 | **Settings → Automatic calls: off.** Back on the main screen tap **Start a new incident** → **Start new incident** | No call: "I'm here with you. Tell me what happened." |
 | 29 | Type *he fell and is bleeding from his arm*, then tap **Call help now** and let phone B ring out | The steps at once, no call. Then one call, and after it: "…I won't call again by myself, because automatic calls are off in Settings. Tap Call help if you want me to try." Tap **End incident**, then set **Automatic calls** back **on**. |
-| 30 | **A call during a question.** Start a new incident with **Call for help now** and let phone B ring out. Type *my friend collapsed*. At "Do they respond?" **wait** without answering, for about 40 s, then tap **No**. Let phone B ring out again | While the question is open phone B does **not** ring (if you never answer, it rings after 60 s at most). Right after **No** ("…Are they breathing normally?") phone B rings. After it: "Nobody picked up at …" then **"Back to where we were. Are they breathing normally?"**, and the checks go on from there. Tap **End incident**. |
+| 30 | **A call during a question.** Start a new incident (**Start a new incident** → **Start new incident**) and let phone B ring out. Type *my friend collapsed*. At "Do they respond?" **wait** without answering, for about 40 s, then tap **No**. Let phone B ring out again | While the question is open phone B does **not** ring (if you never answer, it rings after 60 s at most). Right after **No** ("…Are they breathing normally?") phone B rings. After it: "Nobody picked up at …" then **"Back to where we were. Are they breathing normally?"**, and the checks go on from there. Tap **End incident**. |
 | 31 | Optional, **"Help me, agent"**: Settings → **Start by voice: on**. A notification says "Say 'Help me, agent' to start". Lock phone A. Say clearly **"Help me, agent"** near it | The app opens over the lock screen (or a "Help Agent is with you" notification appears; tap it) and says "I'm here with you. Tell me what happened." Say *my friend fell and is not moving*: the steps follow, and the call to phone B is placed after this description. See the limits in section 7. |
 | 32 | Optional, **restart**: during an incident waiting for a retry, open Android **Settings → Apps → Help Agent → Force stop**, then reopen the app | "Resuming where we left off." The pending retry is placed once. |
-| 33 | **AI model** (section 4): in a new incident, after the first call, type *he keeps rubbing his chest and looks grey* | "Do you need steps for chest pain?" Nothing is read until you say **Yes**; **No** gives no steps. |
+| 33 | **AI model** (section 4): in a new incident, after the first call, type *my friend is not well*. At "Do they respond?" tap **Yes**. At "What's wrong with them?" type *she feels like the room is spinning* | A vague report gets the yes/no checks first. The words "room is spinning" are not in the app's word list, so Gemma 3n suggests a topic: "Do you need steps for dizzy or faint?" Nothing is read until you tap **Yes**; then the dizzy steps. **No** gives no steps and the checks go on. The model's answer can vary: if it suggests nothing, the checks simply continue. |
 | 34 | Two new incidents; in each, after the first call, type one of: *his wound looks infected and he has a fever*, *he has a fever and fainted* | First: "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders." No bleeding steps. Second: "fainted" may mean they don't respond, so the checks start: "…Do they respond?" |
 | 35 | Optional, **new guides**: **First aid** (or **More → First aid** after an incident) → open *Severe allergic reaction*, *Asthma attack*, *Nosebleed*, *Eye injury* | Each opens a step-by-step guide with its animation (auto-injector in the thigh, inhaler, pinching the nose, rinsing the eye) and the page of the Canadian Red Cross guide under **Why**. |
 
@@ -310,7 +328,8 @@ After that call the app comes back to the open question (step 10).
 | The app does not speak | Turn up **media volume**; check the phone is not on silent; **Settings → Voice → Automatic** |
 | The call screen stays open after the call | Go back to Help Agent; it reads the call log when the call ends |
 | No location card | Turn on Location (GPS) and wait outside for a fix |
-| "Gemma 3n NOT found" | Repeat section 4; the path must be exactly `/data/local/tmp/llm/gemma-3n-E2B-it-int4.task` |
+| Settings says "Add a readable Gemma 3n model file…" instead of **Model file found** | Repeat section 4. The file must be exactly `/data/local/tmp/llm/gemma-3n-E2B-it-int4.task` (check with `adb shell ls -l /data/local/tmp/llm/`) |
+| **Help me find where I am** is not on screen | It is on the home screen, which shows only before the first incident. Use the location card (**Open map ›**) instead. |
 | `adb devices` says `unauthorized` | Unlock the phone and tap **Allow** on the USB debugging prompt |
 | Install blocked | Allow installing from this source (section 3, step 2) |
 
@@ -331,7 +350,8 @@ bash gradlew -PcoreOnly :core:test
 bash gradlew -PcoreOnly :core:run --args="--suite guided"
 ```
 
-`-PcoreOnly` leaves the Android part out, so the Android SDK is not needed. The expected results
+`-PcoreOnly` leaves the Android part out, so the Android SDK is not needed. Expected: all tests pass
+(270 at the time of writing) and 13/13 scenarios for each of the three controllers. The expected results
 (test count, scenario results and the commit they came from) are in
 [`evidence/VERSION.md`](evidence/VERSION.md) and [`evidence/`](evidence/). To regenerate all the
 evidence at once: `.\scripts\record-evidence.ps1` (Windows) or `bash scripts/record-evidence.sh`.

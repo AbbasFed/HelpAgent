@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="edu.aub.helpagent.core.GuideWalkthroughTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T20:30:05.162Z" hostname="ABBASYASSINELOQ" time="0.052">
+  <properties/>
+  <testcase name="step 1 - help me find where I am reads the place and calls nobody" classname="edu.aub.helpagent.core.GuideWalkthroughTest" time="0.004"/>
+  <testcase name="steps 28 and 29 - automatic calls off" classname="edu.aub.helpagent.core.GuideWalkthroughTest" time="0.004"/>
+  <testcase name="step 30 - a call during a question waits, then the question comes back" classname="edu.aub.helpagent.core.GuideWalkthroughTest" time="0.006"/>
+  <testcase name="step 33 - the model suggests a topic at what's wrong, and nothing is read before yes" classname="edu.aub.helpagent.core.GuideWalkthroughTest" time="0.008"/>
+  <testcase name="part D - no signal, the steps at once, one call when the signal is back" classname="edu.aub.helpagent.core.GuideWalkthroughTest" time="0.005"/>
+  <testcase name="step 34 - no steps for an infection, and fainted still starts the checks" classname="edu.aub.helpagent.core.GuideWalkthroughTest" time="0.008"/>
+  <testcase name="parts A to C - call first, checks, a hedge, confirmation, instructions, handover" classname="edu.aub.helpagent.core.GuideWalkthroughTest" time="0.017"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -40,6 +40,9 @@ model writes medical advice: the first-aid steps it reads are fixed text taken f
 
 ## Run it (for the grader)
 
+The complete, step-by-step instructions (downloads, setup, a 35-step test case with expected
+results, limitations, troubleshooting) are in **[GUIDE.md](GUIDE.md)**. The short version:
+
 **You need:** an Android phone with Android 10 or newer and about 200 MB free. A **second phone**
 you can answer (yours or a friend's) lets you see the calling features; everything else
 works with one phone.
@@ -54,7 +57,11 @@ works with one phone.
    you do this it cannot call anyone. It never dials emergency numbers (112, 140, 911…); they are
    refused even if typed in. **Settings → Automatic calls** is on: switch it off and the app calls
    only when you tap **Call help now** or ask it to call.
-4. **Switch on airplane mode** (Wi‑Fi off too) to see it work with no network at all.
+4. **Install the AI model (required):** download `gemma-3n-E2B-it-int4.task` from
+   <https://huggingface.co/google/gemma-3n-E2B-it-litert-preview> (sign in and accept the Gemma licence
+   first; about 3.1 GB) and copy it to the phone with adb, as shown in [GUIDE.md section 4](GUIDE.md#4-install-the-ai-model-required).
+   **Settings → AI model file (Gemma 3n)** must then say **Model file found**.
+5. **Switch on airplane mode** (Wi‑Fi off too) to see it work with no network at all.
 
 **A five-minute walkthrough**
 
@@ -72,13 +79,11 @@ works with one phone.
 | Say or type "the ambulance is here", then "yes" | It reads the responders a timed summary of everything. |
 | Tap **Finish handover** (or **End incident** at the top, if nobody came) | The incident closes; no more calls. |
 
-**Install the AI model too** (below; it is not in the APK because of its size): Gemma 3n is picked up
-automatically when its file is on the phone. Optional: **Settings → Start by voice** ("Help me, agent"
-with the app closed).
+Optional: **Settings → Start by voice** ("Help me, agent" with the app closed).
 
 The full test case, with every step and expected result, is in [GUIDE.md section 6](GUIDE.md#6-the-full-test-case-about-25-minutes); the other start (**Help me find where I am**) reads your location and calls nobody until asked.
 
-**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 263 unit tests and both
+**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 270 unit tests and both
 scenario suites (18 + 13) on any computer with JDK 17 (see Build below).
 
 ## What it does
@@ -141,7 +146,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools 36). The Gradle wrap
 ```powershell
 $env:JAVA_HOME = "C:\Users\<you>\.jdks\jdk-17.0.21+9"     # or any JDK 17
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat :core:test            # 263 JVM tests
+.\gradlew.bat :core:test            # 270 JVM tests
 .\gradlew.bat :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -197,7 +202,7 @@ the phone. The test calls use cellular service. The app sends and reads no text 
 
 ## Tests and measured accuracy
 
-`.\gradlew.bat :core:test` runs 263 tests in 36 classes (about 2 minutes). The main groups:
+`.\gradlew.bat :core:test` runs 270 tests in 37 classes (about 2 minutes). The main groups:
 
 | Group | Classes (tests) | Covers |
 |---|---|---|
@@ -205,7 +210,7 @@ the phone. The test calls use cellular service. The app sends and reads no text 
 | Calls and recovery | `PolicyTest` (9), `CallTrackingTest` (8), `HedgedCallResultTest` (4), `CallNumbersTest` (5), `CallSettingsTest` (4), `CallOnStartTest` (5), `CallFirstStartTest` (6), `CallResumeTest` (7), `RecoveryAfterSuccessTest` (1), `EdgeCaseTest` (13) | calling on start, a due call waiting for the open question and going back to it afterwards, retry timing, no limit by default and an optional limit, the Automatic calls switch, call-log matching, hedged replies never confirm help, refused dials, late and repeated events after success, blank and duplicate input |
 | Safety and security | `InvariantsTest` (7), `NumberSafetyTest` (5), `SecurityTest` (4), `ValidatorAndParserTest` (7) | only a person completes a task or confirms help; emergency numbers refused; injection-style input; nothing acted on after an incident ends |
 | Record and handover | `PersistenceRestoreTest` (9), `RestoreTest` (2), `HandoverAccuracyTest` (7), `PlaceAndHandoverTest` (4), `LocationDetailTest` (6), `LocationCardTest` (11), `FullIncidentTest` (2) | restart mid-incident, summary wording, landmarks and GPS accuracy |
-| Content and evaluation | `GuidelineContentTest` (8), `FirstAidBatch1Test` (8), `FirstAidBatch2Test` (10), `WakePhraseTest` (2), `ScenarioSuiteTest` (6), `FeatureAccuracyTest` (1), `HeldOutScorerTest` (4), `CostSweepTest` (4) | guideline text, the nine Canadian Red Cross guides (page cited on every step, safety points, sentences that must and must not match), wake phrase, both scenario suites with trace assertions, the accuracy table below, the held-out scorer, the cost sweep |
+| Content and evaluation | `GuidelineContentTest` (8), `FirstAidBatch1Test` (8), `FirstAidBatch2Test` (10), `GuideWalkthroughTest` (7), `WakePhraseTest` (2), `ScenarioSuiteTest` (6), `FeatureAccuracyTest` (1), `HeldOutScorerTest` (4), `CostSweepTest` (4) | guideline text, GUIDE.md's test case replayed with its exact sentences and expected results, the nine Canadian Red Cross guides (page cited on every step, safety points, sentences that must and must not match), wake phrase, both scenario suites with trace assertions, the accuracy table below, the held-out scorer, the cost sweep |
 
 Accuracy on 244 labelled sentences. *Wrong* means the app would say or do something that does
 not fit; *missed* means it did not recognise the sentence and stays quiet or asks.
