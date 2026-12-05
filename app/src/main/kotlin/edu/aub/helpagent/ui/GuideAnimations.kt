@@ -95,6 +95,21 @@ fun GuideVisual(visual: String, modifier: Modifier = Modifier, beatMs: Int? = nu
             "stroke_face" -> strokeFace(t)
             "stroke_arms" -> strokeArms(t)
             "stroke_speech" -> strokeSpeech(t)
+            // added with the Canadian Red Cross guide: allergy, asthma, diabetes, heat
+            "epipen_thigh" -> epipenThigh(t)
+            "inhaler_puff" -> inhalerPuff(t)
+            "sweet_drink" -> sipDrink(t, sweet = true)
+            "cool_drink" -> sipDrink(t, sweet = false)
+            "shade_move" -> shadeMove(t)
+            "cool_fan" -> coolFan(t)
+            // poisoning, drowning, nosebleed, eye injury, bites and stings
+            "move_away" -> moveAway(t)
+            "check_label" -> checkLabel(t)
+            "reach_pole" -> reachPole(t)
+            "nose_pinch" -> nosePinch(t)
+            "eye_flush" -> eyeFlush(t)
+            "eye_cover" -> eyeCover(t)
+            "scrape_stinger" -> scrapeStinger(t)
             else -> pulseCross(t)
         }
     }
@@ -706,6 +721,238 @@ private fun DrawScope.strokeSpeech(t: Float) {
         val wobble = sin((t * 2 + j * 0.3f) * 2 * PI).toFloat() * u * 0.3f
         limb(Offset(b.x - u * 1.8f + j * u * 1.0f, b.y - u * 0.4f + wobble), Offset(b.x - u * 1.2f + j * u * 1.0f, b.y + u * 0.4f - wobble), u * 0.22f, Accent)
     }
+}
+
+/* ---------------- allergy, asthma, diabetes, heat ---------------- */
+
+private val Sun = Color(0xFFFFB300)
+private val Ice = Color(0xFFB3E5FC)
+
+/** An auto-injector is pressed into the outer thigh, clicks, and is held while a ring fills (5 to 10 s). */
+private fun DrawScope.epipenThigh(t: Float) {
+    val thighY = size.height * 0.66f
+    limb(p(0.06f, 0.66f), p(0.94f, 0.66f), u * 3.4f, PatientLight)                       // the thigh, from the side
+    limb(p(0.06f, 0.66f), p(0.94f, 0.66f), u * 0.12f, Patient.copy(alpha = 0.3f))        // seam of the trousers: through clothing is fine
+    val down = phase(t, 0f, 0.3f); val press = if (t in 0.3f..0.4f) wave((t - 0.3f) / 0.1f) else 0f
+    val x = size.width * 0.5f; val tipY = lerp(size.height * 0.08f + u * 4.2f, thighY - u * 1.6f, down) + press * u * 0.4f
+    // the injector: body, orange tip at the bottom (the end that touches the leg)
+    drawRoundRect(Color.White, Offset(x - u * 0.6f, tipY - u * 4.2f), Size(u * 1.2f, u * 4.2f), CornerRadius(u * 0.4f, u * 0.4f))
+    drawRoundRect(ClothEdge, Offset(x - u * 0.6f, tipY - u * 4.2f), Size(u * 1.2f, u * 4.2f), CornerRadius(u * 0.4f, u * 0.4f), style = Stroke(u * 0.1f))
+    drawRoundRect(Color(0xFFFF7043), Offset(x - u * 0.6f, tipY - u * 1.0f), Size(u * 1.2f, u * 1.0f), CornerRadius(u * 0.3f, u * 0.3f))
+    drawRoundRect(Helper, Offset(x - u * 1.0f, tipY - u * 3.4f), Size(u * 2.0f, u * 1.6f), CornerRadius(u * 0.6f, u * 0.6f))   // the helper's fist
+    if (t >= 0.3f) {
+        rings(Offset(x, thighY - u * 1.6f), ((t - 0.3f) * 3f) % 1f)                       // the click
+        // holding: a ring fills while the injector stays in place
+        val hold = phase(t, 0.4f, 0.95f); val c = Offset(size.width * 0.8f, size.height * 0.2f)
+        drawCircle(Ground, u * 1.3f, c, style = Stroke(u * 0.3f))
+        drawArc(Helper, -90f, 360f * hold, false, Offset(c.x - u * 1.3f, c.y - u * 1.3f), Size(u * 2.6f, u * 2.6f), style = Stroke(u * 0.3f, cap = StrokeCap.Round))
+    }
+}
+
+/** Shake, breathe out, then one slow breath in while the inhaler is pressed once. */
+private fun DrawScope.inhalerPuff(t: Float) {
+    val c = p(0.34f, 0.5f); face(c)
+    val mouth = Offset(c.x + u * 0.2f, c.y + u * 1.2f)
+    val shake = if (t < 0.25f) sin(t * 2 * PI * 12).toFloat() * u * 0.4f else 0f
+    val reach = phase(t, 0.25f, 0.45f)
+    val m = Offset(lerp(size.width * 0.8f, mouth.x + u * 1.6f, reach) + shake, lerp(size.height * 0.62f, mouth.y, reach))
+    // the inhaler: an upright canister in an L-shaped holder, mouthpiece towards the face
+    val pressed = if (t in 0.5f..0.6f) u * 0.5f else 0f
+    drawRoundRect(Water, Offset(m.x + u * 0.3f, m.y - u * 3.0f + pressed), Size(u * 1.1f, u * 2.2f), CornerRadius(u * 0.3f, u * 0.3f))
+    drawRoundRect(Patient, Offset(m.x, m.y - u * 1.4f), Size(u * 1.7f, u * 2.0f), CornerRadius(u * 0.3f, u * 0.3f))
+    drawRoundRect(Patient, Offset(m.x - u * 0.9f, m.y - u * 0.3f), Size(u * 1.2f, u * 0.9f), CornerRadius(u * 0.2f, u * 0.2f))
+    if (t < 0.25f) { arrow(Offset(m.x + u * 3.2f, m.y - u * 2.6f), Offset(m.x + u * 3.2f, m.y - u * 0.4f), Helper) }
+    if (t >= 0.5f) {
+        // the puff goes in with the breath
+        for (i in 0..3) { val k = ((t - 0.5f) * 4f + i / 4f) % 1f; drawCircle(Ice.copy(alpha = 1f - k), u * (0.3f + 0.2f * i), Offset(lerp(m.x - u * 0.9f, mouth.x, k), mouth.y + (i - 1.5f) * u * 0.15f)) }
+        // hold the breath: up to 10 seconds
+        val hold = phase(t, 0.62f, 1f); val hc = Offset(size.width * 0.82f, size.height * 0.18f)
+        drawCircle(Ground, u * 1.2f, hc, style = Stroke(u * 0.28f))
+        drawArc(Helper, -90f, 360f * hold, false, Offset(hc.x - u * 1.2f, hc.y - u * 1.2f), Size(u * 2.4f, u * 2.4f), style = Stroke(u * 0.28f, cap = StrokeCap.Round))
+    }
+}
+
+/** A drink sipped slowly: sweet (sugar drops in) for a diabetic emergency, cool water with ice for heat. */
+private fun DrawScope.sipDrink(t: Float, sweet: Boolean) {
+    val c = p(0.5f, 0.6f)
+    val glass = Path().apply { moveTo(c.x - u * 1.5f, c.y - u * 2.2f); lineTo(c.x + u * 1.5f, c.y - u * 2.2f); lineTo(c.x + u * 1.1f, c.y + u * 2.2f); lineTo(c.x - u * 1.1f, c.y + u * 2.2f); close() }
+    val sipped = phase(t, 0.55f, 1f) * 0.35f
+    val top = c.y - u * 1.4f + sipped * u * 4.0f
+    val liquid = Path().apply { moveTo(c.x - u * (1.45f - (top - (c.y - u * 2.2f)) / (u * 4.4f) * 0.4f), top); lineTo(c.x + u * (1.45f - (top - (c.y - u * 2.2f)) / (u * 4.4f) * 0.4f), top); lineTo(c.x + u * 1.1f, c.y + u * 2.2f); lineTo(c.x - u * 1.1f, c.y + u * 2.2f); close() }
+    drawPath(liquid, if (sweet) Color(0xFFFFB74D) else Ice)
+    drawPath(glass, if (sweet) Color(0xFFEF6C00) else Water, style = Stroke(u * 0.18f))
+    limb(Offset(c.x + u * 0.4f, c.y - u * 3.6f), Offset(c.x + u * 0.1f, c.y + u * 1.0f), u * 0.25f, Helper)   // a straw: small sips
+    if (sweet) {
+        // sugar cubes drop in
+        val k = phase(t, 0f, 0.4f)
+        if (t < 0.45f) drawRoundRect(Color.White, Offset(c.x - u * 0.9f, lerp(size.height * 0.02f, top - u * 0.6f, k)), Size(u * 0.9f, u * 0.9f), CornerRadius(u * 0.1f, u * 0.1f))
+        if (t < 0.45f) drawRoundRect(ClothEdge, Offset(c.x - u * 0.9f, lerp(size.height * 0.02f, top - u * 0.6f, k)), Size(u * 0.9f, u * 0.9f), CornerRadius(u * 0.1f, u * 0.1f), style = Stroke(u * 0.08f))
+        if (t in 0.35f..0.6f) rings(Offset(c.x - u * 0.45f, top), ((t - 0.35f) * 4f) % 1f, Helper)
+    } else {
+        for (i in 0..1) drawRoundRect(Color.White.copy(alpha = 0.9f), Offset(c.x - u * (0.9f - i * 1.0f), top + u * 0.2f + i * u * 0.2f), Size(u * 0.8f, u * 0.8f), CornerRadius(u * 0.15f, u * 0.15f))
+    }
+}
+
+/** Out of the sun: the person is walked from the sun into the shade of a tree. */
+private fun DrawScope.shadeMove(t: Float) {
+    ground(0.86f)
+    val g = size.height * 0.86f
+    // the sun, top left, with rays
+    val sun = p(0.14f, 0.2f); drawCircle(Sun, u * 1.2f, sun)
+    for (i in 0..7) { val a = i * 45f + t * 30f; drawLine(Sun.copy(alpha = 0.8f), polar(sun, a, u * 1.6f), polar(sun, a, u * 2.3f), strokeWidth = u * 0.22f, cap = StrokeCap.Round) }
+    // the tree and its shade on the right
+    drawOval(Ground.copy(alpha = 0.9f), Offset(size.width * 0.58f, g - u * 0.4f), Size(size.width * 0.36f, u * 0.8f))
+    limb(Offset(size.width * 0.8f, g), Offset(size.width * 0.8f, g - u * 4.6f), u * 0.8f, Color(0xFF8D6E63))
+    drawCircle(Color(0xFF66BB6A), u * 2.4f, Offset(size.width * 0.8f, g - u * 5.6f))
+    // the person walks across, helped along
+    val walk = phase(t, 0.05f, 0.75f)
+    val x = lerp(size.width * 0.3f, size.width * 0.66f, walk)
+    standing(x, 6f * (1f - walk))
+    if (walk < 1f) arrow(Offset(x + u * 1.6f, g - u * 7.6f), Offset(x + u * 3.8f, g - u * 7.6f), Helper)
+    else rings(Offset(x, g - u * 6.4f), (t * 2f) % 1f, Helper)
+}
+
+/** Cool fast: water poured over them, wrapped ice in the armpit, and fanning. */
+private fun DrawScope.coolFan(t: Float) {
+    ground(); lying()
+    val g = size.height * 0.8f
+    // water falling onto the chest
+    for (i in 0..4) {
+        val k = (t * 2f + i / 5f) % 1f; val x = size.width * (0.36f + i * 0.04f)
+        drawLine(Water.copy(alpha = 1f - k * 0.5f), Offset(x, lerp(size.height * 0.12f, g - u * 2.0f, k)), Offset(x, lerp(size.height * 0.12f, g - u * 2.0f, k) + u * 0.6f), strokeWidth = u * 0.25f, cap = StrokeCap.Round)
+    }
+    // wrapped ice pack at the armpit (near the shoulder)
+    drawRoundRect(Cloth, Offset(size.width * 0.27f, g - u * 2.4f), Size(u * 1.6f, u * 1.0f), CornerRadius(u * 0.3f, u * 0.3f))
+    drawRoundRect(Ice, Offset(size.width * 0.27f + u * 0.3f, g - u * 2.3f), Size(u * 1.0f, u * 0.6f), CornerRadius(u * 0.2f, u * 0.2f))
+    // a fan waved above the legs, with moving air
+    val fan = Offset(size.width * 0.74f, size.height * 0.24f); val swing = sin(t * 2 * PI * 2).toFloat() * 25f
+    rotate(swing, fan) { drawArc(Helper, 200f, 140f, true, Offset(fan.x - u * 1.8f, fan.y - u * 1.4f), Size(u * 3.6f, u * 3.6f)) }
+    limb(fan, Offset(fan.x + u * 0.4f, fan.y + u * 1.6f), u * 0.3f, Helper)
+    for (i in 0..2) { val k = (t * 1.5f + i / 3f) % 1f; val y = g - u * (2.6f + i * 0.7f); drawLine(Ice.copy(alpha = 1f - k), Offset(lerp(size.width * 0.7f, size.width * 0.5f, k), y), Offset(lerp(size.width * 0.7f, size.width * 0.5f, k) - u * 1.0f, y), strokeWidth = u * 0.2f, cap = StrokeCap.Round) }
+}
+
+/* ---------------- poisoning, drowning, nosebleed, eye, bites ---------------- */
+
+/** A danger sign on the left (fumes, an animal, insects); the person is walked away from it, to the right. */
+private fun DrawScope.moveAway(t: Float) {
+    ground(0.86f)
+    val g = size.height * 0.86f
+    val c = p(0.16f, 0.5f); val k = 1f + 0.06f * wave(t)
+    val tri = Path().apply { moveTo(c.x, c.y - u * 1.8f * k); lineTo(c.x + u * 1.9f * k, c.y + u * 1.5f * k); lineTo(c.x - u * 1.9f * k, c.y + u * 1.5f * k); close() }
+    drawPath(tri, Accent); limb(Offset(c.x, c.y - u * 0.7f), Offset(c.x, c.y + u * 0.4f), u * 0.4f, Color.White); drawCircle(Color.White, u * 0.25f, Offset(c.x, c.y + u * 0.95f))
+    // fumes drifting from the danger
+    for (i in 0..2) { val q = (t + i / 3f) % 1f; drawCircle(PatientLight.copy(alpha = (1f - q) * 0.6f), u * (0.5f + q), Offset(c.x + u * (0.6f + q * 2f), c.y - u * (2.4f + q * 2.2f))) }
+    val walk = phase(t, 0.05f, 0.75f)
+    val x = lerp(size.width * 0.38f, size.width * 0.76f, walk)
+    standing(x, -6f * (1f - walk))
+    if (walk < 1f) arrow(Offset(x + u * 1.6f, g - u * 7.6f), Offset(x + u * 3.8f, g - u * 7.6f), Helper)
+    else rings(Offset(x, g - u * 6.4f), (t * 2f) % 1f, Helper)
+}
+
+/** A pill bottle is turned so its label can be read: what was taken, and how much. */
+private fun DrawScope.checkLabel(t: Float) {
+    val c = p(0.42f, 0.56f)
+    drawRoundRect(Color(0xFFFF8A65), Offset(c.x - u * 1.6f, c.y - u * 2.6f), Size(u * 3.2f, u * 5.0f), CornerRadius(u * 0.5f, u * 0.5f))
+    drawRoundRect(Color.White, Offset(c.x - u * 1.9f, c.y - u * 3.6f), Size(u * 3.8f, u * 1.2f), CornerRadius(u * 0.3f, u * 0.3f))
+    drawRoundRect(Color.White, Offset(c.x - u * 1.3f, c.y - u * 1.4f), Size(u * 2.6f, u * 2.6f), CornerRadius(u * 0.2f, u * 0.2f))
+    for (i in 0..2) limb(Offset(c.x - u * 0.9f, c.y - u * (0.8f - i * 0.75f)), Offset(c.x + u * (0.9f - i * 0.4f), c.y - u * (0.8f - i * 0.75f)), u * 0.22f, Patient)
+    // a magnifying glass moves over the label
+    val m = Offset(c.x + u * (-0.4f + wave(t) * 1.0f), c.y - u * (0.2f - wave(t) * 0.4f))
+    drawCircle(Helper, u * 1.3f, m, style = Stroke(u * 0.3f))
+    limb(polar(m, 45f, u * 1.3f), polar(m, 45f, u * 3.2f), u * 0.45f, Helper)
+}
+
+/** From the edge, a pole is held out to the person in the water. Nobody goes in. */
+private fun DrawScope.reachPole(t: Float) {
+    val waterY = size.height * 0.6f
+    drawRect(Water.copy(alpha = 0.25f), Offset(size.width * 0.4f, waterY), Size(size.width * 0.6f, size.height - waterY))
+    for (i in 0..2) { val x = size.width * (0.45f + i * 0.18f) + sin((t + i * 0.3f) * 2 * PI).toFloat() * u * 0.3f; drawArc(Water, 200f, 140f, false, Offset(x, waterY - u * 0.4f), Size(u * 2.0f, u * 0.8f), style = Stroke(u * 0.18f)) }
+    // the edge and the helper on it
+    drawRect(Ground, Offset(0f, waterY - u * 0.2f), Size(size.width * 0.4f, size.height - waterY + u * 0.2f))
+    val hip = Offset(size.width * 0.2f, waterY - u * 2.6f)
+    limb(Offset(size.width * 0.18f, waterY - u * 0.2f), hip, u * 1.1f, Helper)
+    val shoulder = polar(hip, 300f, u * 2.6f); limb(hip, shoulder, u * 1.5f, Helper); drawCircle(Helper, u * 0.8f, polar(shoulder, 300f, u * 1.3f))
+    val reach = phase(t, 0f, 0.5f)
+    val tip = Offset(lerp(size.width * 0.5f, size.width * 0.72f, reach), waterY - u * 0.6f)
+    limb(shoulder, Offset(shoulder.x + u * 1.6f, shoulder.y + u * 0.6f), u * 0.55f, Helper)
+    limb(Offset(shoulder.x + u * 1.4f, shoulder.y + u * 0.5f), tip, u * 0.35f, Color(0xFF8D6E63))
+    // the person in the water: head and a raised arm grabbing the pole
+    val bob = sin(t * 2 * PI * 2).toFloat() * u * 0.2f
+    val head = Offset(size.width * 0.8f, waterY - u * 0.3f + bob)
+    drawCircle(Patient, u * 0.8f, head)
+    limb(Offset(head.x - u * 0.5f, head.y + u * 0.3f), if (reach >= 1f) tip else Offset(head.x - u * 1.0f, head.y - u * 1.6f), u * 0.5f, Patient)
+    if (reach >= 1f) rings(tip, (t * 2f) % 1f, Helper)
+}
+
+/** Sitting, head slightly forward, the soft part of the nose pinched; a ring fills for 10 to 15 minutes. */
+private fun DrawScope.nosePinch(t: Float) {
+    val c = p(0.4f, 0.52f); face(c)
+    // a small red drop under the nose, and the forward tilt shown by an arrow
+    drawCircle(Accent.copy(alpha = 0.8f), u * 0.3f, Offset(c.x + u * 0.1f, c.y + u * 0.9f))
+    val pinch = phase(t, 0f, 0.3f)
+    val nose = Offset(c.x + u * 0.1f, c.y + u * 0.2f)
+    // the nose, and a hand coming up from below: thumb and finger close on the soft part of it
+    drawOval(Patient, Offset(nose.x - u * 0.45f, nose.y - u * 0.9f), Size(u * 0.9f, u * 1.4f))
+    val gap = lerp(u * 1.6f, u * 0.55f, pinch)
+    val wrist = Offset(nose.x + u * 2.6f, nose.y + u * 3.6f)
+    limb(wrist, Offset(nose.x + u * 0.4f, nose.y + u * 1.4f), u * 1.3f, Helper)
+    limb(Offset(nose.x + u * 0.4f, nose.y + u * 1.4f), Offset(nose.x - gap, nose.y), u * 0.55f, Helper)
+    limb(Offset(nose.x + u * 0.4f, nose.y + u * 1.4f), Offset(nose.x + gap, nose.y), u * 0.55f, Helper)
+    if (pinch >= 1f) rings(nose, (t * 2f) % 1f, Helper)
+    arrow(Offset(c.x + u * 3.4f, c.y - u * 2.6f), Offset(c.x + u * 3.8f, c.y - u * 0.8f), Helper)
+    val hold = phase(t, 0.3f, 1f); val hc = Offset(size.width * 0.82f, size.height * 0.72f)
+    drawCircle(Ground, u * 1.2f, hc, style = Stroke(u * 0.28f))
+    drawArc(Helper, -90f, 360f * hold, false, Offset(hc.x - u * 1.2f, hc.y - u * 1.2f), Size(u * 2.4f, u * 2.4f), style = Stroke(u * 0.28f, cap = StrokeCap.Round))
+}
+
+/** Water runs gently across the eye from the inner corner outwards, away from the other eye. */
+private fun DrawScope.eyeFlush(t: Float) {
+    val c = p(0.5f, 0.55f)
+    drawOval(PatientLight, Offset(c.x - u * 3.4f, c.y - u * 1.8f), Size(u * 6.8f, u * 3.6f))
+    drawOval(Color.White, Offset(c.x - u * 2.2f, c.y - u * 1.0f), Size(u * 4.4f, u * 2.0f))
+    drawCircle(Patient, u * 0.8f, c); drawCircle(Color.Black.copy(alpha = 0.7f), u * 0.35f, c)
+    // a gentle stream: from the inner corner (left), off to the outer side (right)
+    for (i in 0..5) {
+        val k = (t * 1.5f + i / 6f) % 1f
+        val x = lerp(c.x - u * 2.6f, c.x + u * 3.8f, k); val y = c.y - u * 1.6f + k * k * u * 3.8f
+        drawCircle(Water.copy(alpha = 1f - k * 0.6f), u * 0.28f, Offset(x, y))
+    }
+    arrow(Offset(c.x - u * 2.0f, size.height * 0.14f), Offset(c.x + u * 2.0f, size.height * 0.14f), Water)
+}
+
+/** Lying still, something stuck in the eye padded around, and both eyes lightly covered. */
+private fun DrawScope.eyeCover(t: Float) {
+    val c = p(0.5f, 0.52f); face(c)
+    val cover = phase(t, 0.2f, 0.7f)
+    for (dx in listOf(-1f, 1f)) {
+        val e = Offset(c.x + dx * u * 1.0f, c.y - u * 0.7f)
+        drawRoundRect(Cloth.copy(alpha = cover), Offset(e.x - u * 0.9f, e.y - u * 0.6f), Size(u * 1.8f, u * 1.2f), CornerRadius(u * 0.5f, u * 0.5f))
+        drawRoundRect(ClothEdge.copy(alpha = cover), Offset(e.x - u * 0.9f, e.y - u * 0.6f), Size(u * 1.8f, u * 1.2f), CornerRadius(u * 0.5f, u * 0.5f), style = Stroke(u * 0.1f))
+    }
+    // the object stays in: a red "do not pull" mark next to it
+    val obj = Offset(c.x - u * 1.0f, c.y - u * 0.7f)
+    val end = Offset(obj.x - u * 0.8f, obj.y - u * 2.2f)
+    limb(obj, end, u * 0.25f, Patient)
+    // padding around the object keeps it from moving
+    drawRoundRect(Cloth, Offset(obj.x - u * 1.4f, obj.y - u * 1.3f), Size(u * 1.2f, u * 0.6f), CornerRadius(u * 0.3f, u * 0.3f))
+    drawRoundRect(ClothEdge, Offset(obj.x - u * 1.4f, obj.y - u * 1.3f), Size(u * 1.2f, u * 0.6f), CornerRadius(u * 0.3f, u * 0.3f), style = Stroke(u * 0.08f))
+    // a pulling hand at its end, crossed out: never pull it out
+    drawRoundRect(Helper.copy(alpha = 0.8f), Offset(end.x - u * 0.6f, end.y - u * 1.2f), Size(u * 1.2f, u * 0.9f), CornerRadius(u * 0.4f, u * 0.4f))
+    forbidden(Offset(end.x, end.y - u * 0.7f), u * 1.5f, t)
+}
+
+/** The edge of a card is drawn sideways across the skin to scrape a stinger out. */
+private fun DrawScope.scrapeStinger(t: Float) {
+    limb(p(0.06f, 0.6f), p(0.94f, 0.6f), u * 3.4f, PatientLight)
+    val s = Offset(size.width * 0.5f, size.height * 0.6f - u * 1.6f)
+    val gone = t > 0.55f
+    drawCircle(Accent.copy(alpha = 0.35f), u * 0.9f, Offset(s.x, s.y + u * 0.3f))
+    if (!gone) limb(s, Offset(s.x + u * 0.2f, s.y - u * 1.0f), u * 0.2f, Color.Black.copy(alpha = 0.8f))
+    else { val q = phase(t, 0.55f, 0.8f); limb(Offset(s.x + u * (1.6f + q * 2f), s.y - u * 1.6f), Offset(s.x + u * (1.9f + q * 2f), s.y - u * 2.4f), u * 0.2f, Color.Black.copy(alpha = 1f - q)) }
+    val x = lerp(size.width * 0.22f, size.width * 0.72f, phase(t, 0.1f, 0.6f))
+    drawRoundRect(Water, Offset(x - u * 0.25f, s.y - u * 2.8f), Size(u * 0.5f, u * 2.9f), CornerRadius(u * 0.15f, u * 0.15f))
+    drawRoundRect(Helper, Offset(x - u * 0.7f, s.y - u * 3.6f), Size(u * 1.4f, u * 1.1f), CornerRadius(u * 0.5f, u * 0.5f))
+    if (t < 0.6f) arrow(Offset(x + u * 1.0f, s.y - u * 3.2f), Offset(x + u * 2.8f, s.y - u * 3.2f), Helper)
 }
 
 /* ---------------- food and drink, fallback ---------------- */

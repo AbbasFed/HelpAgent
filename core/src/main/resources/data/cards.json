@@ -1,5 +1,5 @@
 {
-  "notice": "The step-by-step guides follow the 2024 American Heart Association and American Red Cross Guidelines for First Aid (Circulation 2024;150(24), doi:10.1161/CIR.0000000000001281), paraphrased for lay rescuers. CPR and choking follow AHA basic life support and are not covered by that document. The cards are demo content. None of it has been reviewed by a medical professional. Have it reviewed before any real use. The guided checks (responding, breathing, stroke and chest-pain questions) follow the same sources: check responsiveness and normal breathing first, and when unsure whether someone breathes normally, start compressions.",
+  "notice": "The step-by-step guides follow the 2024 American Heart Association and American Red Cross Guidelines for First Aid (Circulation 2024;150(24), doi:10.1161/CIR.0000000000001281), paraphrased for lay rescuers. CPR and choking follow AHA basic life support and are not covered by that document. The cards are demo content. None of it has been reviewed by a medical professional. Have it reviewed before any real use. The guided checks (responding, breathing, stroke and chest-pain questions) follow the same sources: check responsiveness and normal breathing first, and when unsure whether someone breathes normally, start compressions. The allergic reaction, asthma, diabetic emergency, heat illness, poisoning, drowning, nosebleed, eye injury and bite or sting guides follow the Canadian Red Cross Comprehensive Guide for First Aid & CPR (page numbers on each step), paraphrased, also not reviewed by a medical professional.",
   "cards": [
     {
       "id": "scene_safety",
@@ -338,12 +338,21 @@
         "fever"
       ],
       "except": [
-        "blood sugar",
+        "bleeding from her nose",
+        "bleeding from his nose",
+        "bleeding from the nose",
+        "bleeding from their nose",
+        "blood donation",
+        "blood from her nose",
+        "blood from his nose",
+        "blood from the nose",
         "blood pressure",
+        "blood sugar",
         "blood test",
         "blood tests",
         "blood type",
-        "blood donation"
+        "nose bleeding",
+        "nose is bleeding"
       ]
     },
     {
@@ -511,6 +520,465 @@
           "title": "Stay with them",
           "text": "Stay with them and keep watching. If they stop responding, open Not responding.",
           "visual": "breathing"
+        }
+      ],
+      "except": [
+        "heat stroke",
+        "sun stroke"
+      ]
+    },
+    {
+      "id": "allergic_reaction",
+      "title": "Severe allergic reaction",
+      "urgent": true,
+      "keywords": [
+        "allergic reaction",
+        "allergic",
+        "allergy",
+        "allergies",
+        "anaphylaxis",
+        "anaphylactic",
+        "epipen",
+        "epi pen",
+        "epi-pen",
+        "auto-injector",
+        "auto injector",
+        "epinephrine",
+        "lips are swelling",
+        "lips swelling",
+        "swollen lips",
+        "lip is swelling",
+        "tongue is swelling",
+        "swollen tongue",
+        "tongue swelling",
+        "throat is swelling",
+        "throat swelling",
+        "throat is closing",
+        "face is swelling",
+        "swollen face"
+      ],
+      "say": "Move them away from what caused it and keep them calm. If their lips, tongue or throat swell or they struggle to breathe, help them use their own auto-injector, such as an EpiPen, firmly in the outer thigh. Help them into a comfortable position. If they're no better after five minutes and have a second injector, use it in the other thigh. If the dispatcher told you something different, follow the dispatcher.",
+      "steps": [
+        {
+          "title": "Stop the contact",
+          "text": "Move them away from what caused the reaction, if you can, and keep them calm.",
+          "visual": "sit_rest",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 81: calm and reassure the person; have them avoid further contact with the allergen."
+        },
+        {
+          "title": "Use their auto-injector",
+          "text": "If their lips, tongue or throat swell, or they struggle to breathe, help them use their own auto-injector (such as an EpiPen) firmly against the outer thigh until it clicks. Hold it as the label says, usually 5 to 10 s.",
+          "visual": "epipen_thigh",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 83: help the person use their epinephrine auto-injector in the middle of the outer thigh and hold it in place, usually 5 to 10 seconds."
+        },
+        {
+          "title": "Comfortable position",
+          "text": "Help them into a comfortable position and reassure them. Keep the used injector to give to the responders.",
+          "visual": "sit_rest",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 83: reassure the person, help them into a comfortable position; the used injector goes with them to hospital."
+        },
+        {
+          "title": "Second dose after 5 minutes",
+          "text": "If they are no better after 5 minutes and have a second injector, use it in the other thigh. If they stop responding, open Not breathing. If the dispatcher told you something different, follow the dispatcher.",
+          "visual": "clock",
+          "timerS": 300,
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 83: if no improvement 5 minutes after the first dose and help has not arrived, a second dose in the other leg."
+        }
+      ]
+    },
+    {
+      "id": "asthma",
+      "title": "Asthma attack",
+      "urgent": true,
+      "keywords": [
+        "asthma",
+        "asthmatic",
+        "asthma attack",
+        "inhaler",
+        "puffer",
+        "wheezing",
+        "wheezes",
+        "wheeze"
+      ],
+      "say": "Move them away from whatever set it off, if it's safe, and help them into a comfortable position. Help them use their own reliever inhaler. If they still can't speak in full sentences or get worse, tell me. If the dispatcher told you something different, follow the dispatcher.",
+      "steps": [
+        {
+          "title": "Away from the trigger",
+          "text": "If something around them set it off, like smoke or dust, move them away from it if it is safe to do so.",
+          "visual": "shade_move",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 79: eliminate any asthma triggers if possible, moving the person away from the area if it is safe."
+        },
+        {
+          "title": "Comfortable position",
+          "text": "Help them into a comfortable position and reassure them.",
+          "visual": "sit_rest",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 79: help the person into a comfortable position and provide reassurance."
+        },
+        {
+          "title": "Their reliever inhaler",
+          "text": "Help them use their own reliever inhaler: shake it, take off the cap, breathe out, then press it once while taking one slow, full breath, and hold the breath for up to 10 seconds. Use their spacer if they have one.",
+          "visual": "inhaler_puff",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 79 to 80: help the person take their prescribed quick-relief medication; how to use an inhaler, with or without a spacer."
+        },
+        {
+          "title": "Not better?",
+          "text": "If they still struggle to breathe, can only say a few words, or aren't better after the inhaler, tell me. If they stop responding, open Not breathing. If the dispatcher said otherwise, follow the dispatcher.",
+          "visual": "warning_signs",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 79: get help if the person is struggling to breathe, does not improve after their medication, or becomes unresponsive."
+        }
+      ]
+    },
+    {
+      "id": "diabetic",
+      "title": "Diabetic emergency",
+      "urgent": true,
+      "keywords": [
+        "diabetic",
+        "diabetes",
+        "low sugar",
+        "low blood sugar",
+        "sugar is low",
+        "sugar is high",
+        "blood sugar",
+        "hypo",
+        "hypoglycemia",
+        "hypoglycaemia",
+        "insulin",
+        "sugar dropped",
+        "sugar crash"
+      ],
+      "say": "Only if they are awake and can swallow safely, give them sugar: glucose tablets, candy, juice, or a regular soft drink, about 15 to 20 grams. If they are not fully awake or can't swallow, give nothing by mouth and put them on their side. Never give insulin. If the dispatcher told you something different, follow the dispatcher.",
+      "steps": [
+        {
+          "title": "Awake? Give sugar",
+          "text": "Only if they can answer you and swallow safely: give about 15 to 20 grams of sugar (check the label), such as glucose tablets, candy, juice, a regular (not diet) soft drink, or a spoon of sugar in water.",
+          "visual": "sweet_drink",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 129: if the person can follow simple commands and swallow safely, offer 15 to 20 grams of sugar; forms listed in order of preference."
+        },
+        {
+          "title": "Wait 10 minutes",
+          "text": "Watch them for 10 minutes. If they are not better or get worse, tell me, and give more sugar only if it is still safe.",
+          "visual": "clock",
+          "timerS": 600,
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 129: monitor for 10 minutes; if no improvement, get help and give more sugar if still safe."
+        },
+        {
+          "title": "Not awake? Nothing by mouth",
+          "text": "If they can't follow simple instructions, can't swallow safely, or have a seizure, give nothing to eat or drink, put them on their side, and tell me.",
+          "visual": "no_food",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 128: if the person cannot follow simple commands, swallow safely, or is unresponsive, get help and place them in the recovery position."
+        },
+        {
+          "title": "Never give insulin",
+          "text": "Never give them insulin. Only a medical professional can decide that. If the dispatcher told you something different, follow the dispatcher.",
+          "visual": "warning_signs",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 129: do not give the person insulin."
+        }
+      ]
+    },
+    {
+      "id": "heat_illness",
+      "title": "Heat stroke or heat exhaustion",
+      "urgent": true,
+      "keywords": [
+        "heat stroke",
+        "heatstroke",
+        "sunstroke",
+        "sun stroke",
+        "heat exhaustion",
+        "overheated",
+        "overheating",
+        "too much sun",
+        "collapsed in the heat",
+        "too hot in the sun"
+      ],
+      "say": "Move them into the shade or somewhere cool and loosen tight clothing. Cool them fast: pour cool water over them, put wet cloths on the chest and fan them, and put wrapped ice or cold packs in the armpits. Keep cooling until they improve or help arrives. Give small sips of cool water only if they are awake and can swallow. If the dispatcher told you something different, follow the dispatcher.",
+      "steps": [
+        {
+          "title": "Into the shade",
+          "text": "Move them into the shade or somewhere cooler, and loosen any tight or heavy clothing.",
+          "visual": "shade_move",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 141 to 142: move the person to a cooler environment; loosen tight clothing."
+        },
+        {
+          "title": "Cool them fast",
+          "text": "Pour cool water over their clothes, put wet cloths on their chest and fan them. Put ice or cold packs, wrapped in a cloth, in the armpits and on the chest.",
+          "visual": "cool_fan",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 142: lower the temperature quickly: cool water on clothing or cloths on the chest with fanning, ice or cold packs to the armpits and chest."
+        },
+        {
+          "title": "Keep cooling",
+          "text": "Keep cooling them until they get better or the responders arrive.",
+          "visual": "cool_fan",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 142: continue rapid cooling until the person improves or help arrives."
+        },
+        {
+          "title": "Sips only if awake",
+          "text": "If they are awake and can swallow, give small sips of cool water or a sports drink. If they are confused or stop responding, tell me at once. If the dispatcher told you something different, follow the dispatcher.",
+          "visual": "cool_drink",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 141 to 142: if responsive and able to swallow, slowly sip a cool drink; confusion or loss of responsiveness means a life-threatening emergency."
+        }
+      ]
+    },
+    {
+      "id": "poisoning",
+      "title": "Poisoning or overdose",
+      "urgent": true,
+      "keywords": [
+        "poisoned",
+        "poisoning",
+        "poison",
+        "overdose",
+        "overdosed",
+        "took too many pills",
+        "too many pills",
+        "swallowed pills",
+        "swallowed some pills",
+        "drank bleach",
+        "swallowed bleach",
+        "drank chlorine",
+        "swallowed chemicals",
+        "drank chemicals",
+        "drank poison",
+        "swallowed poison",
+        "carbon monoxide",
+        "gas leak",
+        "fumes",
+        "drug overdose",
+        "heroin",
+        "fentanyl",
+        "opioid",
+        "opioids"
+      ],
+      "except": [
+        "poison ivy",
+        "poison oak"
+      ],
+      "say": "Get them away from the poison, and into fresh air if it is a gas, without going into danger yourself. Find out what they took and keep the container. Don't make them vomit and give nothing to eat or drink. If they are not breathing, open Not breathing. If the dispatcher said otherwise, follow the dispatcher.",
+      "steps": [
+        {
+          "title": "Away from the poison",
+          "text": "Move them, or the poison, away from each other. For gas or fumes, get them into fresh air, but don't go into a dangerous area yourself.",
+          "visual": "move_away",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 158 to 159: limit further exposure; get the person into fresh air without entering a hazardous atmosphere."
+        },
+        {
+          "title": "What did they take?",
+          "text": "Look for the container or packet and ask the people around what was taken and how much. Keep it to show the responders.",
+          "visual": "check_label",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 158 and 164: check the packaging, find out from others what was taken, and give that information to the responders."
+        },
+        {
+          "title": "Don't make them vomit",
+          "text": "Don't make them vomit, and give nothing to eat or drink unless the dispatcher tells you to.",
+          "visual": "no_food",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 158: induce vomiting only if told to by the dispatcher or poison centre; nothing to eat or drink unless told to."
+        },
+        {
+          "title": "Not responding?",
+          "text": "If they are not breathing, open Not breathing and start CPR. If they breathe but don't respond, put them on their side and keep watching. If the dispatcher said otherwise, follow the dispatcher.",
+          "visual": "recovery_final",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 158 and 165: if the person is not breathing, start CPR; stay with them and keep caring until help arrives."
+        }
+      ]
+    },
+    {
+      "id": "drowning",
+      "title": "Drowning",
+      "urgent": true,
+      "keywords": [
+        "drowning",
+        "drowned",
+        "drown",
+        "drowns",
+        "nearly drowned",
+        "almost drowned",
+        "pulled him out of the water",
+        "pulled her out of the water",
+        "pulled them out of the water",
+        "fell in the water",
+        "fell into the water",
+        "fell in the pool",
+        "fell into the pool",
+        "fell into the sea",
+        "under the water",
+        "underwater"
+      ],
+      "say": "Don't go into the water yourself unless you are trained. Talk to them, throw them something that floats, or reach with a pole or branch. Once they are out, check if they respond and breathe; if they are not breathing, open Not breathing. If the water was cold, keep them warm. If the dispatcher said otherwise, follow the dispatcher.",
+      "steps": [
+        {
+          "title": "Talk, throw, reach",
+          "text": "Don't go into the water unless you are trained. Tell them to grab something, throw them a rope or anything that floats, or reach with a pole or branch.",
+          "visual": "reach_pole",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 152 to 153: remove the person quickly and safely without putting yourself in danger: talk, throw, reach; never enter the water without training."
+        },
+        {
+          "title": "Breathing?",
+          "text": "Once they are out, check if they respond and breathe. If they are not breathing, open Not breathing and start CPR.",
+          "visual": "breathing",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 153: for an unresponsive drowning person, if they are not breathing, begin CPR."
+        },
+        {
+          "title": "Keep them warm",
+          "text": "If the water was cold, take off wet clothes if you can and cover them, with something underneath them too. If the dispatcher said otherwise, follow the dispatcher.",
+          "visual": "blanket",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 152: any person rescued from cold water should be cared for as for hypothermia."
+        }
+      ]
+    },
+    {
+      "id": "nosebleed",
+      "title": "Nosebleed",
+      "urgent": false,
+      "keywords": [
+        "nosebleed",
+        "nose bleed",
+        "nose is bleeding",
+        "nose bleeding",
+        "bleeding from the nose",
+        "bleeding from his nose",
+        "bleeding from her nose",
+        "bleeding from their nose",
+        "blood from his nose",
+        "blood from her nose",
+        "blood from the nose"
+      ],
+      "say": "Have them sit with the head slightly forward and pinch the soft part of the nose for 10 to 15 minutes. Don't pinch it if the bleeding started after a hard hit to the head; tell me instead. If the dispatcher said otherwise, follow the dispatcher.",
+      "steps": [
+        {
+          "title": "Sit, head forward",
+          "text": "Have them sit with the head slightly forward, so the blood doesn't run down the throat.",
+          "visual": "nose_pinch",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 96: have the person sit with the head slightly forward."
+        },
+        {
+          "title": "Pinch 10 to 15 minutes",
+          "text": "Pinch the soft part of the nose for 10 to 15 minutes without letting go. If it started after a hard hit to the head, don't pinch, and tell me.",
+          "visual": "nose_pinch",
+          "timerS": 600,
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 96: pinch the nostrils for 10 to 15 minutes; do not pinch if caused by a severe head injury."
+        },
+        {
+          "title": "Leave it alone",
+          "text": "Once it stops, they should not rub, blow or pick the nose, or it can start again.",
+          "visual": "no_rub",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 96: avoid rubbing, blowing or picking the nose, which could start the bleeding again."
+        },
+        {
+          "title": "Tell me if",
+          "text": "Tell me if it bleeds for more than 15 minutes, followed a head injury, or they lose a lot of blood. If they stop responding, put them on their side. If the dispatcher said otherwise, follow the dispatcher.",
+          "visual": "warning_signs",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 96: get help if the bleeding lasts more than 15 minutes, follows a head injury or is heavy; recovery position if unresponsive."
+        }
+      ]
+    },
+    {
+      "id": "eye_injury",
+      "title": "Eye injury",
+      "urgent": true,
+      "keywords": [
+        "eye injury",
+        "injured his eye",
+        "injured her eye",
+        "hurt his eye",
+        "hurt her eye",
+        "in his eye",
+        "in her eye",
+        "in my eye",
+        "in their eye",
+        "in the eye",
+        "in his eyes",
+        "in her eyes",
+        "in the eyes",
+        "poked his eye",
+        "poked her eye",
+        "eye is bleeding",
+        "eye is burning"
+      ],
+      "say": "Don't touch, rub or press on the eye. For a chemical, rinse the eye under gently running water, away from the other eye, for at least 15 minutes. If something is stuck in the eye, don't pull it out: keep them still and lightly cover both eyes. If the dispatcher said otherwise, follow the dispatcher.",
+      "steps": [
+        {
+          "title": "Don't press or rub",
+          "text": "Don't touch, rub or press on the eye. That can make the damage worse.",
+          "visual": "no_rub",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 98: avoid touching the eye or putting pressure on or around it."
+        },
+        {
+          "title": "Chemical? Rinse 15 minutes",
+          "text": "If a chemical got in, rinse the eye under gently running water, letting it run away from the other eye, for at least 15 minutes, and tell me.",
+          "visual": "eye_flush",
+          "timerS": 900,
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 99: flush with running water away from the unaffected eye for at least 15 minutes or until help arrives."
+        },
+        {
+          "title": "Dust or grit",
+          "text": "For dust or grit, have them blink several times, then gently rinse with running water. If it stays in, they need a doctor.",
+          "visual": "eye_flush",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 99: blinking and tears may wash it out; flush with running water; seek medical attention if it remains."
+        },
+        {
+          "title": "Something stuck in it",
+          "text": "If something is stuck in the eye, don't pull it out. Lay them on their back, keep them still, pad around the object and lightly cover both eyes. If the dispatcher said otherwise, follow the dispatcher.",
+          "visual": "eye_cover",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 99: for an impaled object, have the person lie still, stabilise the object with bulky dressings, and cover both eyes."
+        }
+      ]
+    },
+    {
+      "id": "bites_stings",
+      "title": "Bite or sting",
+      "urgent": false,
+      "keywords": [
+        "bitten",
+        "dog bite",
+        "dog bit",
+        "cat bite",
+        "cat bit",
+        "animal bite",
+        "animal bit",
+        "snake bite",
+        "snakebite",
+        "snake bit",
+        "bitten by a snake",
+        "bitten by a dog",
+        "stung",
+        "bee sting",
+        "wasp sting",
+        "stinger",
+        "insect sting",
+        "insect bite"
+      ],
+      "say": "Get them away from the animal, snake or insects without putting yourself in danger, and don't try to catch it. If a stinger is in the skin, scrape it out with the edge of a card. Wash the bite or sting with clean running water and cover it. For a snakebite, keep the bitten part still and level with the heart and tell me. If the dispatcher said otherwise, follow the dispatcher.",
+      "steps": [
+        {
+          "title": "Get away safely",
+          "text": "Get them away from the animal, snake or insects without putting yourself in danger. Don't try to catch it, but remember what it looked like.",
+          "visual": "move_away",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 166 and 171: get the person away safely; do not capture the animal or handle a snake; remember what it looks like."
+        },
+        {
+          "title": "Stinger? Scrape it out",
+          "text": "If a stinger is still in the skin, scrape it away sideways with the edge of a plastic card.",
+          "visual": "scrape_stinger",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 168: remove a stinger by scraping it away from the skin with a plastic card."
+        },
+        {
+          "title": "Wash and cover",
+          "text": "Wash the bite or sting with clean running water, then cover it with a clean dressing. If it bleeds heavily, press on it and open Bleeding.",
+          "visual": "cool_water",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 166 to 168: wash with clean running water and cover; for heavy bleeding, care for the bleeding first."
+        },
+        {
+          "title": "Snakebite",
+          "text": "For a snakebite, keep the bitten part still and level with the heart, take off rings or anything tight near it, and tell me, even if you're not sure the snake was venomous.",
+          "visual": "remove_rings",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 171: keep the site still and level with the heart, remove jewellery or tight clothing, and get help even if unsure the snake was venomous."
+        },
+        {
+          "title": "Watch for a reaction",
+          "text": "Wrapped ice can ease swelling from a sting. If their lips, tongue or throat swell or breathing gets hard, open Severe allergic reaction. If the dispatcher said otherwise, follow the dispatcher.",
+          "visual": "ice_cloth",
+          "why": "Canadian Red Cross, Comprehensive Guide for First Aid & CPR, p. 167 to 168: ice or a cold pack with a cloth between it and the skin; watch for an allergic reaction or anaphylaxis."
         }
       ]
     },
@@ -1073,14 +1541,6 @@
       "toothache",
       "tooth ache",
       "tooth hurts",
-      "diabetes",
-      "diabetic",
-      "blood sugar",
-      "sugar is high",
-      "sugar is low",
-      "allergy",
-      "allergies",
-      "allergic",
       "flu",
       "cough",
       "coughing",

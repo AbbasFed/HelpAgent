@@ -44,6 +44,9 @@ object GuideVisuals {
         "tourniquet", "pressure_bandage", "ice_cloth", "burn_size", "no_restrain", "chew_tablet",
         "warning_signs", "limb_colour", "leg_cross", "insulate", "warm_drink", "no_rub",
         "ask_dispatcher", "stroke_face", "stroke_arms", "stroke_speech",
+        // added with the Canadian Red Cross Comprehensive Guide: allergy, asthma, diabetes, heat
+        "epipen_thigh", "inhaler_puff", "sweet_drink", "cool_drink", "shade_move", "cool_fan",
+        "move_away", "check_label", "reach_pole", "nose_pinch", "eye_flush", "eye_cover", "scrape_stinger",
     )
 }
 

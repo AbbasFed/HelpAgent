@@ -9,6 +9,15 @@ internal enum class AnimationGroup(val title: String) {
     BLEEDING("Bleeding"),
     SEIZURE("Seizure"),
     BURNS("Burns"),
+    ALLERGY("Allergic reaction"),
+    ASTHMA("Asthma"),
+    DIABETES("Diabetic emergency"),
+    HEAT("Heat illness"),
+    POISONING("Poisoning or overdose"),
+    DROWNING("Drowning"),
+    NOSEBLEED("Nosebleed"),
+    EYE("Eye injury"),
+    BITES("Bites and stings"),
 }
 
 internal data class AnimationClip(
@@ -40,6 +49,19 @@ internal object AnimationLibrary {
         AnimationClip("cushion_head", AnimationGroup.SEIZURE, "Cushion the head", "padding pillow"),
         AnimationClip("cool_water", AnimationGroup.BURNS, "Cool a burn with running water"),
         AnimationClip("cover_cloth", AnimationGroup.BURNS, "Cover a burn loosely", "dressing"),
+        AnimationClip("epipen_thigh", AnimationGroup.ALLERGY, "Use an auto-injector in the outer thigh", "epipen epinephrine anaphylaxis"),
+        AnimationClip("inhaler_puff", AnimationGroup.ASTHMA, "Use a reliever inhaler", "puffer wheezing"),
+        AnimationClip("sweet_drink", AnimationGroup.DIABETES, "Give sugar if awake and able to swallow", "sugar juice low"),
+        AnimationClip("shade_move", AnimationGroup.HEAT, "Move into the shade", "sun cool"),
+        AnimationClip("cool_fan", AnimationGroup.HEAT, "Cool with water and fanning", "ice fan"),
+        AnimationClip("cool_drink", AnimationGroup.HEAT, "Small sips of cool water", "drink"),
+        AnimationClip("move_away", AnimationGroup.POISONING, "Move away from the danger", "fumes gas fresh air"),
+        AnimationClip("check_label", AnimationGroup.POISONING, "Check what was taken", "pills container overdose"),
+        AnimationClip("reach_pole", AnimationGroup.DROWNING, "Reach with a pole, don't go in", "water rescue throw"),
+        AnimationClip("nose_pinch", AnimationGroup.NOSEBLEED, "Pinch the nose, head forward", "bleeding nose"),
+        AnimationClip("eye_flush", AnimationGroup.EYE, "Rinse the eye with running water", "chemical grit"),
+        AnimationClip("eye_cover", AnimationGroup.EYE, "Object in the eye: don't pull, cover both eyes", "impaled stuck"),
+        AnimationClip("scrape_stinger", AnimationGroup.BITES, "Scrape a stinger out with a card", "bee sting"),
     )
 
     private val separator = Regex("[^\\p{L}\\p{N}]+")
