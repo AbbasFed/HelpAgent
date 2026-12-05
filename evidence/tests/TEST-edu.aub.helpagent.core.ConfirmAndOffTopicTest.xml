@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.ConfirmAndOffTopicTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-05T17:31:08.684Z" hostname="ABBASYASSINELOQ" time="0.151">
+<testsuite name="edu.aub.helpagent.core.ConfirmAndOffTopicTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:55:58.723Z" hostname="ABBASYASSINELOQ" time="0.133">
   <properties/>
-  <testcase name="any sign of an emergency is never off-topic" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.022"/>
-  <testcase name="off-topic is not what happened - no place follow-up, nothing in the handover" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.019"/>
-  <testcase name="the place follow-up is in the chat once" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.008"/>
-  <testcase name="a named place said without being asked also replaces a weak GPS fix, but not a good one" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.023"/>
-  <testcase name="a yes followed by the time confirms help and keeps the time" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.02"/>
-  <testcase name="with a weak GPS fix the place is asked after the call and instructions, and a named place becomes the location" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.014"/>
+  <testcase name="any sign of an emergency is never off-topic" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.02"/>
+  <testcase name="off-topic is not what happened - no place follow-up, nothing in the handover" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.016"/>
+  <testcase name="the place follow-up is in the chat once" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.007"/>
+  <testcase name="a named place said without being asked also replaces a weak GPS fix, but not a good one" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.018"/>
+  <testcase name="a yes followed by the time confirms help and keeps the time" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.016"/>
+  <testcase name="with a weak GPS fix the place is asked after the call and instructions, and a named place becomes the location" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.01"/>
   <testcase name="a yes with a doubt, a hedge, a refusal or a question is still not a yes" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.023"/>
-  <testcase name="a sentence about something else gets the honest line, not the checks" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.021"/>
+  <testcase name="a sentence about something else gets the honest line, not the checks" classname="edu.aub.helpagent.core.ConfirmAndOffTopicTest" time="0.023"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

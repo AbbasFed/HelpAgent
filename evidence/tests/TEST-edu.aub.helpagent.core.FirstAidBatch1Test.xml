@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.FirstAidBatch1Test" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-05T17:31:09.481Z" hostname="ABBASYASSINELOQ" time="0.055">
+<testsuite name="edu.aub.helpagent.core.FirstAidBatch1Test" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:55:59.448Z" hostname="ABBASYASSINELOQ" time="0.046">
   <properties/>
-  <testcase name="sentences that must not open these guides" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.01"/>
-  <testcase name="every new step cites its page in the Canadian Red Cross guide, and every guide defers to the dispatcher" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.005"/>
-  <testcase name="heat illness - shade, cool fast, keep cooling, sips only if awake" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.002"/>
-  <testcase name="the dispatcher's words open the new guides, and a negated action does not" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.013"/>
+  <testcase name="sentences that must not open these guides" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.008"/>
+  <testcase name="every new step cites its page in the Canadian Red Cross guide, and every guide defers to the dispatcher" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.003"/>
+  <testcase name="heat illness - shade, cool fast, keep cooling, sips only if awake" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.001"/>
+  <testcase name="the dispatcher's words open the new guides, and a negated action does not" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.009"/>
   <testcase name="what people say opens the right guide" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.02"/>
   <testcase name="allergic reaction - the auto-injector goes in the outer thigh, only for swelling or trouble breathing, second dose after 5 minutes" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.002"/>
-  <testcase name="diabetic - sugar only when awake and able to swallow, nothing by mouth otherwise, never insulin" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.002"/>
-  <testcase name="asthma - their own reliever inhaler, one press with a slow breath, tell me if not better" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.001"/>
+  <testcase name="diabetic - sugar only when awake and able to swallow, nothing by mouth otherwise, never insulin" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.001"/>
+  <testcase name="asthma - their own reliever inhaler, one press with a slow breath, tell me if not better" classname="edu.aub.helpagent.core.FirstAidBatch1Test" time="0.002"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
