@@ -810,7 +810,9 @@ class IncidentCoordinator(
                 }
                 val current = handover.reader.currentSection?.id
                 handover.reader.correct(handover.rebuild(ctx), current)
-                speak("Noted. " + (handover.reader.speakNext() ?: ""))
+                // speakNext() reads the corrected line itself; "Noted." comes first, and the line is read once.
+                speak("Noted.")
+                handover.reader.speakNext()
                 return null
             }
         }

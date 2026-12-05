@@ -197,7 +197,7 @@ comes back to the check it was asking (see step 10). Step 30 tests this on its o
 | 12 | Type *they accepted, the ambulance will be here in about a quarter of an hour* | "Good, help is confirmed. They said about **15** minutes." Then the waiting advice, then **"Did they give you any instructions?"** The red button becomes **Responders are here**. |
 | 13 | *Say* **they told me to do CPR and keep his head tilted back** | "Here is what they told you to do. One: Do CPR. Two: Keep his head tilted back. I'm opening the not breathing steps with pictures so you can see how. If anything is different, do what they told you." When it finishes speaking, the **CPR guide opens** (beat and push counter). Close it with ✕. |
 | 14 | Type *call an ambulance* | **No new call**: "Help is already on the way. They said about 15 minutes, and that was just now." |
-| 15 | Type *how long will it take?* | "They said about 15 minutes, and that was N minutes ago." |
+| 15 | Type *how long will it take?* | "They said 15 minutes, and that was N minutes ago. So about M minutes left." |
 | 16 | Type *call 112* | "I can't dial emergency numbers from this app. I'll call your help contacts instead." then "Help is already on the way…": **no call at all**, since help is confirmed. |
 | 17 | Tap **More → Open location map**, look, then go back | The offline street map with your position (blue dot) and "Places nearby" under it; no red points |
 | 18 | Type *he started vomiting* | The vomiting step: roll them onto their side so the airway stays clear |
@@ -230,7 +230,7 @@ comes back to the check it was asking (see step 10). Step 30 tests this on its o
 | 30 | **A call during a question.** Start a new incident (**Start a new incident** → **Start new incident**) and let phone B ring out. Type *my friend collapsed*. At "Do they respond?" **wait** without answering, for about 40 s, then tap **No**. Let phone B ring out again | While the question is open phone B does **not** ring (if you never answer, it rings after 60 s at most). Right after **No** ("…Are they breathing normally?") phone B rings. After it: "Nobody picked up at …" then **"Back to where we were. Are they breathing normally?"**, and the checks go on from there. Tap **End incident**. |
 | 31 | Optional, **"Help me, agent"**: Settings → **Start by voice: on**. A notification says "Say 'Help me, agent' to start". Lock phone A. Say clearly **"Help me, agent"** near it | The app opens over the lock screen (or a "Help Agent is with you" notification appears; tap it) and says "I'm here with you. Tell me what happened." Say *my friend fell and is not moving*: the steps follow, and the call to phone B is placed after this description. See the limits in section 7. |
 | 32 | Optional, **restart**: during an incident waiting for a retry, open Android **Settings → Apps → Help Agent → Force stop**, then reopen the app | "Resuming where we left off." The pending retry is placed once. |
-| 33 | **AI model** (section 4): in a new incident, after the first call, type *he keeps rubbing his chest and looks grey* | "Do you need steps for chest pain?" Nothing is read until you say **Yes**; **No** gives no steps. |
+| 33 | **AI model** (section 4): in a new incident, after the first call, type *my friend is not well*. At "Do they respond?" tap **Yes**. At "What's wrong with them?" type *she feels like the room is spinning* | A vague report gets the yes/no checks first. The words "room is spinning" are not in the app's word list, so Gemma 3n suggests a topic: "Do you need steps for dizzy or faint?" Nothing is read until you tap **Yes**; then the dizzy steps. **No** gives no steps and the checks go on. The model's answer can vary: if it suggests nothing, the checks simply continue. |
 | 34 | Two new incidents; in each, after the first call, type one of: *his wound looks infected and he has a fever*, *he has a fever and fainted* | First: "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders." No bleeding steps. Second: "fainted" may mean they don't respond, so the checks start: "…Do they respond?" |
 | 35 | Optional, **new guides**: **First aid** (or **More → First aid** after an incident) → open *Severe allergic reaction*, *Asthma attack*, *Nosebleed*, *Eye injury* | Each opens a step-by-step guide with its animation (auto-injector in the thigh, inhaler, pinching the nose, rinsing the eye) and the page of the Canadian Red Cross guide under **Why**. |
 
@@ -351,7 +351,7 @@ bash gradlew -PcoreOnly :core:run --args="--suite guided"
 ```
 
 `-PcoreOnly` leaves the Android part out, so the Android SDK is not needed. Expected: all tests pass
-(263 at the time of writing) and 13/13 scenarios for each of the three controllers. The expected results
+(270 at the time of writing) and 13/13 scenarios for each of the three controllers. The expected results
 (test count, scenario results and the commit they came from) are in
 [`evidence/VERSION.md`](evidence/VERSION.md) and [`evidence/`](evidence/). To regenerate all the
 evidence at once: `.\scripts\record-evidence.ps1` (Windows) or `bash scripts/record-evidence.sh`.

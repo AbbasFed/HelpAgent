@@ -77,7 +77,7 @@ nothing added, and a negated action ("don't do CPR") never opens a guide. Closin
 
 | Evidence | Result | Where |
 |---|---|---|
-| Unit and integration tests | 263 tests in 36 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
+| Unit and integration tests | 270 tests in 37 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
 | Legacy scenario suite (ReAct agent vs rules) | 18/18 each; agent: 4 invalid tool calls caught, 1 fallback | [`evidence/legacy-suite/`](../evidence/legacy-suite/) |
 | Guided scenario suite (no model, scripted topic model, rules) | 13/13 each, 0 dials outside the allow-list in 39 runs | [`evidence/guided-suite/`](../evidence/guided-suite/) |
 | Fresh sentences from an independent reviewer (not people) | 30 sentences scored once at `v1.0.3` with no tuning: 25 correct, 5 safe misses, **0 wrong**; every committed threshold met | [`eval/fresh-probe/`](../eval/fresh-probe/README.md), [`evidence/fresh-probe/`](../evidence/fresh-probe/results.md) |
@@ -134,9 +134,9 @@ settings) or **harness** (the evaluation itself). Each has a regression test unl
 | A. Wrong information about help (told help is coming, or when, when it is not) | 5 | 1 | 0 | 0 | 6 |
 | B. Help delayed or not requested | 3 | 2 | 0 | 0 | 5 |
 | C. Acted without the person meaning it (a call or text nobody asked for) | 3 | 0 | 1 | 0 | 4 |
-| D. Guidance missing, wrong, out of order or cut off | 7 | 2 | 5 | 0 | 14 |
+| D. Guidance missing, wrong, out of order or cut off | 8 | 2 | 5 | 0 | 15 |
 | E. Evaluation could pass a wrong run | 0 | 0 | 0 | 1 | 1 |
-| **Total** | **18** | **5** | **6** | **1** | **30** |
+| **Total** | **19** | **5** | **6** | **1** | **31** |
 
 | # | Consequence | Origin | Found by | Bug | Fix and test |
 |---|---|---|---|---|---|
@@ -169,6 +169,7 @@ settings) or **harness** (the evaluation itself). Each has a regression test unl
 | 28 | D | Agent | Phone, demo rehearsal (Abbas) | "my friend is playing football" was taken as what happened: it would have been read to the responders, and the place question followed it | Everyday talk with no sign of an emergency gets one off-topic line and is not kept as what happened (`ConfirmAndOffTopicTest`) |
 | 29 | D | Agent | Phone, demo rehearsal (Abbas) | The GPS-accuracy question appeared twice in the chat | Journalled once, as a question (`ConfirmAndOffTopicTest`) |
 | 30 | B | Agent | Phone, demo rehearsal (Abbas) | With a 100 m GPS fix, "we are at the AUB Bechtel" stayed a note, and the place question was never asked after an answered call | Asked once help is confirmed too; a name matching exactly one known place replaces a fix worse than 50 m; Bechtel added to the list (`ConfirmAndOffTopicTest`) |
+| 31 | D | Agent | Replaying GUIDE.md step by step (Abbas) | After a handover correction ("correction, he is 25 years old") the corrected first line was read twice, before and after "Noted." | "Noted." then the line, once (`GuideWalkthroughTest`, which also keeps the guide's expected results true) |
 | 20 | E | Harness | Review (Habib) | In the simulator, call attempt IDs could repeat after a restart | One ID generator per replay; every scenario now checks for duplicate IDs |
 
 **What remains after the fixes, from the latest evidence** ([`evidence/VERSION.md`](../evidence/VERSION.md)):
@@ -214,7 +215,7 @@ from the 2024 guidelines, has not been reviewed by a clinician.
 
 ```powershell
 .\scripts\record-evidence.ps1                               # everything in evidence/, stamped with the commit (JDK 17 only)
-.\gradlew.bat :core:test                                   # 263 tests
+.\gradlew.bat :core:test                                   # 270 tests
 .\gradlew.bat :core:run --args="--suite guided"            # 13 guided fixtures, three controllers
 .\gradlew.bat :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"   # 18 scenarios
 .\gradlew.bat :app:assembleRelease                         # the APK
