@@ -47,9 +47,12 @@ def run(meta, sess, tok, texts):
     return np.array(cases), multis
 
 
-def found(meta, p, m):
+URGENT_LINE = 0.3   # same lines for every model with a multi-label output, so the comparison is fair
+
+
+def found(meta, p, m, urgent=frozenset()):
     if m is not None:
-        return {meta["multi_cases"][k] for k in range(len(m)) if m[k] >= meta.get("multi_threshold", 0.5)}
+        return {c for c, x in zip(meta["multi_cases"], m) if x >= (URGENT_LINE if c in urgent else 0.5)}
     return {meta["cases"][k] for k in range(len(p)) if p[k] >= 0.30 and meta["cases"][k] != NONE}
 
 
@@ -61,7 +64,7 @@ def evaluate(folder, seed=13, val=0.2):
     _, va_rows = split(rows, val, seed)
     singles = [r for r in va_rows if r["case"] != VAGUE]
     vague = [r for r in va_rows if r["case"] == VAGUE]
-    _, m_va, m_hand = multi_sets(rows, load_multi(labels), labels, seed, val)
+    _, m_va, m_hand, m_nat = multi_sets(rows, load_multi(labels), labels, seed, val)
     res = {}
 
     p, _ = run(meta, sess, tok, [r["text"] for r in singles])
@@ -74,12 +77,12 @@ def evaluate(folder, seed=13, val=0.2):
     p, _ = run(meta, sess, tok, [r["text"] for r in vague])
     res["vague"] = {"n": len(vague), "sure_anyway": round((p.max(1) >= SURE).mean(), 3) if len(vague) else None}
 
-    for name, msgs in [("multi_combined", m_va), ("multi_handwritten", m_hand)]:
+    for name, msgs in [("multi_combined", m_va), ("multi_natural", m_nat), ("multi_handwritten", m_hand)]:
         p, ms = run(meta, sess, tok, [m["text"] for m in msgs])
         tp = fp = fn = utp = ufn = exact = 0
         misses = []
         for m, pi, mi in zip(msgs, p, ms):
-            got, want = found(meta, pi, mi), set(m["cases"])
+            got, want = found(meta, pi, mi, urgent), set(m["cases"])
             tp += len(got & want); fp += len(got - want); fn += len(want - got)
             utp += len({c for c in got & want if c in urgent}); ufn += len({c for c in want - got if c in urgent})
             exact += got == want
@@ -94,7 +97,7 @@ def evaluate(folder, seed=13, val=0.2):
 if __name__ == "__main__":
     folders = sys.argv[1:] or ["ml/models/v1-softmax"]
     results = {f: evaluate(f) for f in folders}
-    keys = ["single", "vague", "multi_combined", "multi_handwritten"]
+    keys = ["single", "vague", "multi_combined", "multi_natural", "multi_handwritten"]
     for k in keys:
         print(f"\n== {k}")
         for f, r in results.items():

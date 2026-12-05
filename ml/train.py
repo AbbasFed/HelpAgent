@@ -107,15 +107,70 @@ def combine(rows, rnd, n):
     return out
 
 
+# Emergencies that really happen together to ONE person (a crash, a fall, a fire, a near-drowning, an overdose...).
+# Natural combined messages are built from these, with one person's pronouns throughout.
+TOGETHER = [
+    ["head_neck", "heavy_bleeding", "fracture"], ["head_neck", "heavy_bleeding", "not_breathing"], ["head_neck", "fracture", "unresponsive"],
+    ["heavy_bleeding", "fracture"], ["heavy_bleeding", "dizzy"], ["heavy_bleeding", "unresponsive"], ["heavy_bleeding", "not_breathing"],
+    ["head_neck", "fracture"], ["head_neck", "vomiting"], ["head_neck", "seizure"], ["head_neck", "unresponsive"], ["head_neck", "nosebleed"],
+    ["burn", "asthma"], ["burn", "unresponsive"], ["burn", "eye_injury"], ["burn", "not_breathing"],
+    ["drowning", "not_breathing"], ["drowning", "cold"], ["drowning", "unresponsive"], ["drowning", "head_neck"],
+    ["allergic_reaction", "asthma"], ["allergic_reaction", "dizzy"], ["allergic_reaction", "vomiting"], ["bites_stings", "allergic_reaction"],
+    ["bites_stings", "vomiting"], ["bites_stings", "dizzy"],
+    ["poisoning", "vomiting"], ["poisoning", "seizure"], ["poisoning", "unresponsive"], ["poisoning", "not_breathing"], ["poisoning", "dizzy"],
+    ["seizure", "head_neck"], ["seizure", "unresponsive"], ["seizure", "diabetic"], ["seizure", "heat_illness"],
+    ["diabetic", "unresponsive"], ["diabetic", "dizzy"], ["diabetic", "stroke"],
+    ["heat_illness", "dizzy"], ["heat_illness", "vomiting"], ["heat_illness", "unresponsive"], ["heat_illness", "seizure"],
+    ["chest_pain", "dizzy"], ["chest_pain", "not_breathing"], ["chest_pain", "vomiting"], ["chest_pain", "unresponsive"],
+    ["stroke", "head_neck"], ["stroke", "vomiting"], ["stroke", "unresponsive"],
+    ["choking", "not_breathing"], ["choking", "unresponsive"], ["asthma", "not_breathing"], ["asthma", "dizzy"],
+    ["cold", "unresponsive"], ["cold", "fracture"], ["fracture", "dizzy"], ["eye_injury", "head_neck"], ["vomiting", "dizzy"],
+]
+PRONOUNS = {"he": {"he": "he", "she": "he", "his": "his", "her": "his", "him": "him", "hers": "his", "himself": "himself", "herself": "himself",
+                   "he's": "he's", "she's": "he's", "hes": "hes", "shes": "hes"},
+            "she": {"he": "she", "she": "she", "his": "her", "her": "her", "him": "her", "hers": "hers", "himself": "herself", "herself": "herself",
+                    "he's": "she's", "she's": "she's", "hes": "shes", "shes": "shes"}}
+NATURAL_JOIN = [" and now ", ", and then ", ". now ", " and ", ", and also ", ". and ", ", plus ", " and after that "]
+
+
+def same_person(text, who):
+    """Rewrites he/she/his/her so a combined message is about one person."""
+    m = PRONOUNS[who]
+    return re.sub(r"\b(he's|she's|hes|shes|himself|herself|hers|his|her|him|he|she)\b", lambda x: m[x.group(1).lower()], text, flags=re.IGNORECASE)
+
+
+def combine_natural(rows, rnd, n):
+    """n messages about ONE person with emergencies that happen together ("he fell off the ladder, his leg is bent
+    and now he isn't breathing"), sometimes after a line of backstory."""
+    by = {}
+    for r in rows:
+        by.setdefault(r["case"], []).append(r)
+    groups = [g for g in TOGETHER if all(c in by for c in g)]
+    out = []
+    for _ in range(n):
+        g = rnd.choice(groups)
+        picked = g if len(g) == 2 or rnd.random() < 0.6 else rnd.sample(g, 2)
+        who = rnd.choice(["he", "she"])
+        parts = [same_person(rnd.choice(by[c])["text"], who) for c in picked]
+        text = parts[0]
+        for p_ in parts[1:]:
+            text += rnd.choice(NATURAL_JOIN) + p_[0].lower() + p_[1:]
+        if NONE in by and rnd.random() < 0.25:
+            text = rnd.choice(by[NONE])["text"] + rnd.choice([", ", ". ", " and "]) + text[0].lower() + text[1:]
+        out.append({"text": text, "cases": list(picked)})
+    return out
+
+
 def multi_sets(rows, multi_rows, labels, seed, val_frac=0.2):
     """Train / validation messages for the multi-label output. Combined validation messages use only held-out
     sentences; every third hand-written message is held out. Deterministic, so compare.py rebuilds the same sets."""
     tr_rows, va_rows = split(rows, val_frac, seed)
     rnd = random.Random(seed + 1)
-    tr = combine(tr_rows, rnd, 3000) + [m for i, m in enumerate(multi_rows) if i % 3 != 0]
+    tr = combine(tr_rows, rnd, 1500) + combine_natural(tr_rows, rnd, 3000) + [m for i, m in enumerate(multi_rows) if i % 3 != 0]
     va = combine(va_rows, random.Random(seed + 2), 150)
     hand = [m for i, m in enumerate(multi_rows) if i % 3 == 0]
-    return tr, va, hand
+    natural = combine_natural(va_rows, random.Random(seed + 3), 150)
+    return tr, va, hand, natural
 
 
 # ---------------- augmentation ----------------
@@ -395,9 +450,14 @@ def ece(probs, targets, bins=10):
     return e
 
 
+URGENT_LINE, OTHER_LINE = 0.3, 0.5   # a missed urgent case is worse than an extra guide
+
+
 def multi_report(probs, targets, real, urgent, t, texts):
-    """Multi-label scores: exact set, recall, precision, and above all recall of URGENT cases (target: all found)."""
-    pred, tgt = probs >= t, targets > 0.5
+    """Multi-label scores: exact set, recall, precision, and above all recall of URGENT cases (target: all found).
+    Urgent cases count from URGENT_LINE, the others from OTHER_LINE ([t] is kept for the record)."""
+    line = torch.tensor([URGENT_LINE if c in urgent else OTHER_LINE for c in real])
+    pred, tgt = probs >= line, targets > 0.5
     n = len(targets)
     u = torch.tensor([c in urgent for c in real])
     tp, fp_, fn = (pred & tgt).sum().item(), (pred & ~tgt).sum().item(), (~pred & tgt).sum().item()
@@ -461,7 +521,7 @@ def save_meta(tok, labels, facts, temps, threshold, out, encoder):
     json.dump({"cases": labels, "facts": [f["id"] for f in facts], "fact_values": FACT_VALUES,
                "case_temperature": temps[0], "fact_temperature": temps[1], "threshold": threshold,
                "max_len": 128, "input": "description | asked: <question> answer: <reply> ...",
-               "multi_cases": labels[:-1], "multi_threshold": 0.5},
+               "multi_cases": labels[:-1], "multi_threshold": OTHER_LINE, "multi_urgent_threshold": URGENT_LINE},
               open(os.path.join(out, "meta.json"), "w"), indent=1)
 
 
@@ -524,10 +584,10 @@ def main():
     train = encode_examples(tr_rows, labels, facts, rnd, a.copies, True, profiles)
     val = encode_examples(va_rows, labels, facts, rnd, 1, False)
     # Multi-label: combined messages (several emergencies, or one inside everyday filler) + hand-written tricky ones.
-    m_tr, m_va, m_hand = multi_sets(rows, load_multi(labels), labels, a.seed, a.val)
+    m_tr, m_va, m_hand, m_nat = multi_sets(rows, load_multi(labels), labels, a.seed, a.val)
     train += encode_multi(m_tr, labels, rnd, 2, True)
-    mval, mhand = encode_multi(m_va, labels, rnd, 1, False), encode_multi(m_hand, labels, rnd, 1, False)
-    print(f"multi: train={len(m_tr)} combined val={len(m_va)} hand-written val={len(m_hand)}")
+    mval, mhand, mnat = (encode_multi(x, labels, rnd, 1, False) for x in (m_va, m_hand, m_nat))
+    print(f"multi: train={len(m_tr)} combined val={len(m_va)} natural val={len(m_nat)} hand-written val={len(m_hand)}")
     print(f"device={device} cases={len(labels) - 1} facts={len(facts)} sentences={len(rows)} "
           f"train={len(train)} (augmented) val={len(val)} test={len(test)}")
 
@@ -581,7 +641,7 @@ def main():
 
     # Multi-label output: which emergencies are in the message. Threshold 0.5 per case for now.
     real = labels[:-1]
-    for name, data in [("multi_singles", [x for x in val if x[3] is not None]), ("multi_combined", mval), ("multi_handwritten", mhand)]:
+    for name, data in [("multi_singles", [x for x in val if x[3] is not None]), ("multi_combined", mval), ("multi_natural", mnat), ("multi_handwritten", mhand)]:
         if data:
             logits_for(model, data, tok, device, a.max_len)
             metrics[name] = multi_report(torch.sigmoid(logits_for.multi), torch.tensor([x[3] for x in data]), real, urgent, 0.5, [x[0] for x in data])
@@ -618,7 +678,7 @@ def main():
             print(f"{part}: n={m['n']} top1={m['accuracy_top1']:.3f} top2={m['in_top2']:.3f} ece={m['ece']:.3f} "
                   f"threshold={m['threshold']:.2f} confident={m['answered_confidently']:.3f} "
                   f"confident_wrong={m['confident_and_wrong']:.3f} urgent_confident_wrong={m['urgent_confident_and_wrong']}")
-    for part in ["multi_singles", "multi_combined", "multi_handwritten"]:
+    for part in ["multi_singles", "multi_combined", "multi_natural", "multi_handwritten"]:
         if part in metrics:
             m = metrics[part]
             print(f"{part}: n={m['n']} exact_set={m['exact_set']} recall={m['recall']} precision={m['precision']} "
