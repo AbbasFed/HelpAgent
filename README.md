@@ -72,9 +72,9 @@ works with one phone.
 | Say or type "the ambulance is here", then "yes" | It reads the responders a timed summary of everything. |
 | Tap **Finish handover** (or **End incident** at the top, if nobody came) | The incident closes; no more calls. |
 
-Optional: **Settings → Start
-by voice** ("Help me, agent" with the app closed), and the AI model below, which is not in the APK:
-Gemma 3n is picked up automatically when its file is available. Calls, guided checks and fixed guidance also work without the model.
+**Install the AI model too** (below; it is not in the APK because of its size): Gemma 3n is picked up
+automatically when its file is on the phone. Optional: **Settings → Start by voice** ("Help me, agent"
+with the app closed).
 
 The full test case, with every step and expected result, is in [GUIDE.md section 6](GUIDE.md#6-the-full-test-case-about-25-minutes); the other start (**Help me find where I am**) reads your location and calls nobody until asked.
 
@@ -105,10 +105,14 @@ scenario suites (18 + 13) on any computer with JDK 17 (see Build below).
 
 ### What the AI model does, and does not do
 
-The app works with **no model at all**. When the optional Gemma 3n model is installed it may:
+Gemma 3n runs on the phone, offline, and is part of the agent. It may:
 
 - **suggest** a first-aid topic for a sentence the word matcher does not recognise; the user must
-  confirm with Yes before anything is said.
+  confirm with Yes before anything is said;
+- say whether everyday talk ("my friend is playing football") is about an emergency or not.
+
+If the model cannot be loaded (for example, not enough free memory), the app keeps working with its
+fixed word rules and yes/no checks, so a person is never left without help.
 
 It never chooses when to call, never writes first-aid advice, and never states a call result or
 arrival time. This is narrower than the original plan (a model choosing every step). Small
@@ -161,7 +165,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 3. **Settings ▸ AI model file** shows whether Gemma 3n is available. The app uses it automatically when the file can be read.
 4. **Settings ▸ Voice**: pick an offline voice.
 
-Optional model, for topic suggestions (about 3.1 GB, needs about 4.5 GB of memory
+**The AI model** (required; about 3.1 GB, needs about 4.5 GB of free memory
 while loaded): accept the Gemma licence at
 <https://huggingface.co/google/gemma-3n-E2B-it-litert-preview>, download
 `gemma-3n-E2B-it-int4.task`, then:

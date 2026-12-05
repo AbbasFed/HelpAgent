@@ -106,7 +106,7 @@ simulator uses a fake clock; the timed human comparison is specified but not yet
 5. *Cost check:* on the 18 scenarios the ReAct loop reached the same outcomes as the rules with
    45% more steps and 59% more user interactions per success, plus 4 invalid tool calls.
 6. *Change:* `GuidedAgent` with fixed guidance; the model may only suggest a topic, which needs an
-   explicit yes (`GuidedAgentTest`), and the app works with no model at all.
+   explicit yes (`GuidedAgentTest`); if the model cannot load, the fixed rules and checks still guide the person.
 
 **What would change this conclusion:** a model that, on the same 30 + 8 sentences and the 18
 scenarios, gave no contradictory or unsafe advice across repeated runs and did not raise the step
@@ -175,7 +175,7 @@ settings) or **harness** (the evaluation itself). Each has a regression test unl
 for A, 0 wrong call results in 41 labelled sentences and 0 wrong arrival times in 30, and no run in the 13 guided
 fixtures × 3 controllers or the 18 legacy scenarios × 2 confirms help without an accepted call. For B and C,
 0 dials outside the allow-list in every run, and the call-on-start and no-signal paths are covered by `CallOnStartTest`.
-For D, 2 of 98 first-aid sentences are still missed (the app then gives no steps unless the optional model suggests a topic and the person says yes; it
+For D, 2 of 98 first-aid sentences are still missed (the app then gives no steps unless the model suggests a topic and the person says yes; it
 never gives the wrong steps: 0 wrong). All of these sentences were written by the team, so the remaining frequency on
 other people's wording is unknown until the held-out set is scored ([`eval/heldout/`](../eval/heldout/README.md)).
 Most faults (14 of 24) were in the agent's own decisions, and 12 of the 24 were found on a real phone.
@@ -191,7 +191,7 @@ Threats, the unauthorised and legitimate case tested for each, and the residual 
 
 ## 9. Operating limits: when it is worth using
 
-Measured constraints: model latency 3.2 s median and 4.5 GB memory (Gemma 3n, optional); GPS
+Measured constraints: model latency 3.2 s median and 4.5 GB memory (Gemma 3n); GPS
 indoors needed the fused provider and still asks for a landmark when worse than 50 m; no call limit:
 a dial every 30 s while help is unconfirmed (one call at a time, only to the test phone), which the user
 can stop, or prevent with Automatic calls off.
