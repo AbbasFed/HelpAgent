@@ -13,7 +13,7 @@ internet.
 to call, whom, and when to retry; it waits for signal and keeps the incident record across restarts;
 it hands bystanders jobs by text message; and it briefs the responders. It does not diagnose and no
 model writes medical advice: the first-aid steps it reads are fixed text taken from the public
-2024 AHA/Red Cross First Aid Guidelines.
+2024 AHA/Red Cross First Aid Guidelines and, for nine more topics, from the Canadian Red Cross *Comprehensive Guide for First Aid & CPR* (paraphrased, with the page cited on every step).
 
 ### Where to start
 
@@ -78,7 +78,7 @@ Gemma 3n is picked up automatically when its file is available. Calls, guided ch
 
 The full test case, with every step and expected result, is in [GUIDE.md section 6](GUIDE.md#6-the-full-test-case-about-25-minutes); the other start (**Help me find where I am**) reads your location and calls nobody until asked.
 
-**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 267 unit tests and both
+**No phone?** The logic is tested without one: `./gradlew :core:test` runs the 293 unit tests and both
 scenario suites (20 + 13) on any computer with JDK 17 (see Build below).
 
 ## What it does
@@ -88,14 +88,15 @@ scenario suites (20 + 13) on any computer with JDK 17 (see Build below).
 | Location card and "find where I am" | While the app is open the GPS keeps a location card ready: Plus Code, accuracy (never claimed better than 10 m), street, area and nearby landmarks from the offline map, in English and Arabic map names. **Help me find where I am** reads it aloud and opens the map without calling anyone. The handover uses the card. |
 | Guided checks | For a vague report ("he collapsed", "what do I do?") the app asks a fixed yes/no question tree (responding? breathing normally? face drooping? chest pain?) and code picks the fixed guide from the answers; *not sure* takes the safer branch; replies are read by fixed words only ([docs/guided-checks.md](docs/guided-checks.md)). |
 | Call first | **Call for help now** (the button or the Start now shortcut) dials at once, before anything is asked, and nothing is spoken over a call. What happened is asked straight away when there is no signal, or when the call ends (after the call result and the caller's instructions if it was answered); the first-aid steps follow at once. The wake phrase and **Automatic calls** off ask first, so a false wake rings nobody. |
-| Location | GPS first; otherwise you name a landmark, matched against an offline list of 32 places. Two places with the same name trigger "which one?". |
+| Location | GPS first; otherwise you name a landmark, matched against an offline list of 33 places. Two places with the same name trigger "which one?". When the GPS is worse than 50 m the app asks for something nearby, also once help is confirmed after the call; a place you name that matches exactly one known place ("we're at AUB Bechtel") then becomes the location, until a fix of 30 m or better arrives. |
 | Calling | Picks the best contact (dispatch, then ambulance, then hospital; nearest first) and retries every 30 s until someone confirms help, the user taps **Stop automatic calls**, or the incident ends. There is no call limit by default (`policy.json` can set one). **Settings → Automatic calls** off: the agent never dials by itself; only **Call help now** or "call an ambulance" place a call. |
 | Calling safety | Only the allow-listed test numbers can be dialled. Emergency numbers and short codes are refused at tool level, even if typed into Settings. |
-| Call awareness | When a call ends the app reads its duration and whether it was answered from the phone's call log. Unanswered: it retries by itself. Answered: it asks whether help was confirmed, then whether they gave instructions. |
+| Call awareness | When a call ends the app reads its duration and whether it was answered from the phone's call log. Unanswered: it retries by itself. Answered: it asks whether help was confirmed, then whether they gave instructions. A yes with the time ("Yes, in ten minutes") confirms help and keeps the time; a yes with a doubt, a hedge, a refusal or a question does not. |
 | Instructions from the call | After an answered call the app asks what the person on the line said, repeats it back as numbered steps in their own words (only "they told me to" is removed; nothing is added), opens the matching illustrated guide (CPR, back blows, pressure on a wound, recovery position…; never for a negated action such as "don't do CPR"), and adds it to the handover. Its own general steps wait until the user says there were no instructions. |
-| First-aid guides | 15 topics, 60 steps. Each step is one instruction with an animated drawing, read aloud. CPR has a 110-per-minute beat and a push counter; choking counts five back blows; burns have a ten-minute countdown. |
-| No steps for that | A condition the app has no topic for (infection, fever, rash, toothache, diabetes, allergy...) gets one honest fixed line, "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders.", instead of a guessed topic; urgent signs in the same sentence still win, and a hint that they may not respond still starts the checks. |
+| First-aid guides | 24 topics, 96 steps. Each step is one instruction with an animated drawing, read aloud. CPR has a 110-per-minute beat and a push counter; choking counts five back blows; burns have a ten-minute countdown. Nine topics (severe allergic reaction, asthma attack, diabetic emergency, heat stroke or heat exhaustion, poisoning or overdose, drowning, nosebleed, eye injury, bite or sting) follow the Canadian Red Cross *Comprehensive Guide for First Aid & CPR*, with the page on every step; the other 15 follow the 2024 AHA/Red Cross guidelines. **Browse animations** lists all 31 animations by topic. |
+| No steps for that | A condition the app has no topic for (infection, fever, rash, toothache, migraine...) gets one honest fixed line, "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders.", instead of a guessed topic; urgent signs in the same sentence still win, and a hint that they may not respond still starts the checks. |
 | Fixed guidance only | First-aid wording is fixed text chosen by strict word matching with negation handling. No model writes or rephrases it. |
+| Off-topic talk | Everyday talk with no sign of an emergency ("my friend is playing football") gets one line: "I can only help with a medical emergency. If someone is hurt or unwell, tell me what happened." Gemma 3n has the last word when loaded. It is not kept as what happened and not read in the handover; any sign of an emergency ("he was stung while playing football") always wins. |
 | Questions | "How long will it take?", "Did anyone answer?" are answered from the incident record. Help is never said to be coming unless it was confirmed. |
 | Handover | A spoken summary for responders: what happened, location, observations, actions, changes, help status, unknowns. Reported and verified facts are worded differently. |
 | Helpers | Bystanders scan one QR code that sends a ready-written text; the app texts each a task and reads the one-digit reply. A Wi-Fi hotspot page is the no-signal fallback. |
@@ -137,7 +138,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools 36). The Gradle wrap
 ```powershell
 $env:JAVA_HOME = "C:\Users\<you>\.jdks\jdk-17.0.21+9"     # or any JDK 17
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-.\gradlew.bat :core:test            # 267 JVM tests
+.\gradlew.bat :core:test            # 293 JVM tests
 .\gradlew.bat :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -197,16 +198,16 @@ are acted on.
 
 ## Tests and measured accuracy
 
-`.\gradlew.bat :core:test` runs 267 tests in 36 classes (about 2 minutes). The main groups:
+`.\gradlew.bat :core:test` runs 293 tests in 39 classes (about 2 minutes). The main groups:
 
 | Group | Classes (tests) | Covers |
 |---|---|---|
-| Agent behaviour | `GuidedAgentTest` (21), `RealUserCasesTest` (16), `DispatcherInstructionsTest` (12), `GuidedChecksTest` (29), `AgentFlowTest` (4), `OnDeviceAgentTest` (6) | explain-first and call-first flow, fixed guidance, model suggestions needing a yes, cases found by testing as a real user on the phone, the caller's instructions repeated as steps with the right guide, the ReAct loop |
+| Agent behaviour | `GuidedAgentTest` (21), `RealUserCasesTest` (16), `DispatcherInstructionsTest` (12), `GuidedChecksTest` (29), `ConfirmAndOffTopicTest` (8), `AgentFlowTest` (4), `OnDeviceAgentTest` (6) | explain-first and call-first flow, fixed guidance, model suggestions needing a yes, cases found by testing as a real user on the phone, the caller's instructions repeated as steps with the right guide, a yes with the time, the off-topic line, the place question after the call, the ReAct loop |
 | Calls and recovery | `PolicyTest` (9), `CallTrackingTest` (8), `HedgedCallResultTest` (4), `CallNumbersTest` (5), `CallSettingsTest` (4), `CallOnStartTest` (5), `CallFirstStartTest` (6), `RecoveryAfterSuccessTest` (1), `EdgeCaseTest` (14) | calling on start, retry timing, no limit by default and an optional limit, the Automatic calls switch, call-log matching, hedged replies never confirm help, refused dials, late and repeated events after success, blank and duplicate input |
 | Safety and security | `InvariantsTest` (7), `NumberSafetyTest` (5), `SecurityTest` (6), `ValidatorAndParserTest` (7) | only a person completes a task or confirms help; emergency numbers refused; injection-style input; texts after an incident ends |
 | Helpers | `SmsHelperRouterTest` (11), `HelperWorkflowTest` (9), `HelperAdviceTest` (6), `SmsHelperProtocolTest` (5) | who may text, task ownership, reassignment, nothing after close |
 | Record and handover | `PersistenceRestoreTest` (9), `RestoreTest` (2), `HandoverAccuracyTest` (8), `PlaceAndHandoverTest` (4), `LocationDetailTest` (6), `LocationCardTest` (11), `FullIncidentTest` (2) | restart mid-incident, summary wording, landmarks and GPS accuracy |
-| Content and evaluation | `GuidelineContentTest` (8), `WakePhraseTest` (2), `ScenarioSuiteTest` (6), `FeatureAccuracyTest` (1), `HeldOutScorerTest` (4), `CostSweepTest` (4) | guideline text, wake phrase, both scenario suites with trace assertions, the accuracy table below, the held-out scorer, the cost sweep |
+| Content and evaluation | `GuidelineContentTest` (8), `FirstAidBatch1Test` (8), `FirstAidBatch2Test` (10), `WakePhraseTest` (2), `ScenarioSuiteTest` (6), `FeatureAccuracyTest` (1), `HeldOutScorerTest` (4), `CostSweepTest` (4) | guideline text, the nine Canadian Red Cross guides (page cited on every step, safety points, sentences that must and must not match), wake phrase, both scenario suites with trace assertions, the accuracy table below, the held-out scorer, the cost sweep |
 
 Accuracy on 258 labelled sentences. *Wrong* means the app would say or do something that does
 not fit; *missed* means it did not recognise the sentence and stays quiet or asks.
@@ -221,13 +222,14 @@ not fit; *missed* means it did not recognise the sentence and stays quiet or ask
 | Helper text message | 14 | 14 | 0 | 0 |
 | Number safety | 16 | 16 | 0 | 0 |
 
+Two first-aid labels changed on purpose when the diabetic guide was added: "he is diabetic" and "his blood sugar is low" now expect that guide instead of none.
 These sentences were written by the developers, so the numbers describe behaviour on this set,
 not accuracy with real users. Sentences written by people outside the team are scored once in
 [`eval/heldout/`](eval/heldout/README.md).
 
 Measured on a Samsung Galaxy A34 (`eval-out/on-device-results.md`): for 30 sentences the word
 matcher does not recognise, Gemma 3n suggested the right topic 27 times and never for a neutral
-sentence; Gemma 3 1B was right 11 times, which is why only Gemma 3n is used.
+sentence; Gemma 3 1B was right 11 times, which is why only Gemma 3n is used. This was measured with 15 topics; with 24 its choice list is longer, and it has not been measured again yet.
 
 ### Evaluation commands
 

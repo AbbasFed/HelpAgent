@@ -13,8 +13,9 @@ whether a call was answered, and after an answered call asks what the person on 
 as numbered steps and opens the matching illustrated guide (CPR, for example). It keeps a timed record that
 survives restarts, gives bystanders jobs by text message, and reads the responders a summary. It runs entirely on the phone with no
 internet, can only dial allow-listed test numbers, and never dials emergency numbers. First-aid
-steps are fixed text from the public 2024 AHA/Red Cross First Aid Guidelines; no model writes
-medical advice.
+steps are fixed text from the public 2024 AHA/Red Cross First Aid Guidelines and, for nine topics added after
+the presentation, the Canadian Red Cross Comprehensive Guide for First Aid & CPR (page cited on every step);
+no model writes medical advice.
 
 ## 2. Who needs it, and the baseline
 
@@ -76,14 +77,14 @@ nothing added, and a negated action ("don't do CPR") never opens a guide. Closin
 
 | Evidence | Result | Where |
 |---|---|---|
-| Unit and integration tests | 267 tests in 36 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
+| Unit and integration tests | 293 tests in 39 classes, all passing ([`evidence/VERSION.md`](../evidence/VERSION.md) stamps the commit) | `core/src/test`, CI workflow `.github/workflows/agentic-review.yml` |
 | Legacy scenario suite (ReAct agent vs rules) | 20/20 each; agent: 4 invalid tool calls caught, 1 fallback | [`evidence/legacy-suite/`](../evidence/legacy-suite/) |
 | Guided scenario suite (no model, scripted topic model, rules) | 13/13 each, 0 dials outside the allow-list in 39 runs | [`evidence/guided-suite/`](../evidence/guided-suite/) |
 | Fresh sentences from an independent reviewer (not people) | 30 sentences scored once at `v1.0.3` with no tuning: 25 correct, 5 safe misses, **0 wrong**; every committed threshold met | [`eval/fresh-probe/`](../eval/fresh-probe/README.md), [`evidence/fresh-probe/`](../evidence/fresh-probe/results.md) |
 | Whole tasks on the phone (Galaxy A34, 5 fresh cards, expected states committed before the run) | 4/5 completed as expected (95% interval 37.6% to 96.4%), 1 partly; help confirmed 101 to 124 s after the start; restart, no-signal and hedged replies held at the real interfaces; 5 findings recorded, nothing false said aloud | [phone-acceptance.md](phone-acceptance.md), [`evidence/phone/`](../evidence/phone/) |
 | Held-out sentences written outside the team | Protocol, thresholds and freeze record committed; scoring pending | [`eval/heldout/`](../eval/heldout/README.md) |
 | Feature accuracy on 258 labelled sentences | 0 wrong in every feature; 2/98 first-aid sentences missed | `eval-out/feature-accuracy.md` |
-| On the phone (Galaxy A34) | Gemma 3n 27/30 topic suggestions right, 0 false; Gemma 1B 11/30, 8/8 false | `eval-out/on-device-results.md` |
+| On the phone (Galaxy A34) | Gemma 3n 27/30 topic suggestions right, 0 false; Gemma 1B 11/30, 8/8 false. Measured with 15 topics; not yet measured again with 24 | `eval-out/on-device-results.md` |
 | Cost per confirmed help (1,000 seeded incidents per condition) | Shipped policy (no limit, 10-minute window): 1.42 dials at a 90% answer rate, 4.33 at 30%. At 30% the limit decides the outcome: 92.7% confirmed with no limit against 55.9% with 3 attempts, at a 90th percentile of 430 s against 170 s; the retry interval changes only time | [operating-cost.md](operating-cost.md), [`evidence/cost-sweep/`](../evidence/cost-sweep/) |
 
 Limits of this evidence: the labelled sentences and scenarios were written by the team, and the only fresh
@@ -131,11 +132,11 @@ settings) or **harness** (the evaluation itself). Each has a regression test unl
 | Consequence | Agent | Tool | Data | Harness | Total |
 |---|---|---|---|---|---|
 | A. Wrong information about help (told help is coming, or when, when it is not) | 5 | 1 | 0 | 0 | 6 |
-| B. Help delayed or not requested | 2 | 2 | 0 | 0 | 4 |
-| C. Acted without the person meaning it (a call or text nobody asked for) | 2 | 0 | 1 | 0 | 3 |
-| D. Guidance missing, wrong, out of order or cut off | 5 | 2 | 3 | 0 | 10 |
+| B. Help delayed or not requested | 3 | 2 | 0 | 0 | 5 |
+| C. Acted without the person meaning it (a call or text nobody asked for) | 3 | 0 | 1 | 0 | 4 |
+| D. Guidance missing, wrong, out of order or cut off | 7 | 2 | 5 | 0 | 14 |
 | E. Evaluation could pass a wrong run | 0 | 0 | 0 | 1 | 1 |
-| **Total** | **14** | **5** | **4** | **1** | **24** |
+| **Total** | **18** | **5** | **6** | **1** | **30** |
 
 | # | Consequence | Origin | Found by | Bug | Fix and test |
 |---|---|---|---|---|---|
@@ -162,6 +163,12 @@ settings) or **harness** (the evaluation itself). Each has a regression test unl
 | 22 | D | Agent | Phone, Redmi Note 13 Pro+ (Adam) | The model read unrelated replies ("the weather is bad", "blue car outside") as *no* to a check question | Replies are read by fixed words only; an unclear reply is asked again, then the safer *not sure* branch is taken (`GuidedChecksTest`) |
 | 23 | D | Data | Review before the presentation (Abbas); fixed by Adam | "his wound looks infected and he has a fever" read out the **bleeding steps**, tourniquet included, because "wound" alone was a bleeding keyword | "wound" is a weak keyword that words such as "infected", "pus", "healing" cancel; "blood sugar" and "blood pressure" are not bleeding; conditions with no topic (infection, fever, rash, allergy...) get one fixed line: "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders." (`FeatureAccuracyTest`, `GuidedChecksTest`) |
 | 24 | D | Agent | Review before the presentation (Abbas); fixed by Adam | "I think he has an infection" answered "Do they respond?" with *not sure* although it was never asked, and jumped to "Are they breathing normally?" | A report answers the first check only with that question's own words ("he's unconscious", "he's talking"), never with a hedge (`CheckEngine.answerFromReport`, `GuidedChecksTest`) |
+| 25 | D | Data | Tests while adding the Canadian Red Cross guides | "he collapsed from heat stroke" opened the **stroke** (FAST) guide, because "stroke" matched inside "heat stroke" | The stroke topic ignores "heat stroke" and "sun stroke" (`FirstAidBatch1Test`) |
+| 26 | D | Data | Tests while adding the Canadian Red Cross guides | "his nose is bleeding" matched heavy bleeding, whose steps include a tourniquet | Nosebleed phrases are excluded from heavy bleeding and open the nosebleed guide (`FirstAidBatch2Test`) |
+| 27 | C | Agent | Phone, demo rehearsal (Abbas) | "Yes, in ten minutes" after an answered call was not taken as a yes: the question was asked again and the retries kept going | A reply that starts with yes confirms help and keeps the time, unless it carries a hedge, a doubt, a refusal or a question (`ConfirmAndOffTopicTest`) |
+| 28 | D | Agent | Phone, demo rehearsal (Abbas) | "my friend is playing football" was taken as what happened: it would have been read to the responders, and the place question followed it | Everyday talk with no sign of an emergency gets one off-topic line and is not kept as what happened (`ConfirmAndOffTopicTest`) |
+| 29 | D | Agent | Phone, demo rehearsal (Abbas) | The GPS-accuracy question appeared twice in the chat | Journalled once, as a question (`ConfirmAndOffTopicTest`) |
+| 30 | B | Agent | Phone, demo rehearsal (Abbas) | With a 100 m GPS fix, "we are at the AUB Bechtel" stayed a note, and the place question was never asked after an answered call | Asked once help is confirmed too; a name matching exactly one known place replaces a fix worse than 50 m; Bechtel added to the list (`ConfirmAndOffTopicTest`) |
 | 20 | E | Harness | Review (Habib) | In the simulator, call attempt IDs could repeat after a restart | One ID generator per replay; every scenario now checks for duplicate IDs |
 
 **What remains after the fixes, from the latest evidence** ([`evidence/VERSION.md`](../evidence/VERSION.md)):
@@ -200,7 +207,7 @@ from the 2024 guidelines, has not been reviewed by a clinician.
 
 | Member | Main contributions (see `git log`) |
 |---|---|
-| Abbas Yassine | Core architecture (coordinator, policy, tools, validator, store), guided agent, calling and call-log handling, helpers by SMS, handover, location and offline map, wake phrase, guidelines update, phone testing, most tests |
+| Abbas Yassine | Core architecture (coordinator, policy, tools, validator, store), guided agent, calling and call-log handling, helpers by SMS, handover, location and offline map, wake phrase, guidelines update, phone testing, most tests; after the presentation, the nine Canadian Red Cross guides with their 13 animations and 18 tests, and the demo fixes (a yes with the time, the off-topic line, the place question after the call) |
 | Habib Shouman | Offline first-aid animation library and matching experiments (`docs/animation-*.md`), guided evaluation suite and failure matrix, call-log correlation and restart fixes, the streamlined incident screen, CI |
 | Adam | Call-first location work: the location card (Plus Code encoder, accuracy grade, street, area and landmark names from the offline map) shown before any call and used in the handover, and the "Help me find where I am" start; the guided checks (a fixed question tree in `cards.json` walked by `CheckEngine`) and their phone testing on a Redmi Note 13 Pro+, which moved the model behind the checks; the scenario runner's `--model` option for Ollama; 36 tests (`GuidedChecksTest`, `LocationCardTest`, `CallFirstStartTest`); [guided-checks.md](guided-checks.md), [workflow-call-first.md](workflow-call-first.md) |
 
@@ -208,7 +215,7 @@ from the 2024 guidelines, has not been reviewed by a clinician.
 
 ```powershell
 .\scripts\record-evidence.ps1                               # everything in evidence/, stamped with the commit (JDK 17 only)
-.\gradlew.bat :core:test                                   # 267 tests
+.\gradlew.bat :core:test                                   # 293 tests
 .\gradlew.bat :core:run --args="--suite guided"            # 13 guided fixtures, three controllers
 .\gradlew.bat :core:run --args="--scenarios ../scenarios --out ../eval-out --llm fake"   # 20 scenarios
 .\gradlew.bat :app:assembleRelease                         # the APK

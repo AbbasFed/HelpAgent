@@ -12,7 +12,8 @@ responders. Everything runs on the phone with no internet.
 
 > **Safety.** This is a university demo. It only calls the test phone number you enter in Settings.
 > It never dials 112, 140, 911 or any short number, even if typed in. The first-aid text comes from
-> the public 2024 AHA / Red Cross First Aid Guidelines and has **not** been reviewed by a clinician.
+> the public 2024 AHA / Red Cross First Aid Guidelines and, for nine topics, the Canadian Red Cross
+> Comprehensive Guide for First Aid & CPR. It has **not** been reviewed by a clinician.
 > Do not use it in a real emergency.
 
 ---
@@ -123,13 +124,15 @@ The model file is not in the repository; the Gemma terms of use apply to it.
 | **Settings → Automatic calls** | Off: the app never dials by itself (no first call, no retries, no call when the signal returns). Only **Call help now** or "call an ambulance" place a call. | Settings |
 | **No signal** | Says so, gives the first-aid steps at once, and calls the moment the signal returns, once. | Airplane mode |
 | **Reads the call log** | Knows whether its own call was answered and for how long. Not answered: retries by itself. Answered: asks you. | After each call |
-| **Help is confirmed only by you** | Only your report ("they accepted", **Accepted**) confirms help. Hedges such as "I hope they're coming" or "they didn't say" never do. | After an answered call |
+| **Help is confirmed only by you** | Only your report ("they accepted", **Accepted**, or a yes with the time such as "Yes, in ten minutes") confirms help. Hedges such as "I hope they're coming" or "they didn't say" never do. | After an answered call |
 | **Arrival time** | Taken only from what you say: "about 15 minutes", "a quarter of an hour", "ten to fifteen minutes" (the upper end is kept). | "They said about 15 minutes" |
 | **Instructions from the call** | After an answered call: "Did they give you any instructions?" It repeats what you report as numbered steps, in the dispatcher's words, and opens the matching illustrated guide (for "do CPR", the CPR guide). Its own general steps wait until you say there were none. | After an answered call |
 | **Guided checks** | For a vague report ("my friend collapsed", "she isn't well", "what do I do?") it asks short yes/no questions (do they respond? breathing normally? face drooping? chest pain?) and picks the right steps from your answers. *Not sure* always takes the safer branch. | **Yes / No / Not sure** buttons |
-| **No steps for that** | For a condition with no topic (infection, fever, rash, toothache, diabetes, allergy...) it says "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders." It never guesses a topic. Urgent signs in the same sentence still win; "drowsy" or "confused" still starts the checks. | Spoken; the sentence goes into the handover |
-| **Fixed first-aid steps** | 15 topics (not breathing, choking, not responding, bleeding, seizure, chest pain, stroke, burn, head or neck injury, broken bone, vomiting, dizzy, cold, food or water, moving the person). Fixed text, chosen by word matching that understands "not" ("he's not bleeding"). | Spoken, plus tiles |
-| **Illustrated guides** | Each topic as a step-by-step animated guide, read aloud. CPR has a 110-per-minute beat and a push counter; burns have a 10-minute countdown. | **First aid**, or tap a tile |
+| **No steps for that** | For a condition with no topic (infection, fever, rash, toothache, migraine...) it says "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders." It never guesses a topic. Urgent signs in the same sentence still win; "drowsy" or "confused" still starts the checks. | Spoken; the sentence goes into the handover |
+| **Fixed first-aid steps** | 24 topics: not breathing, choking, not responding, bleeding, seizure, chest pain, stroke, severe allergic reaction, asthma attack, diabetic emergency, heat stroke or heat exhaustion, poisoning or overdose, drowning, nosebleed, eye injury, bite or sting, burn, head or neck injury, broken bone, vomiting, dizzy, cold, food or water, moving the person. The nine new ones follow the Canadian Red Cross guide, with the page on each step. Fixed text, chosen by word matching that understands "not" ("he's not bleeding"). | Spoken, plus tiles |
+| **Illustrated guides** | Each topic as a step-by-step animated guide, read aloud. CPR has a 110-per-minute beat and a push counter; burns have a 10-minute countdown; the auto-injector, inhaler and nosebleed steps show a hold timer. **Browse animations** lists all 31 animations by topic. | **First aid**, or tap a tile |
+| **Off-topic talk** | "My friend is playing football" gets "I can only help with a medical emergency. If someone is hurt or unwell, tell me what happened." It is not kept as what happened. Any sign of an emergency always wins. | Spoken |
+| **Place after the call** | When the GPS is worse than 50 m it asks for something nearby, also after the call and the instructions. A place you name that matches one known place ("we are at the AUB Bechtel") becomes the location. | Spoken; the location card |
 | **Questions from the record** | "Is help coming?", "Did anyone answer?", "How long will it take?" are answered from the incident record. Help is never said to be coming unless it was confirmed. | Type or say them |
 | **Refuses emergency numbers** | "Call 112" is refused and the test contacts are called instead. | Any time |
 | **Responders arrive** | "The ambulance is here" is asked, never assumed: "Are the responders with you now?" | Spoken |
@@ -215,6 +218,7 @@ rest after the call.
 | 32 | Optional, **helpers**: **More → Get someone nearby to help → I need people, show the code**. Scan the code with a third phone and send the prepared text | Phone A texts that phone a job. Its reply `1` (on my way) or `2` (done) shows in the app; `0` leaves. Texts from numbers that did not join are ignored. |
 | 33 | Optional, **AI model** (section 4 done): in a new incident, after the first call, type *he keeps rubbing his chest and looks grey* | "Do you need steps for chest pain?" Nothing is read until you say **Yes**; **No** gives no steps. |
 | 34 | Two new incidents; in each, after the first call, type one of: *his wound looks infected and he has a fever*, *he has a fever and fainted* | First: "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders." No bleeding steps. Second: "fainted" may mean they don't respond, so the checks start: "…Do they respond?" |
+| 35 | Optional, **new guides**: **First aid** (or **More → First aid** after an incident) → open *Severe allergic reaction*, *Asthma attack*, *Nosebleed*, *Eye injury* | Each opens a step-by-step guide with its animation (auto-injector in the thigh, inhaler, pinching the nose, rinsing the eye) and the page of the Canadian Red Cross guide under **Why**. |
 
 ---
 
@@ -229,7 +233,7 @@ rest after the call.
 - **Only a person confirms help.** The app cannot hear the call. Whether help was promised, and the
   arrival time, come only from what you report.
 
-- **Only 15 topics.** Anything else (an infection, a fever, an allergy without breathing problems) gets the
+- **Only 24 topics.** Anything else (an infection, a fever, a rash, a migraine) gets the
   "no steps" line and is written down for the responders; the app never invents advice.
 
 **Language**
@@ -282,7 +286,7 @@ rest after the call.
 
 **Location**
 - GPS indoors can be poor or take time. When it is worse than about 50 m the app asks for a landmark.
-- The landmark list has 32 places, mostly in Beirut. The offline map covers Lebanon only.
+- The landmark list has 33 places, mostly in Beirut. The offline map covers Lebanon only.
 
 **Helpers**
 - **Only two jobs can be given to a helper**: "Guide the responders in from the street" (once help is

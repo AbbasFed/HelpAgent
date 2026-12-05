@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.ValidatorAndParserTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:45:12.979Z" hostname="ABBASYASSINELOQ" time="0.153">
+<testsuite name="edu.aub.helpagent.core.ValidatorAndParserTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T17:31:12.188Z" hostname="ABBASYASSINELOQ" time="0.074">
   <properties/>
-  <testcase name="max 6 steps then deterministic fallback" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.013"/>
-  <testcase name="two invalid outputs fall back" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.018"/>
-  <testcase name="validator rejects unknown, disallowed and malformed calls" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.009"/>
-  <testcase name="rejections are returned to the agent as observations and logged" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.05"/>
+  <testcase name="max 6 steps then deterministic fallback" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.012"/>
+  <testcase name="two invalid outputs fall back" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.01"/>
+  <testcase name="validator rejects unknown, disallowed and malformed calls" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.01"/>
+  <testcase name="rejections are returned to the agent as observations and logged" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.012"/>
   <testcase name="parser accepts action and say, rejects everything else" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.002"/>
   <testcase name="llm exception never crashes the loop" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.012"/>
-  <testcase name="one repair attempt then invalid counts" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.049"/>
+  <testcase name="one repair attempt then invalid counts" classname="edu.aub.helpagent.core.ValidatorAndParserTest" time="0.013"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
