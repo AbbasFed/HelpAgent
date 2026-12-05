@@ -1,9 +1,9 @@
 {
- "id": "cardiac_arrest",
- "title": "Not responding and not breathing (CPR)",
+ "id": "not_breathing",
+ "title": "Not breathing",
  "urgent": true,
  "seed": true,
- "_comment": "Seed case for testing the pipeline. Steps and page references are added from the Red Cross guide in the full version.",
+ "_comment": "Seed case for testing the pipeline. Its id is the guidance topic id in core/src/main/resources/data/cards.json, so the model's answer opens that topic's steps and animations.",
  "facts": {
   "awake": "no",
   "breathing_normally": "no"

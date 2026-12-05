@@ -1,9 +1,9 @@
 {
- "id": "severe_bleeding",
- "title": "Life-threatening bleeding",
+ "id": "heavy_bleeding",
+ "title": "Bleeding",
  "urgent": true,
  "seed": true,
- "_comment": "Seed case for testing the pipeline. Steps and page references are added from the Red Cross guide in the full version.",
+ "_comment": "Seed case for testing the pipeline. Its id is the guidance topic id in core/src/main/resources/data/cards.json, so the model's answer opens that topic's steps and animations.",
  "facts": {
   "heavy_bleeding": "yes"
  },
