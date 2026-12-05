@@ -40,6 +40,9 @@ model writes medical advice: the first-aid steps it reads are fixed text taken f
 
 ## Run it (for the grader)
 
+The complete, step-by-step instructions (downloads, setup, a 35-step test case with expected
+results, limitations, troubleshooting) are in **[GUIDE.md](GUIDE.md)**. The short version:
+
 **You need:** an Android phone with Android 10 or newer and about 200 MB free. A **second phone**
 you can answer (yours or a friend's) lets you see the calling features; everything else
 works with one phone.
@@ -54,7 +57,11 @@ works with one phone.
    you do this it cannot call anyone. It never dials emergency numbers (112, 140, 911…); they are
    refused even if typed in. **Settings → Automatic calls** is on: switch it off and the app calls
    only when you tap **Call help now** or ask it to call.
-4. **Switch on airplane mode** (Wi‑Fi off too) to see it work with no network at all.
+4. **Install the AI model (required):** download `gemma-3n-E2B-it-int4.task` from
+   <https://huggingface.co/google/gemma-3n-E2B-it-litert-preview> (sign in and accept the Gemma licence
+   first; about 3.1 GB) and copy it to the phone with adb, as shown in [GUIDE.md section 4](GUIDE.md#4-install-the-ai-model-required).
+   **Settings → AI model file (Gemma 3n)** must then say **Model file found**.
+5. **Switch on airplane mode** (Wi‑Fi off too) to see it work with no network at all.
 
 **A five-minute walkthrough**
 
@@ -72,9 +79,7 @@ works with one phone.
 | Say or type "the ambulance is here", then "yes" | It reads the responders a timed summary of everything. |
 | Tap **Finish handover** (or **End incident** at the top, if nobody came) | The incident closes; no more calls. |
 
-**Install the AI model too** (below; it is not in the APK because of its size): Gemma 3n is picked up
-automatically when its file is on the phone. Optional: **Settings → Start by voice** ("Help me, agent"
-with the app closed).
+Optional: **Settings → Start by voice** ("Help me, agent" with the app closed).
 
 The full test case, with every step and expected result, is in [GUIDE.md section 6](GUIDE.md#6-the-full-test-case-about-25-minutes); the other start (**Help me find where I am**) reads your location and calls nobody until asked.
 
