@@ -833,10 +833,11 @@ class IncidentCoordinator(
 private const val MAX_SPEECH_CHARS = 500
 
 /**
- * Questions in the middle of the conversation (not about a call): a due call waits for the answer. Not "Tell me what
- * happened": that one is often left open while nothing is going on, and it is asked again after the call anyway.
+ * Questions in the middle of the first-aid guidance: a due call waits for the answer, then goes out. Only these:
+ * "Tell me what happened" and the place questions are often left open while nothing else is going on, and a call for
+ * help must not wait for them (they are asked again after the call anyway).
  */
-private val CONVERSATION = setOf(QuestionKind.CHECK, QuestionKind.TOPIC_CONFIRM, QuestionKind.LOCATION, QuestionKind.PLACE_CLARIFY, QuestionKind.FREE_TEXT)
+private val CONVERSATION = setOf(QuestionKind.CHECK, QuestionKind.TOPIC_CONFIRM)
 /** A due call never waits longer than this for the current question or step. */
 private const val HOLD_MAX_MS = 60_000L
 /** While a step is being read aloud, how often to look again whether it has finished. */

@@ -46,13 +46,13 @@ The harness checks itself: in the limited conditions every simulated share sits 
 | At most 2 attempts | 63.6% | 110 s | 2.49 |
 | At most 5 attempts | 91.1% | 250 s | 2.58 |
 | 30% answer, at most 5 attempts | 72.9% (from 55.9%) | 290 s | 4.38 |
-| 70% answer, no signal for the first 120 s | 90.8% | 290 s (from 170 s) | 1.78 |
+| 70% answer, no signal for the first 120 s | 90.8% | 390 s (from 170 s) | 1.78 |
 
 ## 3. Where this changes the recommendation
 
 - **The attempt limit is the setting that decides outcomes.** With contacts that answer 70% of the time or more, 3 attempts confirm help in about 9 of 10 incidents. At 50% or less, 3 attempts leave 1 in 5 to almost half of incidents with no confirmed help when the app stops. Going to 5 attempts adds 11 to 17 points for about 0.4 to 0.8 extra dials per incident. **Decision (December 4, 2026):** the app ships with **no limit**. With a limit, a hard-to-reach line ends the search for help while the person still needs it; with no limit, section 1 shows 92.7% confirmed within 10 minutes at a 30% answer rate against 55.9% with 3 attempts, for about the same dials per confirmed help. The cost is repeated calls (about one a minute while nobody answers), which the user can stop (**Stop automatic calls**) or prevent (**Settings → Automatic calls**); see threat T12. A deployment that must cap calls can set `maxAttemptsTotal` in `policy.json`, and `CallNumbersTest` checks that with a limit the app never claims Call help will try again after the last allowed call.
 - **The retry interval moves time, not success.** From 15 s to 120 s, the confirmed share stays between 77.7% and 79.7%, within sampling noise, but the 90th percentile time grows from 140 s to 350 s. In this model a shorter interval is simply faster. The 30 s default is a judgment that a real dispatch line may still be busy right after a missed call, which this model does not capture. It is not a measured optimum.
-- **A signal outage costs its own length.** Two minutes without service adds about two minutes to the median (50 s to 170 s) and does not change the confirmed share, because the pending attempt starts once when service returns (`04_signal_returns`).
+- **A signal outage costs its own length, plus the wait for an open check in this model.** Two minutes without service do not change the confirmed share, because the pending attempt starts once when service returns (`04_signal_returns`). The median goes from 50 s to 230 s (90th percentile 390 s). About 120 s of that is the outage. The rest is because the simulated person describes what happened, gets a yes/no check, and never answers it, so the call that comes due waits the full 60 s cap for the answer (`CallResumeTest`). With the wait turned off the median is 170 s. A person who answers the check within a few seconds gets the call right after the answer, so 230 s is the worst case.
 
 ## 4. Constraints of the optional on-device model
 
