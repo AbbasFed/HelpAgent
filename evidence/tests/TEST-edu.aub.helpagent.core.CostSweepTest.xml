@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.CostSweepTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:45:04.768Z" hostname="ABBASYASSINELOQ" time="0.25">
+<testsuite name="edu.aub.helpagent.core.CostSweepTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T17:31:08.839Z" hostname="ABBASYASSINELOQ" time="0.334">
   <properties/>
-  <testcase name="when every call is answered and help is promised, one dial confirms help in 50 s" classname="edu.aub.helpagent.core.CostSweepTest" time="0.109"/>
-  <testcase name="with no call limit, nobody answering means a dial every minute for the whole window, and help is never claimed" classname="edu.aub.helpagent.core.CostSweepTest" time="0.021"/>
-  <testcase name="the retry interval is the gap between a missed call and the next dial" classname="edu.aub.helpagent.core.CostSweepTest" time="0.02"/>
-  <testcase name="when nobody answers, the app stops at the attempt limit and never claims help" classname="edu.aub.helpagent.core.CostSweepTest" time="0.1"/>
+  <testcase name="when every call is answered and help is promised, one dial confirms help in 50 s" classname="edu.aub.helpagent.core.CostSweepTest" time="0.181"/>
+  <testcase name="with no call limit, nobody answering means a dial every minute for the whole window, and help is never claimed" classname="edu.aub.helpagent.core.CostSweepTest" time="0.025"/>
+  <testcase name="the retry interval is the gap between a missed call and the next dial" classname="edu.aub.helpagent.core.CostSweepTest" time="0.007"/>
+  <testcase name="when nobody answers, the app stops at the attempt limit and never claims help" classname="edu.aub.helpagent.core.CostSweepTest" time="0.12"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

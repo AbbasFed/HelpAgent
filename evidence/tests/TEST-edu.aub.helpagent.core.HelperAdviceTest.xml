@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.HelperAdviceTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:45:07.933Z" hostname="ABBASYASSINELOQ" time="0.444">
+<testsuite name="edu.aub.helpagent.core.HelperAdviceTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T17:31:10.129Z" hostname="ABBASYASSINELOQ" time="0.041">
   <properties/>
-  <testcase name="the user's own steps are not handed to the helper in place of the helper job" classname="edu.aub.helpagent.core.HelperAdviceTest" time="0.13"/>
-  <testcase name="a helper who joined earlier and is free gets the job the moment it appears" classname="edu.aub.helpagent.core.HelperAdviceTest" time="0.053"/>
-  <testcase name="nothing is offered or handed out before help is needed for it, or after the handover" classname="edu.aub.helpagent.core.HelperAdviceTest" time="0.068"/>
-  <testcase name="when help is confirmed and nobody is helping, the agent says once that a bystander could guide the responders" classname="edu.aub.helpagent.core.HelperAdviceTest" time="0.109"/>
-  <testcase name="the advice after help is confirmed is said once, not twice" classname="edu.aub.helpagent.core.HelperAdviceTest" time="0.017"/>
-  <testcase name="whoever joins after that gets the job straight away, without the user choosing" classname="edu.aub.helpagent.core.HelperAdviceTest" time="0.066"/>
+  <testcase name="the user's own steps are not handed to the helper in place of the helper job" classname="edu.aub.helpagent.core.HelperAdviceTest" time="0.008"/>
+  <testcase name="a helper who joined earlier and is free gets the job the moment it appears" classname="edu.aub.helpagent.core.HelperAdviceTest" time="0.005"/>
+  <testcase name="nothing is offered or handed out before help is needed for it, or after the handover" classname="edu.aub.helpagent.core.HelperAdviceTest" time="0.009"/>
+  <testcase name="when help is confirmed and nobody is helping, the agent says once that a bystander could guide the responders" classname="edu.aub.helpagent.core.HelperAdviceTest" time="0.009"/>
+  <testcase name="the advice after help is confirmed is said once, not twice" classname="edu.aub.helpagent.core.HelperAdviceTest" time="0.004"/>
+  <testcase name="whoever joins after that gets the job straight away, without the user choosing" classname="edu.aub.helpagent.core.HelperAdviceTest" time="0.005"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
