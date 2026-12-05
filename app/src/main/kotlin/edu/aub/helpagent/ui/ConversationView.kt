@@ -42,8 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -86,7 +84,6 @@ fun Conversation(vm: MainViewModel, state: IncidentState, onOpenGuide: (String) 
                     StepBubble(item, fmt.format(item.ts), if (open) ({ vm.button(edu.aub.helpagent.core.events.ButtonKind.DONE) }) else null)
                 }
                 is ChatItem.Note -> NoteRow(item, fmt.format(item.ts))
-                is ChatItem.Photo -> PhotoBubble(item.path, fmt.format(item.ts))
                 is ChatItem.GuideLink -> Row(Modifier.padding(start = 36.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     item.topics.forEach { (id, title) -> SmallButton("Show me: $title", Palette.Teal, filled = true) { onOpenGuide(id) } }
                 }
@@ -145,22 +142,6 @@ private fun UserBubble(text: String, time: String, tapped: Boolean = false, live
             Text(text, fontSize = 16.sp, lineHeight = 22.sp, color = if (tapped) Palette.Blue else Color.White, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
         }
         if (time.isNotEmpty()) Text(if (tapped) "$time · tapped" else time, fontSize = 11.sp, color = Palette.Muted, modifier = Modifier.padding(end = 6.dp, top = 2.dp))
-    }
-}
-
-@Composable
-private fun PhotoBubble(path: String, time: String) {
-    val bitmap = remember(path) {
-        runCatching { android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 }) }.getOrNull()
-    }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-        if (bitmap != null) {
-            androidx.compose.foundation.Image(
-                bitmap.asImageBitmap(), "Photo you sent",
-                Modifier.widthIn(max = 220.dp).clip(RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)),
-            )
-        } else UserBubble("Photo", "")
-        Text("$time · photo", fontSize = 11.sp, color = Palette.Muted, modifier = Modifier.padding(end = 6.dp, top = 2.dp))
     }
 }
 

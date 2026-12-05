@@ -68,18 +68,16 @@ class HandoverBuilder(private val config: AppConfig) {
             detail = allObs.dropLast(6).takeLast(6).map { o -> "At ${clock(o.timestamp)}: ${o.text} (${wording(o.confirmed)})." },
         )
 
-        // 4. Confirmed actions (DONE = confirmed by user/helper) and open tasks
+        // 4. Confirmed actions (DONE = confirmed by the user) and open tasks
         val done = s.tasks.filter { it.status == TaskStatus.DONE }
         val open = s.tasks.filter { it.status != TaskStatus.DONE }
         sections += HandoverSection(
             "actions", "Actions",
             buildList {
-                // Helpers are named, never identified by their phone number.
-                fun who(id: String?) = when (id) { null, "user" -> "the user"; else -> s.helpers.firstOrNull { it.id == id }?.name?.let { if (it.startsWith("Helper ")) "helper ${it.removePrefix("Helper ")}" else "helper $it" } ?: "a helper" }
                 if (done.isEmpty()) add("No actions were confirmed as done.")
-                else add("Confirmed done: " + done.joinToString(", ") { "${it.title} at ${clock(it.updatedAt)} by ${who(it.assignee)}" } + ".")
+                else add("Confirmed done: " + done.joinToString(", ") { "${it.title} at ${clock(it.updatedAt)} by the user" } + ".")
                 if (open.isNotEmpty()) add("Not confirmed: " + open.joinToString(", ") { "${it.title} (${it.status.name.lowercase().replace('_', ' ')})" } + ".")
-                // Which first-aid steps the helper looked at. Shown is not the same as done, and is said so.
+                // Which first-aid steps the user looked at. Shown is not the same as done, and is said so.
                 val guides = s.journal.filter { it.type == "guide" }.map { it.text }.distinct()
                 if (guides.isNotEmpty()) add("First-aid steps shown on the phone (not confirmed as done): " + guides.joinToString(", ") + ".")
             },

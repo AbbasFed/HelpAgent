@@ -44,12 +44,15 @@ breathing") skips them.
 6. **On the record.** Each answer is stored as an unconfirmed observation, so the handover says
    "asked 'Do they respond?': no".
 7. **A question is not an answer.** "How long until they come?" during a check is answered, and the check is asked again.
-8. **The question is said last.** Notices said after it (no signal, helpers) are followed by the question again.
+8. **The question is said last.** Notices said after it (no signal, the place question) are followed by the question again.
 9. **A report is not a reply.** The first sentence answers "Do they respond?" only with that question's own words
    ("he's unconscious", "he's talking"); a hedge such as "I think" never counts (`CheckEngine.answerFromReport`).
 10. **No topic, no guess.** A condition the app has no steps for (infection, fever, rash, allergy...) gets one fixed
    line and no checks, unless the sentence hints they may not respond ("drowsy", "confused", "hard to wake")
    (`cards.json` → `noTopic`).
+11. **A call waits for the answer.** An automatic retry that comes due while a check is open goes out right after the
+   answer (at most 60 s later), and after the call the app says "Back to where we were." and asks the check again,
+   unless the person on the call gave instructions (`CallResumeTest`).
 
 ## What phone testing changed (Redmi Note 13 Pro+, on-device model)
 

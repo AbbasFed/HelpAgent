@@ -56,7 +56,7 @@ class CallNumbersTest {
         // Input: the user changes test1 and clears the others in Settings, then presses Call help.
         val cfg = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = true, testNumbers = newNumbers))
         val (registry, _) = ToolRegistry.standard(cfg, h.speaker)
-        ctx = ToolContext(h.store, cfg, PolicyEngine(cfg), h.clock, h.ids, h.location, h.dialer, h.speaker, h.signal, h.scheduler, h.helperHub)
+        ctx = ToolContext(h.store, cfg, PolicyEngine(cfg), h.clock, h.ids, h.location, h.dialer, h.speaker, h.signal, h.scheduler)
         executor = ToolExecutor(registry, ActionValidator(registry), ctx)
         controller = GuidedAgent(null, executor, ctx)
         val before = h.dialer.dialed.size

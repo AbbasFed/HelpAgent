@@ -7,11 +7,9 @@ import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.model.AttemptResult
 import edu.aub.helpagent.core.model.HelpStatus
-import edu.aub.helpagent.core.model.HelperStatus
 import edu.aub.helpagent.core.model.IncidentPhase
 import edu.aub.helpagent.core.model.IncidentState
 import edu.aub.helpagent.core.model.QuestionKind
-import edu.aub.helpagent.core.model.TaskStatus
 import edu.aub.helpagent.core.ports.LocationFix
 import edu.aub.helpagent.core.ports.Persistence
 import edu.aub.helpagent.core.store.IncidentCodec
@@ -20,9 +18,12 @@ import edu.aub.helpagent.core.testing.Harness
 import edu.aub.helpagent.core.tools.ToolCall
 import edu.aub.helpagent.core.tools.ToolNames
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,8 +73,6 @@ class PersistenceRestoreTest {
         h.send(Event.CallEnded(h.state.activeCall!!.id, 60, 40))
         h.send(Event.CallOutcome(h.state.activeCall!!.id, AttemptResult.ACCEPTED, 9))
         h.tool(ToolNames.START_TIMER, "timer_id" to "check_in_2min")
-        h.tool(ToolNames.CREATE_HELPER_SESSION, "n" to "1")
-        h.send(Event.HelperJoined("sms:+96171000001", "Rami"))
         h.send(Event.GuideOpened("heavy_bleeding"))
         h.send(Event.Button(ButtonKind.SOMETHING_CHANGED)); h.send(Event.UserSpeech("he is pale and sweating"))
         h.send(Event.Button(ButtonKind.RESPONDER_ARRIVED))
@@ -125,7 +124,6 @@ class PersistenceRestoreTest {
         assertEquals(0, h2.dialer.dialed.size)
         assertNull(h2.scheduler.retry)
         assertTrue(h2.scheduler.timers.isEmpty())
-        assertFalse(h2.helperHub.running)
     }
 
     @Test
@@ -144,21 +142,23 @@ class PersistenceRestoreTest {
     }
 
     @Test
-    fun `a restart keeps helpers and their tasks and reopens the helper session`() = runTest {
+    fun `an incident saved by a version that still had bystander helpers loads after the update`() = runTest {
         val p = CodecPersistence()
         val h1 = app(p); h1.start(); h1.send(Event.UserSpeech("he fell"))
-        h1.tool(ToolNames.CREATE_HELPER_SESSION, "n" to "1")
-        h1.send(Event.HelperJoined("sms:+96171000001", "Rami"))
-        h1.tool(ToolNames.SHOW_CARD, "card_id" to "no_signal")
-        val task = h1.state.tasks.first { it.cardId == "no_signal" }
-        h1.tool(ToolNames.ASSIGN_TASK, "helper_id" to "sms:+96171000001", "task_id" to task.id)
+        val saved = Json.parseToJsonElement(p.blob!!).jsonObject
+        // The fields and the observation source that older versions wrote for helpers recruited by text message.
+        p.blob = JsonObject(saved + mapOf(
+            "helpers" to Json.parseToJsonElement("""[{"id":"sms:+96171000001","name":"Rami","joinedAt":0,"lastHeartbeat":0,"status":"ACTIVE"}]"""),
+            "helperSession" to Json.parseToJsonElement("""{"ssid":"sms","passphrase":"","url":"sms:+96176000000","startedAt":0,"wanted":1}"""),
+            "helperOffers" to Json.parseToJsonElement("""["task-1"]"""),
+            "observations" to JsonArray(saved.getValue("observations").jsonArray +
+                Json.parseToJsonElement("""{"id":"obs-old","text":"he is breathing","source":"HELPER","confirmed":false,"timestamp":0}""")),
+        )).toString()
 
         val h2 = app(p); h2.coordinator.restore()
-        assertEquals(HelperStatus.ACTIVE, h2.state.helpers.single().status)
-        assertEquals("sms:+96171000001", h2.state.tasks.first { it.id == task.id }.assignee)
-        assertTrue(h2.helperHub.running, "helpers could not reach the phone after the restart")
-        h2.send(Event.HelperUpdate("sms:+96171000001", task.id, TaskStatus.DONE))
-        assertEquals(TaskStatus.DONE, h2.state.tasks.first { it.id == task.id }.status)
+        assertEquals(h1.state.incidentId, h2.state.incidentId, "the saved incident was dropped")
+        assertEquals(h1.state.contactAttempts, h2.state.contactAttempts)
+        assertTrue(h2.state.observations.any { it.id == "obs-old" })
     }
 
     @Test

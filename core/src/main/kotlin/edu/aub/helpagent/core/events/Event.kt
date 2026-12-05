@@ -4,7 +4,7 @@ import edu.aub.helpagent.core.model.AttemptResult
 import edu.aub.helpagent.core.model.TaskStatus
 import kotlinx.serialization.Serializable
 
-/** Everything that can enter the event queue: user, scheduler, phone, helpers. */
+/** Everything that can enter the event queue: user, scheduler, phone. */
 @Serializable
 sealed class Event {
     /** Short human-readable description used in prompts and the journal. */
@@ -26,10 +26,6 @@ sealed class Event {
         override fun describe() = "user said: \"$text\""
     }
 
-    /** A photo of the scene taken by the user; [path] is a file private to the app. */
-    @Serializable data class UserPhoto(val path: String) : Event() {
-        override fun describe() = "user sent a photo"
-    }
 
     /** The user picked a first-aid topic from the list. */
     @Serializable data class TopicChosen(val topicId: String) : Event() {
@@ -73,18 +69,6 @@ sealed class Event {
     /** A fresh GPS position while the incident runs (sent only when it is better or the person moved). */
     @Serializable data class GpsUpdate(val lat: Double, val lng: Double, val accuracyM: Double) : Event() {
         override fun describe() = "GPS update (±${accuracyM.toInt()} m)"
-    }
-
-    @Serializable data class HelperJoined(val helperId: String, val name: String) : Event() {
-        override fun describe() = "helper joined: $name ($helperId)"
-    }
-
-    @Serializable data class HelperUpdate(val helperId: String, val taskId: String?, val status: TaskStatus) : Event() {
-        override fun describe() = "helper $helperId reports task ${taskId ?: "?"} ${status.name}"
-    }
-
-    @Serializable data class HelperLeft(val helperId: String) : Event() {
-        override fun describe() = "helper left: $helperId"
     }
 
     /** App process was restarted while an incident was active. */

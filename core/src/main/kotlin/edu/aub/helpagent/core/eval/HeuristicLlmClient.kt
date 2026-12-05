@@ -45,8 +45,6 @@ class HeuristicLlmClient(private val overrides: ArrayDeque<String> = ArrayDeque(
         val activeCall = state?.get("active_call")?.let { if (it is JsonPrimitive && it.content != "null") it.content else null }
         val activeCard = state?.get("active_card")?.let { if (it is JsonPrimitive && it.content != "null") it.content else null }
         val attempts = (state?.get("attempts") as? JsonArray)?.size ?: 0
-        val helpers = (state?.get("helpers") as? JsonArray)?.map { it.jsonPrimitive.content } ?: emptyList()
-        val tasks = (state?.get("tasks") as? JsonArray)?.map { it.jsonPrimitive.content } ?: emptyList()
         val userSaid = Regex("user said: \"(.*)\"").find(event)?.groupValues?.get(1)
 
         // Terminal tools already executed this turn -> the loop ends by itself; be safe and say.
@@ -56,23 +54,6 @@ class HeuristicLlmClient(private val overrides: ArrayDeque<String> = ArrayDeque(
         if (activeCall != null && ToolNames.REQUEST_CALL_OUTCOME in allowed) {
             val id = activeCall.substringBefore(" to ")
             return act(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to id)
-        }
-
-        // Helper events
-        if (event.startsWith("helper joined")) {
-            val helperId = Regex("\\((h-[^)]+|[^)]+)\\)").find(event)?.groupValues?.get(1)
-            val openTask = tasks.firstOrNull { !it.endsWith(":DONE") && !it.contains(":IN_PROGRESS") }?.substringBefore(":")
-            if (helperId != null && openTask != null && ToolNames.ASSIGN_TASK in allowed && !did(ToolNames.ASSIGN_TASK)) {
-                return act(ToolNames.ASSIGN_TASK, "helper_id" to helperId, "task_id" to openTask)
-            }
-            return say("Thanks for joining.")
-        }
-        if (event.startsWith("helper left")) {
-            val active = helpers.firstOrNull { it.endsWith(":ACTIVE") }?.substringBefore(":")
-            val openTask = tasks.firstOrNull { it.contains(":PENDING") }?.substringBefore(":")
-            if (active != null && openTask != null && ToolNames.ASSIGN_TASK in allowed && !did(ToolNames.ASSIGN_TASK)) return act(ToolNames.ASSIGN_TASK, "helper_id" to active, "task_id" to openTask)
-            if (ToolNames.REQUEST_MORE_HELPERS in allowed && !did(ToolNames.REQUEST_MORE_HELPERS)) return act(ToolNames.REQUEST_MORE_HELPERS, "n" to "1")
-            return say("A helper left; I will reassign when someone joins.")
         }
 
         // User speech while a location question is open -> resolve the place.

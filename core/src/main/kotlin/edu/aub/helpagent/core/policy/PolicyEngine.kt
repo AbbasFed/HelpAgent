@@ -129,12 +129,6 @@ class PolicyEngine(private val config: AppConfig) {
         if (state.activeCall != null) allowed += ToolNames.REQUEST_CALL_OUTCOME
         if (state.retry == null && retryEligibility(state) is RetryDecision.Eligible) allowed += ToolNames.SCHEDULE_RETRY
         if (state.retry != null) allowed += ToolNames.CANCEL_RETRY
-
-        if (state.helperSession == null) allowed += ToolNames.CREATE_HELPER_SESSION
-        if (state.helperSession != null) {
-            allowed += ToolNames.REQUEST_MORE_HELPERS
-            if (state.helpers.any { it.status != edu.aub.helpagent.core.model.HelperStatus.LEFT }) allowed += ToolNames.ASSIGN_TASK
-        }
         return allowed
     }
 

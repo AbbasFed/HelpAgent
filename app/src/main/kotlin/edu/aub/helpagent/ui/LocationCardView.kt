@@ -1,5 +1,6 @@
 package edu.aub.helpagent.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,18 +29,21 @@ import edu.aub.helpagent.core.location.LocationCard
  * and how far the GPS can be trusted. Shown before and during an incident. [card] null: still searching.
  */
 @Composable
-fun LocationCardView(card: LocationCard?, modifier: Modifier = Modifier) {
+fun LocationCardView(card: LocationCard?, modifier: Modifier = Modifier, onOpenMap: (() -> Unit)? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     // Location switched off in the phone's settings: no position will ever come, so say so.
     val locationOn by androidx.compose.runtime.produceState(true) {
         val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
         while (true) { value = runCatching { androidx.core.location.LocationManagerCompat.isLocationEnabled(lm) }.getOrDefault(true); kotlinx.coroutines.delay(2_000) }
     }
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = Color.White) {
+    // Tapping the card opens the offline map (no incident is started and nobody is called).
+    val tap = if (onOpenMap != null) Modifier.clickable(onClickLabel = "Open the map", onClick = onOpenMap) else Modifier
+    Surface(modifier.fillMaxWidth().then(tap), shape = RoundedCornerShape(16.dp), color = Color.White) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Default.LocationOn, null, tint = Palette.Red)
-                Text("Your location", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Palette.Muted)
+                Text("Your location", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Palette.Muted, modifier = Modifier.weight(1f))
+                if (onOpenMap != null) Text("Open map ›", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Palette.Blue)
             }
             if (!locationOn && card == null) {
                 Text("Location is turned off on this phone. Pull down the quick settings and turn on Location so I can tell responders where you are.",

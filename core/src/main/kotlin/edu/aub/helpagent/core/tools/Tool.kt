@@ -4,7 +4,6 @@ import edu.aub.helpagent.core.data.AppConfig
 import edu.aub.helpagent.core.policy.PolicyEngine
 import edu.aub.helpagent.core.ports.Clock
 import edu.aub.helpagent.core.ports.Dialer
-import edu.aub.helpagent.core.ports.HelperHub
 import edu.aub.helpagent.core.ports.IdGenerator
 import edu.aub.helpagent.core.ports.LocationProvider
 import edu.aub.helpagent.core.ports.Scheduler
@@ -33,12 +32,9 @@ object ToolNames {
     const val START_TIMER = "start_timer"
     const val BUILD_HANDOVER = "build_handover"
     const val SPEAK_HANDOVER = "speak_handover"
-    const val CREATE_HELPER_SESSION = "create_helper_session"
-    const val ASSIGN_TASK = "assign_task"
-    const val REQUEST_MORE_HELPERS = "request_more_helpers"
 
     /** Tools that hand control to the user: the agent turn ends after one of these. */
-    val TERMINAL = setOf(REQUEST_LOCATION, REQUEST_CALL_OUTCOME, CREATE_HELPER_SESSION)
+    val TERMINAL = setOf(REQUEST_LOCATION, REQUEST_CALL_OUTCOME)
 }
 
 /** One argument in a tool schema. Kept minimal: name, type, required, description. */
@@ -56,7 +52,6 @@ class ToolContext(
     val speaker: Speaker,
     val signal: SignalMonitor,
     val scheduler: Scheduler,
-    val helperHub: HelperHub,
     /** Offline map, for street / area / landmark names around a GPS fix. Null: Plus Code and accuracy only. */
     val places: edu.aub.helpagent.core.location.PlaceLookup? = null,
 ) {

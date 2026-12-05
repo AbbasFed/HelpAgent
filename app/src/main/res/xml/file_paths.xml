@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<paths>
-    <!-- Photos the user takes for the assistant; private to the app. -->
-    <files-path name="photos" path="photos/" />
-</paths>

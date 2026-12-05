@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No network calls anywhere. Android ties every socket to INTERNET, including the helper page that this
-         phone serves on its own Wi-Fi hotspot, so it is needed for that local page only. Nothing in the app talks
-         to the internet; Google's telemetry library is excluded in build.gradle.kts and the build checks it. -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- No network calls anywhere: the app does not ask for INTERNET. Google's telemetry library is excluded in
+         build.gradle.kts and the build checks it. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -13,10 +10,6 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- Only to read the duration of the calls this app placed (answered or not). -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
-    <!-- Helpers by text message: send a task, read the one-digit reply (only while a helper session is open). -->
-    <uses-permission android:name="android.permission.SEND_SMS" />
-    <uses-permission android:name="android.permission.RECEIVE_SMS" />
-    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- "Help me, agent": listening with the app closed (opt-in), and showing the app over the lock screen. -->
@@ -26,9 +19,6 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
-    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" tools:targetApi="33" />
 
     <queries>
         <intent>
@@ -36,9 +26,6 @@
         </intent>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
-        <intent>
-            <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
     </queries>
 
@@ -78,23 +65,5 @@
             android:name=".platform.WakeWordService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
-        <!-- Helper replies by text. Declared here so a reply wakes the app even if Android closed it;
-             only the system can send this (BROADCAST_SMS). Texts are ignored unless a helper session is open. -->
-        <receiver
-            android:name=".helpers.HelperSmsReceiver"
-            android:exported="true"
-            android:permission="android.permission.BROADCAST_SMS">
-            <intent-filter>
-                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
-            </intent-filter>
-        </receiver>
-        <!-- Lets the camera app write the photo straight into the app's private folder. -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="edu.aub.helpagent.files"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
-        </provider>
     </application>
 </manifest>

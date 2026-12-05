@@ -3,10 +3,6 @@ package edu.aub.helpagent.llm
 import android.content.Context
 import android.os.Debug
 import android.util.Log
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import com.google.mediapipe.framework.image.BitmapImageBuilder
-import com.google.mediapipe.tasks.genai.llminference.GraphOptions
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
 import com.google.mediapipe.tasks.genai.llminference.LlmInferenceSession
 import edu.aub.helpagent.core.agent.AgentOutputParser
@@ -34,8 +30,6 @@ class MediaPipeLlmClient(
     private val modelPath: String,
     /** Context window: prompt tokens + reply tokens. */
     private val maxTokens: Int = 1024,
-    /** True for a model that can look at photos (Gemma 3n). */
-    private val vision: Boolean = false,
 ) : LlmClient {
     override val id = "mediapipe:" + File(modelPath).name
 
@@ -69,8 +63,7 @@ class MediaPipeLlmClient(
 
     private fun create(backend: LlmInference.Backend): LlmInference = LlmInference.createFromOptions(
         context,
-        LlmInference.LlmInferenceOptions.builder().setModelPath(modelPath).setMaxTokens(maxTokens).setPreferredBackend(backend)
-            .apply { if (vision) setMaxNumImages(1) }.build(),
+        LlmInference.LlmInferenceOptions.builder().setModelPath(modelPath).setMaxTokens(maxTokens).setPreferredBackend(backend).build(),
     )
 
     /** The running conversation: the model keeps what was said, so each turn only adds the new message. */
@@ -80,7 +73,6 @@ class MediaPipeLlmClient(
     private fun sessionOptions(freeText: Boolean) = LlmInferenceSession.LlmInferenceSessionOptions.builder()
         // Measured on the phone: at 0.6 the small model drifts into jokes and guesses; 0.2 keeps it steady.
         .setTemperature(if (freeText) 0.2f else 0.0f).setTopK(if (freeText) 20 else 1).setRandomSeed(0)
-        .apply { if (vision) setGraphOptions(GraphOptions.builder().setEnableVisionModality(true).build()) }
         .build()
 
     override suspend fun complete(request: LlmRequest): LlmResponse {
@@ -88,7 +80,6 @@ class MediaPipeLlmClient(
         return mutex.withLock {
             withContext(Dispatchers.IO) {
                 val eng = engine ?: error("LLM not loaded")
-                val image = request.imagePath?.takeIf { vision }?.let(::loadImage)
                 val t0 = System.nanoTime()
                 val convId = request.conversationId
                 if (convId == null) {
@@ -99,14 +90,13 @@ class MediaPipeLlmClient(
                     check(promptTokens < maxTokens - REPLY_RESERVE) { "prompt too long: $promptTokens tokens (window $maxTokens)" }
                     val session = LlmInferenceSession.createFromOptions(eng, sessionOptions(request.freeText))
                     session.addQueryChunk(prompt)
-                    image?.let { session.addImage(BitmapImageBuilder(it).build()) }
                     val (text, ended) = generateUntilComplete(session, request)
                     if (ended) runCatching { session.close() }
                     return@withContext LlmResponse(text, (System.nanoTime() - t0) / 1_000_000, prompt.length)
                 }
                 // Running conversation. Start a fresh one for a new incident or when the window is
                 // nearly full (overflowing it would abort the process).
-                val turnTokens = eng.sizeInTokens(request.user) + (if (image != null) IMAGE_TOKENS else 0) + TURN_OVERHEAD
+                val turnTokens = eng.sizeInTokens(request.user) + TURN_OVERHEAD
                 var c = chat
                 if (c == null || c.id != convId || c.tokens + turnTokens > maxTokens - REPLY_RESERVE - 200) {
                     c?.let { runCatching { it.session.close() } }
@@ -117,7 +107,6 @@ class MediaPipeLlmClient(
                 if (c.tokens == 0) c.tokens += eng.sizeInTokens(request.system)
                 try {
                     c.session.addQueryChunk(text)
-                    image?.let { c.session.addImage(BitmapImageBuilder(it).build()) }
                     val (reply, ended) = generateUntilComplete(c.session, request)
                     c.tokens += turnTokens + eng.sizeInTokens(reply)
                     if (!ended) chat = null // unusable; leaked rather than closed (see generateUntilComplete)
@@ -170,15 +159,6 @@ class MediaPipeLlmClient(
         return synchronized(out) { out.toString() } to reallyEnded
     }
 
-    /** Photos are scaled down: the model looks at a small image anyway, and a full camera frame costs seconds. */
-    private fun loadImage(path: String): Bitmap? = runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(path, bounds)
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1024) sample *= 2
-        BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
-    }.getOrNull()
-
     fun close() { chat = null; runCatching { engine?.close() }; engine = null; loadStats = null }
 
     /** Frees the model's memory, after any load or answer in progress has finished; it reloads on next use. */
@@ -188,7 +168,6 @@ class MediaPipeLlmClient(
         const val REPLY_RESERVE = 160
         const val MAX_REPLY_CHARS = 400
         const val MAX_CHAT_CHARS = 600
-        const val IMAGE_TOKENS = 300
         const val TURN_OVERHEAD = 16
         const val MAX_REPLY_SECONDS = 60L
     }

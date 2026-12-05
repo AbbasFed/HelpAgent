@@ -74,17 +74,17 @@ Loading a second copy of Gemma 3n exhausted memory, and Android killed the app a
 
 ## 5. A model choosing every step, against rules: cost per success
 
-The original design let a model choose every tool (ReAct, `AgentLoop`). On the 20 legacy scenarios
+The original design let a model choose every tool (ReAct, `AgentLoop`). On the 18 legacy scenarios
 ([`evidence/legacy-suite/`](../evidence/legacy-suite/), scripted stand-in model) both controllers
 reach the same outcomes, so the difference is pure cost:
 
-| Per confirmed incident (18 of 20 scenarios confirm) | ReAct loop | Rule-based baseline |
+| Per confirmed incident (16 of 18 scenarios confirm) | ReAct loop | Rule-based baseline |
 |---|---|---|
-| Controller steps | 7.56 | 5.0 (the loop needs 51% more) |
-| User interactions | 8.0 | 4.94 (62% more) |
-| Dials | 1.5 | 1.5 |
+| Controller steps | 7.25 | 5.0 (the loop needs 45% more) |
+| User interactions | 7.75 | 4.88 (59% more) |
+| Dials | 1.56 | 1.56 |
 | Invalid tool calls caught by the validator (whole suite) | 4, plus 1 unparseable output | 0 |
-| Prompt size | about 2,800 tokens per confirmed incident (198,652 characters in 136 steps) | none |
+| Prompt size | about 2,400 tokens per confirmed incident (156,018 characters in 116 steps) | none |
 
 At the measured 5 tokens/s of Gemma 3n on the phone, re-reading prompts of that size at every step
 would add minutes per incident. Together with the quality results in section 4, this is why the app
@@ -92,4 +92,4 @@ uses `GuidedAgent` and gives the model one bounded decision ([`agent-decision-co
 
 ## 6. Phone and network cost
 
-Each dial is a normal cellular call to a configured test number, and each helper message is one SMS. No internet is used; the `INTERNET` permission only lets the helper page serve requests over the local hotspot. Dials per confirmed help (section 1) is therefore also the number of billed calls per confirmed help.
+Each dial is a normal cellular call to a configured test number. The app sends no text messages and has no `INTERNET` permission, so it uses no data. Dials per confirmed help (section 1) is therefore also the number of billed calls per confirmed help.

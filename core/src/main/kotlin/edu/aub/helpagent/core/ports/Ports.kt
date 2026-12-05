@@ -36,6 +36,8 @@ interface Dialer {
 interface Speaker {
     fun speak(text: String)
     fun stop()
+    /** True while a sentence is being read aloud (a guide step, an answer). A due retry waits for it to finish. */
+    fun isSpeaking(): Boolean = false
 }
 
 interface SignalMonitor {
@@ -62,26 +64,6 @@ class InMemoryPersistence : Persistence {
     override fun load(): IncidentState? = snapshot
     override fun save(state: IncidentState) { snapshot = state }
     override fun clear() { snapshot = null }
-}
-
-data class HelperSessionStart(val ssid: String, val passphrase: String, val url: String)
-
-/** Stretch (M6): local hotspot + embedded web server. Helpers never receive patient details. */
-interface HelperHub {
-    fun isRunning(): Boolean
-    /** Starts hotspot + server; returns connection info or null when unavailable. */
-    fun start(): HelperSessionStart?
-    fun stop()
-    fun pushAssignment(helperId: String, taskId: String?, taskTitle: String?)
-    fun announceWanted(n: Int)
-}
-
-object NoHelperHub : HelperHub {
-    override fun isRunning() = false
-    override fun start(): HelperSessionStart? = null
-    override fun stop() {}
-    override fun pushAssignment(helperId: String, taskId: String?, taskTitle: String?) {}
-    override fun announceWanted(n: Int) {}
 }
 
 interface IdGenerator { fun next(prefix: String): String }

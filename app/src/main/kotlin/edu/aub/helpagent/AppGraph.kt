@@ -20,7 +20,6 @@ import edu.aub.helpagent.core.tools.ActionValidator
 import edu.aub.helpagent.core.tools.ToolContext
 import edu.aub.helpagent.core.tools.ToolExecutor
 import edu.aub.helpagent.core.tools.ToolRegistry
-import edu.aub.helpagent.helpers.AndroidHelperHub
 import edu.aub.helpagent.llm.MediaPipeLlmClient
 import edu.aub.helpagent.platform.AndroidDialer
 import edu.aub.helpagent.platform.AndroidLocationProvider
@@ -95,13 +94,6 @@ class AppGraph private constructor(val context: Context) {
         scope.launch(Dispatchers.IO) { _here.value = edu.aub.helpagent.core.location.LocationCards.make(places, lat, lng, accuracyM) }
     }
     val scheduler = AndroidScheduler(context)
-    val helperHub = AndroidHelperHub(context, { coordinator }, { settings.ownNumber.ifBlank { lineNumber() } }, { config.policy }, { store.current })
-
-    /** The SIM's own number when the phone knows it (many SIMs do not store it). */
-    private fun lineNumber(): String = runCatching {
-        @Suppress("DEPRECATION", "MissingPermission")
-        (context.getSystemService(Context.TELEPHONY_SERVICE) as android.telephony.TelephonyManager).line1Number ?: ""
-    }.getOrDefault("")
 
     // Everything below depends on config; it is rebuilt when settings change via rebuild().
     @Volatile var policy = PolicyEngine(config); private set
@@ -121,17 +113,13 @@ class AppGraph private constructor(val context: Context) {
     private val _draft = MutableStateFlow("")
     /** The assistant's reply while it is still being written. */
     val draft: StateFlow<String> = _draft
-    /** True when the free-conversation model (text + photos) is in use. */
-    @Volatile var conversational = false
-        private set
-
     @Volatile private var controller: Controller
     val coordinator: IncidentCoordinator
 
     init {
         val (r, h) = ToolRegistry.standard(config, speaker)
         registry = r; handover = h
-        ctx = ToolContext(store, config, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub, places)
+        ctx = ToolContext(store, config, policy, clock, ids, location, dialer, speaker, signal, scheduler, places)
         executor = ToolExecutor(registry, ActionValidator(registry), ctx)
         prompts = PromptBuilder(config, registry)
         controller = buildController()
@@ -140,21 +128,19 @@ class AppGraph private constructor(val context: Context) {
         edu.aub.helpagent.platform.CallWatcher(context, store, scope) { coordinator.submit(it) }.start()
     }
 
-    /** Attach Gemma for topic suggestions and photos when its file is available. */
+    /** Attach Gemma for topic suggestions when its file is available. */
     private fun buildController(): Controller {
         val model = File(settings.chatModelPath)
         if (!model.isFile || !model.canRead()) {
-            conversational = false
             llm?.close()
             llm = null
             return GuidedAgent(null, executor, ctx, stepLogger)
         }
 
         val client = llm?.takeIf { it.id.endsWith(model.name) }
-            ?: MediaPipeLlmClient(context, model.path, maxTokens = 1024, vision = true).also { llm?.close(); llm = it }
+            ?: MediaPipeLlmClient(context, model.path, maxTokens = 1024).also { llm?.close(); llm = it }
         // Model contents load when the app opens or on first use. Background services do not preload it.
-        conversational = true
-        return GuidedAgent(client, executor, ctx, stepLogger, vision = true)
+        return GuidedAgent(client, executor, ctx, stepLogger)
     }
 
     /** Call after settings change. Store, scheduler and coordinator keep running. */
@@ -163,7 +149,7 @@ class AppGraph private constructor(val context: Context) {
         policy = PolicyEngine(cfg)
         val (r, h) = ToolRegistry.standard(cfg, speaker)
         registry = r; handover = h
-        ctx = ToolContext(store, cfg, policy, clock, ids, location, dialer, speaker, signal, scheduler, helperHub, places)
+        ctx = ToolContext(store, cfg, policy, clock, ids, location, dialer, speaker, signal, scheduler, places)
         executor = ToolExecutor(registry, ActionValidator(registry), ctx)
         prompts = PromptBuilder(cfg, registry)
         controller = buildController()

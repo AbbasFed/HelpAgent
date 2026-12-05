@@ -140,7 +140,7 @@ class RealUserCasesTest {
 
         h.send(Event.UserSpeech("my friend fell and hit his head"))
         assertEquals(1, h.speaker.spoken.count { it == card })
-        assertTrue(h.speaker.spoken.any { "Are there people near you" in it })
+        assertFalse(h.speaker.spoken.any { "Are there people near you" in it })
         assertEquals(HelpStatus.PENDING_NO_SIGNAL, h.state.helpStatus)
         h.send(Event.SignalChanged(true))
         h.send(Event.SignalChanged(true))
@@ -232,15 +232,6 @@ class RealUserCasesTest {
         assertTrue(h.state.described)
         assertTrue("First report: what should I do, my friend fell down the stairs" in h.summary())
         assertEquals(1, h.dialer.dialed.size)
-    }
-
-    @Test
-    fun `the find-signal job for a bystander disappears once the signal is back`() = runTest {
-        val h = app(); h.start(); h.send(Event.SignalChanged(false))
-        h.send(Event.UserSpeech("my friend fell and hit his head"))
-        assertTrue(edu.aub.helpagent.core.helpers.HelperAdvice.waitingTask(h.state, h.config)?.cardId == "no_signal")
-        h.send(Event.SignalChanged(true))
-        assertFalse(edu.aub.helpagent.core.helpers.HelperAdvice.waitingTask(h.state, h.config)?.cardId == "no_signal", "an out-of-date job was still offered")
     }
 
     @Test

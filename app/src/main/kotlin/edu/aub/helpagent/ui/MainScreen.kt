@@ -1,7 +1,5 @@
 package edu.aub.helpagent.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,12 +26,10 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -60,14 +56,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import edu.aub.helpagent.core.agent.StatusAnswers
 import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.handover.HandoverBuilder
@@ -77,7 +71,6 @@ import edu.aub.helpagent.core.model.IncidentPhase
 import edu.aub.helpagent.core.model.IncidentState
 import edu.aub.helpagent.core.model.QuestionKind
 import edu.aub.helpagent.platform.SpeechInput
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -88,7 +81,6 @@ private enum class IncidentSheet { FIRST_AID, ACTIONS, DETAILS, HANDOVER }
 fun MainScreen(
     vm: MainViewModel,
     onOpenSettings: () -> Unit,
-    onOpenHelpers: () -> Unit,
     onOpenGuide: (String) -> Unit,
     onOpenChat: () -> Unit,
     onOpenMap: () -> Unit,
@@ -98,7 +90,6 @@ fun MainScreen(
     val settings by vm.settings.collectAsState()
     val now by vm.now.collectAsState()
     val hasContacts = remember(settings) { vm.testNumbersConfigured() }
-    val capturePhoto = rememberPhotoAction(vm)
     val openIncident = state.hasStarted && !state.phase.isClosed
     var sheet by rememberSaveable { mutableStateOf<IncidentSheet?>(null) }
     var confirmEnd by rememberSaveable { mutableStateOf(false) }
@@ -165,7 +156,7 @@ fun MainScreen(
     ) { insets ->
         Surface(Modifier.fillMaxSize().padding(insets), color = Palette.GreyBg) {
             if (state.hasStarted) {
-                Dashboard(vm, state, now, onOpenHelpers, onOpenChat)
+                Dashboard(vm, state, now, onOpenChat, onOpenMap)
             } else {
                 HomeContent(vm, hasContacts, onOpenSettings, onOpenMap) { sheet = IncidentSheet.FIRST_AID }
             }
@@ -197,9 +188,7 @@ fun MainScreen(
                             if (state.phase == IncidentPhase.ACTIVE && state.helpStatus != HelpStatus.CONFIRMED) {
                                 SheetAction("Responders are here") { sheet = null; vm.button(ButtonKind.RESPONDER_ARRIVED) }
                             }
-                            SheetAction("Get someone nearby to help") { sheet = null; onOpenHelpers() }
                             SheetAction("Repeat the last message") { sheet = null; vm.button(ButtonKind.REPEAT) }
-                            if (vm.canSendPhotos) SheetAction("Take a photo") { sheet = null; capturePhoto() }
                         }
                         SheetAction("Handover summary") { sheet = IncidentSheet.HANDOVER }
                         if (state.phase.isClosed) SheetAction("First aid") { sheet = IncidentSheet.FIRST_AID }
@@ -254,7 +243,7 @@ private fun HomeContent(vm: MainViewModel, hasContacts: Boolean, onOpenSettings:
             shape = RoundedCornerShape(14.dp),
         ) { Text("Help me find where I am", color = Palette.Blue, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
         val here by vm.graph.here.collectAsState()
-        LocationCardView(here)
+        LocationCardView(here, onOpenMap = onOpenMap)
         OutlinedButton(
             onClick = onOpenFirstAid,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -425,24 +414,7 @@ internal fun QuickReplies(vm: MainViewModel, state: IncidentState, kind: Questio
 }
 
 @Composable
-private fun rememberPhotoAction(vm: MainViewModel): () -> Unit {
-    val context = LocalContext.current
-    var pendingPath by rememberSaveable { mutableStateOf<String?>(null) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
-        if (taken) pendingPath?.let { vm.sendPhoto(File(it)) }
-        pendingPath = null
-    }
-    return {
-        val file = vm.newPhotoFile()
-        pendingPath = file.absolutePath
-        runCatching {
-            camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
-        }.onFailure { pendingPath = null }
-    }
-}
-
-@Composable
-private fun TalkBar(vm: MainViewModel, state: IncidentState, onPhoto: (() -> Unit)? = null) {
+private fun TalkBar(vm: MainViewModel, state: IncidentState) {
     val speech by vm.speechStatus.collectAsState()
     var typed by rememberSaveable { mutableStateOf("") }
     val listening = speech is SpeechInput.Status.Listening
@@ -455,7 +427,6 @@ private fun TalkBar(vm: MainViewModel, state: IncidentState, onPhoto: (() -> Uni
         else -> "Type a message"
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onPhoto != null) IconButton(onClick = onPhoto) { Icon(Icons.Default.PhotoCamera, "Take a photo", tint = Palette.Grey) }
         OutlinedTextField(
             value = typed,
             onValueChange = { typed = it },
@@ -499,7 +470,6 @@ fun ChatScreen(
     onOpenSettings: () -> Unit,
 ) {
     val state by vm.state.collectAsState()
-    val photo = rememberPhotoAction(vm)
     Scaffold(
         topBar = {
             TopAppBar(
@@ -515,7 +485,7 @@ fun ChatScreen(
             if (!state.phase.isClosed) {
                 Surface(color = Color.White) {
                     Column(Modifier.navigationBarsPadding().imePadding().padding(12.dp)) {
-                        TalkBar(vm, state, photo.takeIf { vm.canSendPhotos })
+                        TalkBar(vm, state)
                     }
                 }
             }

@@ -26,8 +26,8 @@ import kotlin.test.assertTrue
 /** The app as the user meets it: explain first, fixed guidance only, the model may only suggest. */
 class GuidedAgentTest {
     /** [checks] = false: no guided checks, to test the model's topic suggestion on its own. */
-    private fun app(llm: LlmClient? = null, gps: Boolean = true, vision: Boolean = false, checks: Boolean = true): Harness =
-        Harness(config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = true)).let { c -> if (checks) c else c.copy(cards = c.cards.copy(checks = null)) }, llm = null, controllerFactory = { h -> GuidedAgent(llm, h.executor, h.ctx, vision = vision) })
+    private fun app(llm: LlmClient? = null, gps: Boolean = true, checks: Boolean = true): Harness =
+        Harness(config = ConfigLoader.fromResources(TEST_SETTINGS.copy(explainFirst = true)).let { c -> if (checks) c else c.copy(cards = c.cards.copy(checks = null)) }, llm = null, controllerFactory = { h -> GuidedAgent(llm, h.executor, h.ctx) })
             .also { it.location.fix = if (gps) LocationFix(33.8995, 35.4810, 8.0, 2) else null }
 
     private val Harness.said get() = speaker.spoken.joinToString(" | ")
@@ -209,18 +209,6 @@ class GuidedAgentTest {
         assertTrue(h.state.observations.any { "her hand" in it.text })
     }
 
-    @Test
-    fun `photo is only described, labelled as unverified, and gives no instructions`() = runTest {
-        val h = app(FakeLlmClient(listOf("A person lying on the pavement. There is a red stain near the arm.")), vision = true); h.start()
-        h.send(Event.UserPhoto("/data/photos/1.jpg"))
-        val spoken = h.state.lastSpoken!!
-        assertTrue("please check it yourself" in spoken && "red stain" in spoken)
-        assertTrue(h.state.observations.any { "not verified" in it.text && !it.confirmed })
-        assertTrue(h.speaker.spoken.none { s -> h.config.cards.guidance.any { it.say == s } })
-        val noVision = app(FakeLlmClient(listOf("x"))); noVision.start()
-        noVision.send(Event.UserPhoto("/data/photos/1.jpg"))
-        assertTrue("can't look at photos" in noVision.state.lastSpoken!!)
-    }
 
     // ---- call results by voice ----
 

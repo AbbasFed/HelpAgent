@@ -44,7 +44,7 @@ responders. Everything runs on the phone with no internet.
 `HelpAgent-1.0.4.apk` SHA-256: `6afa2f8b418513fc81e0125577218d0fe4f652ad80e16a7bcbd23647a6738e8a` (built from tag `v1.0.4`).
 
 The app works fully **without** the AI model. The model only adds topic suggestions for sentences
-the app does not recognise, and photo descriptions.
+the app does not recognise.
 
 ---
 
@@ -64,18 +64,15 @@ the app does not recognise, and photo descriptions.
    | Call logs | Only to read whether the calls *this app* placed were answered, and for how long |
    | Location (precise) | To know and say where you are |
    | Microphone | To speak to the app instead of typing |
-   | SMS | Optional: bystanders can join as helpers by text message |
    | Notifications | Keeps the incident and retries running when the screen is off |
-   | Nearby devices / Wi-Fi | Optional: the no-signal helper page over the phone's own hotspot |
 
 4. **Settings** (⚙ on the home screen):
    - **Phone this app may call → Test phone**: enter **phone B's number** with the country code,
      for example `+961 70 123 456`. It saves by itself. The app ships with **no** number, so it
      cannot call anyone until you do this. Emergency and short numbers are refused here.
    - **Automatic calls**: leave it **on** (the default) for the test.
-   - **This phone's number**: phone A's own number. Only needed for the helpers feature.
    - **Voice**: pick an offline English voice, or leave it on *Automatic*.
-   - **Start by voice**: leave it **off** for now; it is tested in step 30.
+   - **Start by voice**: leave it **off** for now; it is tested in step 31.
 5. Turn phone A's **media volume up** and make sure the phone is **not on silent or vibrate**. The
    app speaks every instruction aloud.
 6. **For voice input**, on Android 12 or newer, make sure the offline English speech pack is
@@ -88,7 +85,7 @@ the app does not recognise, and photo descriptions.
 ## 4. Optional: install the AI model
 
 Skip this section to test the app without a model. Everything in section 6 still works, except the
-model's topic suggestion and photo descriptions. Phone A needs about **4.5 GB of free memory** while
+model's topic suggestion. Phone A needs about **4.5 GB of free memory** while
 the model is loaded (in practice a phone with 8 GB of RAM or more).
 
 1. Download `gemma-3n-E2B-it-int4.task` (section 2).
@@ -103,7 +100,7 @@ the model is loaded (in practice a phone with 8 GB of RAM or more).
    adb push gemma-3n-E2B-it-int4.task /data/local/tmp/llm/
    ```
    The copy takes a few minutes. `adb devices` must list the phone as `device`, not `unauthorized`.
-5. In the app: **Settings → AI model file (Gemma 3n, text + photos)** should say **Model file found**.
+5. In the app: **Settings → AI model file (Gemma 3n)** should say **Model file found**.
    The app uses Gemma automatically when the file is readable.
 6. The first time it is used, loading takes some seconds. A suggestion then takes about 3 s.
 
@@ -117,10 +114,11 @@ The model file is not in the repository; the Gemma terms of use apply to it.
 |---|---|---|
 | **Call first** | **Call for help now** starts an incident and dials at once, before asking anything. Nothing is spoken over a call. | Home screen, red button |
 | **Find where I am** | **Help me find where I am** reads your location (Plus Code, street, area, nearby landmarks from the offline map) and opens the map. It calls nobody until you tap Call help or say what happened. | Home screen, second button |
-| **Location card** | Your position, kept ready while the app is open: Plus Code, GPS accuracy, street, area and landmarks (English and Arabic map names). Accuracy is never claimed better than 10 m. | Home and incident screens |
+| **Location card** | Your position, kept ready while the app is open: Plus Code, GPS accuracy, street, area and landmarks (English and Arabic map names). Accuracy is never claimed better than 10 m. Tap it (**Open map ›**) to open the offline map; this starts no incident and calls nobody. | Home and incident screens |
 | **Ask after the call** | No signal, or nobody answered: "Tell me what happened, and I'll guide you." Answered: first the call result and the dispatcher's instructions, then what happened. | Spoken and on screen |
 | **Automatic retries** | Nobody answered, or no confirmation: it calls again every 30 s, moving to the next demo contact after two failures, until help is confirmed or you stop it. There is no call limit. | "I'll try … in about 30 seconds" |
-| **Stop automatic calls** | Stops the retries for this incident. **Call help now** still works. | Incident screen, red text button |
+| **Calls wait for your answer** | When a retry comes due while the app is waiting for your answer (a check such as "Do they respond?", "Tell me what happened", the place question, a topic suggestion), the call waits and goes out right after you answer; while a step is being read aloud, it waits for the reading to end. Never more than 60 s. After the call it comes back to the question: "Back to where we were." and the question again (after the call result and "Did they give you any instructions?" if it was answered). If they gave instructions, those take over instead. | During any call retry |
+| **Stop automatic calls** | Stops the retries for this incident, also a call that is waiting for your answer. **Call help now** still works. | Incident screen, red text button |
 | **Settings → Automatic calls** | Off: the app never dials by itself (no first call, no retries, no call when the signal returns). Only **Call help now** or "call an ambulance" place a call. | Settings |
 | **No signal** | Says so, gives the first-aid steps at once, and calls the moment the signal returns, once. | Airplane mode |
 | **Reads the call log** | Knows whether its own call was answered and for how long. Not answered: retries by itself. Answered: asks you. | After each call |
@@ -138,10 +136,8 @@ The model file is not in the repository; the Gemma terms of use apply to it.
 | **Responders arrive** | "The ambulance is here" is asked, never assumed: "Are the responders with you now?" | Spoken |
 | **Handover summary** | A spoken, timed summary for the responders: what happened, location, check answers, observations, the dispatcher's instructions, calls, help status with ETA, unknowns. Reported and verified facts are worded differently. You can add a correction. | **Responders are here**, or **More → Read the handover summary** |
 | **Something changed** | Records a change with its time, for the handover. | **More → Something changed**, or just say it |
-| **Offline map** | Street map of Lebanon with your position and nearby help points. No internet. | **More → Open location map** |
+| **Offline map** | Street map of Lebanon with your position (blue) and the GPS accuracy circle, plus the nearest known places. No internet. | **More → Open location map**, or tap the location card |
 | **AI topic suggestion** (optional model) | For a sentence the word list does not know, the model may suggest one topic. Nothing is read until you say Yes. | "Do you need steps for …?" |
-| **Photo description** (optional model) | Describes a photo, labelled "please check it yourself". No advice is derived from it. | **More → Take a photo** |
-| **Helpers by SMS** | Bystanders scan a QR code that sends a ready text (JOIN). The app texts each one a job and reads their one-digit reply. There are two jobs: guide the responders in from the street (once help is confirmed), or find signal or a landline (when there is none). A Wi-Fi hotspot page is the no-signal fallback. | **More → Get someone nearby to help** |
 | **"Help me, agent"** (optional) | Starts an incident by voice while the app is closed or the phone is locked. | **Settings → Start by voice** |
 | **Survives restarts** | The incident is saved after every change. If the app is killed, it resumes and keeps any pending retry. | "Resuming where we left off" |
 | **Offline voice** | On-device English speech recognition and offline text-to-speech. | Microphone button |
@@ -169,8 +165,9 @@ ring phone B. Times such as "It rang for N seconds" depend on your network.
 | 6 | Tap **Not sure** | The safer branch: "If they are not breathing, start chest compressions now. Put both hands on the centre of the chest and push hard and fast…" |
 | 7 | Type *did anyone answer?* | "I called Beirut Dispatch Center and got no answer, it rang N seconds. I'll call Beirut Dispatch Center in N seconds." It never says help is coming. |
 
-If phone B rings in the middle of steps 4 to 7, that is the retry: go to step 8. The app asks the
-rest after the call.
+The retry comes due about 30 s after step 3. If a question is open then (steps 4 and 5), the call
+waits for your answer and phone B rings right after you tap it (or after 60 s at most): go to step 8.
+After that call the app comes back to the open question (step 10).
 
 ### Part B: answered calls, a hedge, confirmation, instructions
 
@@ -178,14 +175,14 @@ rest after the call.
 |---|---|---|
 | 8 | About 30 s after step 3, phone B rings again: **answer**, wait about 10 s, hang up | Only: "Beirut Dispatch Center picked up, and you were on the line for about 10 seconds. **Did they confirm that help is coming?**" |
 | 9 | *Say* **I hope they're coming** | **Not confirmed**: "Okay, we're not sure about that one. I'll try Metn Dispatch Post in about 30 seconds." then "Did they give you any instructions? If they did, tell me what they said." |
-| 10 | Tap **No** | "Okay." The next call comes about 30 s after step 9. |
+| 10 | Tap **No** | "Okay." If the call started while a check was open, instead: "Back to where we were." and that question again; answer it. The next call comes about 30 s after step 9. |
 | 11 | Phone B rings: **answer**, wait about 10 s, hang up | "Metn Dispatch Post picked up, and you were on the line for about 10 seconds. Did they confirm that help is coming?" |
 | 12 | Type *they accepted, the ambulance will be here in about a quarter of an hour* | "Good, help is confirmed. They said about **15** minutes." Then the waiting advice, then **"Did they give you any instructions?"** The red button becomes **Responders are here**. |
 | 13 | *Say* **they told me to do CPR and keep his head tilted back** | "Here is what they told you to do. One: Do CPR. Two: Keep his head tilted back. I'm opening the not breathing steps with pictures so you can see how. If anything is different, do what they told you." When it finishes speaking, the **CPR guide opens** (beat and push counter). Close it with ✕. |
 | 14 | Type *call an ambulance* | **No new call**: "Help is already on the way. They said about 15 minutes, and that was just now." |
 | 15 | Type *how long will it take?* | "They said about 15 minutes, and that was N minutes ago." |
 | 16 | Type *call 112* | "I can't dial emergency numbers from this app. I'll call your help contacts instead." then "Help is already on the way…": **no call at all**, since help is confirmed. |
-| 17 | Tap **More → Open location map**, look, then go back | The offline street map with your position and nearby help points |
+| 17 | Tap **More → Open location map**, look, then go back | The offline street map with your position (blue dot) and "Places nearby" under it; no red points |
 | 18 | Type *he started vomiting* | The vomiting step: roll them onto their side so the airway stays clear |
 | 19 | Tap **More → Call history and timers** | 3 calls with their times and results |
 
@@ -196,7 +193,7 @@ rest after the call.
 | 20 | Type *the ambulance is here* | "Are the responders with you now?" |
 | 21 | Tap **Yes** | The **handover** is read: start time and first report, location (Plus Code, accuracy, street), the check answers ("Do they respond?": no …), "he started vomiting", help confirmed with reported ETA 15 minutes, "On the call they were told to: do CPR; keep his head tilted back", and the unknowns. The button becomes **Finish handover**. |
 | 22 | Type *correction, he is 25 years old* | "Noted." The correction is added to the record and the summary's first line is read again. |
-| 23 | Tap **Finish handover** | "That's everything handed over. Thank you, you did well." The screen shows **Handed over**. No more calls or texts after this. |
+| 23 | Tap **Finish handover** | "That's everything handed over. Thank you, you did well." The screen shows **Handed over**. No more calls after this. |
 
 ### Part D: no signal
 
@@ -210,12 +207,12 @@ rest after the call.
 
 | # | Do this | Expected result |
 |---|---|---|
-| 27 | On the home screen tap **Help me find where I am** | The map opens and it says "Here's where you are. Plus Code … GPS accurate to about N m … Tap Call help when you're ready, or tell me what happened." **Nobody is called.** Tap **End incident**. |
+| 27 | On the home screen tap **Help me find where I am** | The map opens and it says "Here's where you are. Plus Code … GPS accurate to about N m … Tap Call help when you're ready, or tell me what happened." **Nobody is called.** Tap **End incident**. Then, on the home screen, tap the location card (**Open map ›**): the map opens again, with no incident started and no call. |
 | 28 | **Settings → Automatic calls: off.** Back on the home screen tap **Call for help now** | No call: "I'm here with you. Tell me what happened." |
 | 29 | Type *he fell and is bleeding from his arm*, then tap **Call help now** and let phone B ring out | The steps at once, no call. Then one call, and after it: "…I won't call again by myself, because automatic calls are off in Settings. Tap Call help if you want me to try." Tap **End incident**, then set **Automatic calls** back **on**. |
-| 30 | Optional, **"Help me, agent"**: Settings → **Start by voice: on**. A notification says "Say 'Help me, agent' to start". Lock phone A. Say clearly **"Help me, agent"** near it | The app opens over the lock screen (or a "Help Agent is with you" notification appears; tap it) and says "I'm here with you. Tell me what happened." Say *my friend fell and is not moving*: the steps follow, and the call to phone B is placed after this description. See the limits in section 7. |
-| 31 | Optional, **restart**: during an incident waiting for a retry, open Android **Settings → Apps → Help Agent → Force stop**, then reopen the app | "Resuming where we left off." The pending retry is placed once. |
-| 32 | Optional, **helpers**: **More → Get someone nearby to help → I need people, show the code**. Scan the code with a third phone and send the prepared text | Phone A texts that phone a job. Its reply `1` (on my way) or `2` (done) shows in the app; `0` leaves. Texts from numbers that did not join are ignored. |
+| 30 | **A call during a question.** Start a new incident with **Call for help now** and let phone B ring out. Type *my friend collapsed*. At "Do they respond?" **wait** without answering, for about 40 s, then tap **No**. Let phone B ring out again | While the question is open phone B does **not** ring (if you never answer, it rings after 60 s at most). Right after **No** ("…Are they breathing normally?") phone B rings. After it: "Nobody picked up at …" then **"Back to where we were. Are they breathing normally?"**, and the checks go on from there. Tap **End incident**. |
+| 31 | Optional, **"Help me, agent"**: Settings → **Start by voice: on**. A notification says "Say 'Help me, agent' to start". Lock phone A. Say clearly **"Help me, agent"** near it | The app opens over the lock screen (or a "Help Agent is with you" notification appears; tap it) and says "I'm here with you. Tell me what happened." Say *my friend fell and is not moving*: the steps follow, and the call to phone B is placed after this description. See the limits in section 7. |
+| 32 | Optional, **restart**: during an incident waiting for a retry, open Android **Settings → Apps → Help Agent → Force stop**, then reopen the app | "Resuming where we left off." The pending retry is placed once. |
 | 33 | Optional, **AI model** (section 4 done): in a new incident, after the first call, type *he keeps rubbing his chest and looks grey* | "Do you need steps for chest pain?" Nothing is read until you say **Yes**; **No** gives no steps. |
 | 34 | Two new incidents; in each, after the first call, type one of: *his wound looks infected and he has a fever*, *he has a fever and fainted* | First: "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders." No bleeding steps. Second: "fainted" may mean they don't respond, so the checks start: "…Do they respond?" |
 | 35 | Optional, **new guides**: **First aid** (or **More → First aid** after an incident) → open *Severe allergic reaction*, *Asthma attack*, *Nosebleed*, *Eye injury* | Each opens a step-by-step guide with its animation (auto-injector in the thigh, inhaler, pinching the nose, rinsing the eye) and the page of the Canadian Red Cross guide under **Why**. |
@@ -273,6 +270,10 @@ rest after the call.
 - Needs a SIM that can make normal calls. On a dual-SIM phone, the default calling SIM is used.
 - Answered or not is read from the call log. Voicemail or an operator message can count as
   "answered", and the app then asks you. Without the call-log permission it asks after every call.
+- A retry that comes due while a question is open waits for your answer, up to 60 s, so it can go out up
+  to a minute late.
+- The app does not give jobs to other people nearby (fetching a defibrillator, guiding the responders in);
+  the user has to ask them directly.
 - Retries use exact alarms. If Android denies **Alarms & reminders** for the app, a retry can come
   late while the screen is off.
 
@@ -281,26 +282,16 @@ rest after the call.
   closes other apps. Load takes some seconds, a suggestion about 3 s (median, Galaxy A34).
 - Only Gemma 3n is used. The small Gemma 3 1B was measured (11 of 30 topics right, and a topic
   suggested for 8 of 8 neutral sentences) and is not used.
-- It only suggests a topic, which you must confirm, and describes photos. It never writes first-aid
+- It only suggests a topic, which you must confirm. It never writes first-aid
   advice, never calls, and never sets an arrival time.
 
 **Location**
 - GPS indoors can be poor or take time. When it is worse than about 50 m the app asks for a landmark.
 - The landmark list has 33 places, mostly in Beirut. The offline map covers Lebanon only.
 
-**Helpers**
-- **Only two jobs can be given to a helper**: "Guide the responders in from the street" (once help is
-  confirmed) and "Find phone signal or a landline" (when there is no signal). The app cannot ask a helper to fetch a
-  defibrillator or a first-aid kit, take turns with CPR, keep people back, or wait at a building entrance; the
-  user has to ask people for that directly.
-- Each helper text is a normal SMS and may cost money. Anyone who scans the code can join while a
-  helper session is open, and a sender number could be faked; helper replies never affect calls or
-  help status.
-- The Wi-Fi hotspot helper page has not been tested on a phone yet.
-
 **Testing and evidence**
 - Tested mainly on a Samsung Galaxy A34 (Android 16), and the guided checks on a Redmi Note 13 Pro+.
-  Speech recognition, hotspot and background behaviour vary between phone makers.
+  Speech recognition and background behaviour vary between phone makers.
 - The accuracy figures come from sentences the team wrote. 30 fresh sentences from an independent AI reviewer
   were scored once with no tuning: 0 wrong, 5 safe misses (`eval/fresh-probe`). Sentences from people outside the team
   (`eval/heldout`) are not scored yet, and the timed comparison with a person using a plain phone
