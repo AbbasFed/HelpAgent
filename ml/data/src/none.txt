@@ -1,0 +1,132 @@
+# Sentences that are not a first-aid case: off-topic, questions to the app, location only, too vague.
+# They train the "none" answer. No facts.
+we are playing football
+what is the capital of France
+hello
+how long until the ambulance comes
+did anyone answer the call
+thanks
+what's the weather today
+can you call my mom
+my phone battery is low
+is help coming
+tell me a joke
+where am i
+ok
+I'm at the AUB main gate
+how do I turn on the flashlight
+we are near Hamra street
+the ambulance is here
+they said 10 minutes
+nobody picked up
+call again
+stop calling
+what time is it
+who are you
+how does this app work
+can you speak arabic
+i am next to the blue pharmacy
+we are on the third floor
+the address is building 12 bliss street
+yes
+no
+not sure
+maybe
+hi there
+good morning
+my friend is playing basketball
+we are having dinner
+she is studying for her exam
+he is watching tv
+we are at a party
+my brother is sleeping
+i'm bored
+what should i eat
+recommend a movie
+play some music
+how much is a taxi to the airport
+open the map
+show me the code
+the dispatcher wants our location
+they are on their way
+the paramedics arrived
+help is here thanks
+cancel
+never mind
+test test
+can you hear me
+i dont know what to say
+sorry wrong button
+how do i stop the automatic calls
+read me the handover
+what did i tell you
+repeat that
+say it again
+slower please
+louder
+i am at the hospital entrance
+we are in the car park
+near the mosque on the corner
+next to the shell gas station
+the building with the red door
+in the main hall of the university
+she is my sister
+his name is Karim
+he is 45 years old
+she is 7
+we are tourists
+i am alone
+there are three of us
+how are you
+what is your name
+thank you so much
+good job
+he is fine now
+she feels better
+everything is ok now
+false alarm
+we don't need help anymore
+the dog is barking
+my car broke down
+i lost my keys
+i missed the bus
+the power went out
+the wifi is not working
+my laptop is broken
+we are lost in the city
+where is the nearest pharmacy
+what is the emergency number in lebanon
+how do i do cpr in general, just curious
+explain how the heart works
+write me a poem
+what's 2 plus 2
+who won the game yesterday
+i want to order food
+book a table
+remind me tomorrow
+set an alarm
+send a message to my dad
+text my wife that i am late
+my friend is happy
+he is laughing
+she is dancing
+we are jogging in the park
+he is lifting weights
+they are swimming laps for fun
+the kids are playing outside
+he is cooking dinner
+she is painting the wall
+he is fixing his car
+i'm testing the app
+this is a drill
+is this working
+it's cold outside today
+my coffee got cold
+the kids are spinning around for fun
+the washing machine is spinning
+he is out fishing on the boat
+we are on a boat trip
+the room is too hot, turn on the AC
+my chest of drawers broke
+he is shooting a video
+she broke her phone

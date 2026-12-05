@@ -1,0 +1,310 @@
+{
+ "id": "chest_pain",
+ "title": "Chest pain",
+ "urgent": true,
+ "facts": {
+  "chest_pain": "yes",
+  "awake": "yes"
+ },
+ "examples": [
+  {
+   "text": "my dad is having chest pains",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he says his chest hurts",
+   "facts": {
+    "chest_pain": "yes",
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "i think he's having a heart attack",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "she has crushing pain in her chest",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "pain in his chest going down his left arm",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he's clutching his chest and sweating",
+   "facts": {
+    "chest_pain": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my mom says it feels like an elephant on her chest",
+   "facts": {
+    "chest_pain": "yes",
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "chest pain and shortness of breath",
+   "facts": {
+    "chest_pain": "yes",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "heart attack",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he has a heart problem and now his chest is tight",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he's pale and sweaty and says his chest is squeezing",
+   "facts": {
+    "chest_pain": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "pressure in her chest and pain in her jaw",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "my grandfather has chest pain",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he is having a heart attack i think",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "his chest hurts really bad and he feels sick",
+   "facts": {
+    "chest_pain": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she has pain in the middle of her chest",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "chest is burning and he is sweating a lot",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he has angina and the pain wont go",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "my dad has heart disease and his chest hurts",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he said he feels pain in the chest and his arm is numb",
+   "facts": {
+    "chest_pain": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "chest pain",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "my husband is grabbing his chest",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he has chest pain, he is 60",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "she says her heart hurts",
+   "facts": {
+    "chest_pain": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "his heart is racing and his chest hurts",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he feels tightness in the chest and nausea",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "chest pains and he is sweating like crazy",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "my uncle is having a heart attack",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he's got a pain in his chest that spreads to his back",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "my coworker suddenly has chest pain at his desk",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he had a heart attack before and now its happening again",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "the pain is in his chest and he cant catch his breath",
+   "facts": {
+    "chest_pain": "yes",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "chest pane",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he hass chest pain",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "hart attack",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he's having chest pain and is very pale and cold",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "she says her chest feels heavy",
+   "facts": {
+    "chest_pain": "yes",
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "her chest is hurting and she is breathing fast",
+   "facts": {
+    "chest_pain": "yes",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my dad says his chest is on fire and he cant stand",
+   "facts": {
+    "chest_pain": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he has pain behind his breastbone",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "his chest hurts but he is breathing ok",
+   "facts": {
+    "chest_pain": "yes",
+    "breathing_normally": "yes"
+   }
+  },
+  {
+   "text": "she has chest pain but no trouble breathing",
+   "facts": {
+    "chest_pain": "yes",
+    "trouble_breathing": "no"
+   }
+  },
+  {
+   "text": "my dad says his chest is on fire",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "his chest is burning and his left arm hurts",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "she has crushing pressure in her chest",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "he says it feels like an elephant on his chest",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  },
+  {
+   "text": "my grandpa has tightness in his chest and is sweating",
+   "facts": {
+    "chest_pain": "yes"
+   }
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="edu.aub.helpagent.core.ModelDecisionsTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T21:31:58.561Z" hostname="ABBASYASSINELOQ" time="0.394">
+  <properties/>
+  <testcase name="I don't know after the clear-description question starts the safety checks" classname="edu.aub.helpagent.core.ModelDecisionsTest" time="0.298"/>
+  <testcase name="safety rules win over a sure model - no-steps conditions and fainting" classname="edu.aub.helpagent.core.ModelDecisionsTest" time="0.03"/>
+  <testcase name="several emergencies are listed most urgent first and given one at a time" classname="edu.aub.helpagent.core.ModelDecisionsTest" time="0.034"/>
+  <testcase name="a sure case stays first unless a more urgent one is likely too" classname="edu.aub.helpagent.core.ModelDecisionsTest" time="0.003"/>
+  <testcase name="not sure starts the safety checks at once, without asking to describe it again" classname="edu.aub.helpagent.core.ModelDecisionsTest" time="0.008"/>
+  <testcase name="a sure single case is not affected" classname="edu.aub.helpagent.core.ModelDecisionsTest" time="0.008"/>
+  <testcase name="no idea at all goes straight to the safety checks without asking again" classname="edu.aub.helpagent.core.ModelDecisionsTest" time="0.011"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,266 @@
+{
+ "id": "head_neck",
+ "title": "Fall or head injury",
+ "urgent": false,
+ "facts": {
+  "head_injury": "yes"
+ },
+ "examples": [
+  {
+   "text": "he hit his head",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "she fell and hit her head on the floor",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "my son fell off his bike and hit his head",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "he fell from the stairs",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "he fell off the roof",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "she has a head injury",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "car accident, he says his neck hurts",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "he dove into the pool and hit the bottom",
+   "facts": {
+    "spine_risk": "yes",
+    "in_water": "yes"
+   }
+  },
+  {
+   "text": "my dad fell from a ladder",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "she hit her head and is confused",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "he has a concussion",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "my baby fell off the bed and hit his head",
+   "facts": {
+    "head_injury": "yes",
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "he fell and has a bump on his head",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "she was hit by a car",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "his head is hurting after the fall",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "he fell from the balcony",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "my friend fell from a tree",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "she can't feel her legs after the fall",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "he hurt his back and neck",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "he got hit on the head with a bottle",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "she banged her head and threw up",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "my son hit his head playing football",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "he crashed his motorbike",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "the scaffolding fell and he is under it",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "she fell down the stairs and is lying there",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "he hit his head on the car door and feels dizzy",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "my grandma fell in the bathroom and hit her head",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "there was a car accident",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "he got knocked out in a fight",
+   "facts": {
+    "head_injury": "yes",
+    "awake": "no"
+   }
+  },
+  {
+   "text": "his neck hurts after the crash",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "he fell off a horse",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "she slipped on ice and hit the back of her head",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "he has a headache after hitting his head yesterday",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "the kid fell from the swing on his head",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "he jumped off the wall and landed on his back",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "she fell 3 meters",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "he got hit in the head by a rock",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "head injury from a fall",
+   "facts": {
+    "head_injury": "yes"
+   }
+  },
+  {
+   "text": "he fell and cant move his neck",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "my brother was in a car crash and is lying on the road",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "he fell off the ladder and his neck hurts",
+   "facts": {
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "she fell and hit her head, her arm is fine",
+   "facts": {
+    "head_injury": "yes",
+    "limb_injury": "no"
+   }
+  }
+ ]
+}

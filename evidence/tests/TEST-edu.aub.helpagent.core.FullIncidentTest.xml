@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.FullIncidentTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T20:30:05.142Z" hostname="ABBASYASSINELOQ" time="0.018">
+<testsuite name="edu.aub.helpagent.core.FullIncidentTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T21:32:00.197Z" hostname="ABBASYASSINELOQ" time="0.014">
   <properties/>
   <testcase name="handing over before help was confirmed still stops every call" classname="edu.aub.helpagent.core.FullIncidentTest" time="0.005"/>
-  <testcase name="one incident from start to handover, with the app's controller" classname="edu.aub.helpagent.core.FullIncidentTest" time="0.013"/>
+  <testcase name="one incident from start to handover, with the app's controller" classname="edu.aub.helpagent.core.FullIncidentTest" time="0.009"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

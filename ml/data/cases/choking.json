@@ -1,0 +1,296 @@
+{
+ "id": "choking",
+ "title": "Choking",
+ "urgent": true,
+ "facts": {
+  "awake": "yes",
+  "can_talk_or_cough": "no"
+ },
+ "examples": [
+  {
+   "text": "hes choking on food",
+   "facts": {}
+  },
+  {
+   "text": "she's choking and can't talk",
+   "facts": {
+    "can_talk_or_cough": "no"
+   }
+  },
+  {
+   "text": "the kid swallowed a coin and cant talk",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "something is stuck in his throat and he cant breathe",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my son is grabbing his throat and making no sound",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she was eating and now she cant speak or cough",
+   "facts": {
+    "can_talk_or_cough": "no"
+   }
+  },
+  {
+   "text": "he choked on a piece of meat",
+   "facts": {}
+  },
+  {
+   "text": "my baby is choking",
+   "facts": {
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "grandma has food stuck and cant get it out, cant talk",
+   "facts": {
+    "can_talk_or_cough": "no"
+   }
+  },
+  {
+   "text": "he swallowed a candy wrong and is turning red and cant breathe",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "theres a bone in her throat",
+   "facts": {}
+  },
+  {
+   "text": "chocking on a grape help",
+   "facts": {}
+  },
+  {
+   "text": "he is choking but still awake",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she put a toy in her mouth and now she cant breathe or cry",
+   "facts": {
+    "can_talk_or_cough": "no"
+   }
+  },
+  {
+   "text": "food went down the wrong way and hes silent holding his neck",
+   "facts": {
+    "can_talk_or_cough": "no"
+   }
+  },
+  {
+   "text": "he is choking but can still cough",
+   "facts": {
+    "can_talk_or_cough": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she's coughing hard after something went down the wrong way",
+   "facts": {
+    "can_talk_or_cough": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my toddler swallowed a lego and is gagging",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he has a peanut stuck in his throat",
+   "facts": {}
+  },
+  {
+   "text": "she is choking and turning blue",
+   "facts": {}
+  },
+  {
+   "text": "he cant swallow something is stuck and hes panicking",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my dad is choking at the restaurant",
+   "facts": {}
+  },
+  {
+   "text": "the baby put a button in her mouth and is choking",
+   "facts": {
+    "baby": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he is chocking",
+   "facts": {}
+  },
+  {
+   "text": "shes chokin",
+   "facts": {}
+  },
+  {
+   "text": "he choked and is making a high pitched noise when he tries to breathe",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "choking!!",
+   "facts": {}
+  },
+  {
+   "text": "something stuck in her windpipe she cant talk",
+   "facts": {
+    "can_talk_or_cough": "no"
+   }
+  },
+  {
+   "text": "he's eating and suddenly can't breathe and is pointing at his throat",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "i think my son is choking on a sweet",
+   "facts": {}
+  },
+  {
+   "text": "my wife is choking on water",
+   "facts": {}
+  },
+  {
+   "text": "he is choking and now he passed out",
+   "facts": {
+    "awake": "no"
+   }
+  },
+  {
+   "text": "the kid swallowed something and is coughing and coughing",
+   "facts": {
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "an old lady is choking in the cafe and cant make a sound",
+   "facts": {
+    "can_talk_or_cough": "no"
+   }
+  },
+  {
+   "text": "he is doing the choking sign with his hands",
+   "facts": {
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she is choking she cant say anything she is just nodding",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my 8 month old is choking",
+   "facts": {
+    "baby": "yes"
+   }
+  },
+  {
+   "text": "gum stuck in his throat",
+   "facts": {}
+  },
+  {
+   "text": "he is gagging and can't breathe after eating chips",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "fish bone stuck she keeps coughing",
+   "facts": {
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "she cant breathe and cant talk after eating",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he cant breathe because a piece of food is stuck",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she's not breathing right, she was eating nuts and grabbed her throat",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "something went down the wrong way and she can't stop coughing",
+   "facts": {
+    "can_talk_or_cough": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he's coughing hard on a piece of food",
+   "facts": {
+    "can_talk_or_cough": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she choked on water and is coughing",
+   "facts": {
+    "can_talk_or_cough": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "food went down his windpipe and he cant speak",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he swallowed something and is holding his throat",
+   "facts": {
+    "can_talk_or_cough": "no",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my baby is choking on a grape",
+   "facts": {
+    "baby": "yes",
+    "awake": "yes"
+   }
+  }
+ ]
+}

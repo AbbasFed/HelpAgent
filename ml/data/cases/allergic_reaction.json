@@ -1,0 +1,291 @@
+{
+ "id": "allergic_reaction",
+ "title": "Severe allergic reaction",
+ "urgent": true,
+ "facts": {
+  "swelling_or_hives": "yes"
+ },
+ "examples": [
+  {
+   "text": "she's having an allergic reaction and her lips are swelling",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "he ate peanuts and his throat is closing",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "trouble_breathing": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "her face is swelling up after a bee sting",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "he has hives all over and is having trouble breathing",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "anaphylaxis",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "my son is allergic to nuts and he ate one",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she needs her epipen",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "his tongue is swollen and he cant breathe well",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "allergic reaction",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "she got stung by a bee and his throat is swelling",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "my daughter broke out in red bumps and her eyes are swelling",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "he took a new medicine and now his face is puffy",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she's allergic to shellfish and ate shrimp, now itchy and wheezing",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "trouble_breathing": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "his lips and eyes are swollen",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "he is having an anaphylactic reaction",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "her throat feels tight after eating",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he has an epipen should i use it",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "my friend has a peanut allergy and is reacting",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "rash all over and swollen face",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "he got stung and is now covered in hives",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "she is allergic and her face blew up",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "he ate something and now his throat is swelling",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "her lips went huge and she is struggling to breath",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "swelling of the tongue and lips after eating cake",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "alergic reaction",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "my son is having an allergy attack",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "he's itching everywhere and his voice is hoarse",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "hives and dizzy after a wasp sting",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "she has an allergy and cant breathe",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my kid is allergic to eggs and ate a cookie, now his face is swelling",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "he's swelling up",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "puffy eyes and lips and wheezing after eating sesame",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "trouble_breathing": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "she was stung and her whole arm is red and her lips are swelling",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "he took penicillin and is breaking out in hives",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "her throat is closing up",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "the epipen is in her bag she is allergic to bees",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "bitten_or_stung": "yes"
+   }
+  },
+  {
+   "text": "he's having a bad reaction to something he ate",
+   "facts": {
+    "took_something": "yes"
+   }
+  },
+  {
+   "text": "allergic and swelling and cant breath",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my wife is having anaphylaxis",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "he has red welts all over and feels faint",
+   "facts": {
+    "swelling_or_hives": "yes"
+   }
+  },
+  {
+   "text": "he got stung and now his throat is swelling and he's wheezing",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "bitten_or_stung": "yes",
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she ate shrimp and now she cant breathe and her lips are swollen",
+   "facts": {
+    "swelling_or_hives": "yes",
+    "trouble_breathing": "yes",
+    "took_something": "yes"
+   }
+  }
+ ]
+}

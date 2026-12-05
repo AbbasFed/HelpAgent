@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Commit | `e97fe25a489c08dc87030c9a6a7da57aba31fec9` |
-| Generated | 2026-12-05T20:35:47Z |
+| Commit | `5d93377218600f2911a235a9f508413ff5a18dbb` |
+| Generated | 2026-12-05T21:43:00Z |
 | Java | openjdk version "17.0.21" 2026-10-20 |
-| JVM tests | 270 run, 0 failed |
+| JVM tests | 286 run, 0 failed |
 | Command | `.\scripts\record-evidence.ps1` |

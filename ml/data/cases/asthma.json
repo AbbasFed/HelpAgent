@@ -1,0 +1,374 @@
+{
+ "id": "asthma",
+ "title": "Asthma attack",
+ "urgent": true,
+ "facts": {
+  "trouble_breathing": "yes",
+  "awake": "yes",
+  "can_talk_or_cough": "yes",
+  "swelling_or_hives": "no"
+ },
+ "examples": [
+  {
+   "text": "she has asthma and cant breathe",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he's wheezing really bad",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my son is having an asthma attack and forgot his inhaler",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she can't catch her breath",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "hes breathing super fast and says his chest is tight",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "my friend is struggling to breathe but can still talk a bit",
+   "facts": {
+    "trouble_breathing": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "she cant breathe properly and keeps coughing",
+   "facts": {
+    "trouble_breathing": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "asthma attack",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he's short of breath and scared",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my mom is gasping for air but awake",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "breathing really hard after running and wheezing",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she says she can't breathe",
+   "facts": {
+    "trouble_breathing": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "he cant breath good his inhaler isnt working",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my daughter is coughing and wheezing and her lips look a bit blue",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "hes having a hard time breathing",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "where is his inhaler he is having an attack",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he is asthmatic and struggling",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she can only say a few words at a time between breaths",
+   "facts": {
+    "trouble_breathing": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "he used his puffer twice and still cant breathe",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "the dust set off her asthma",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my kid is wheezing and his chest is going in and out",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she has trouble breathing",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he is breathing fast and shallow",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "asthma",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he has bad asthma and its getting worse",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she needs her ventolin",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my son cant breathe after playing football",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he's breathless",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she cant get air in, she has asthma",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he is wheezing and coughing at night",
+   "facts": {
+    "trouble_breathing": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "hard to breath",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he is having an asmatic attack",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my brother has asthma and is panicking cant breath",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "shes breathing heavily and can barely talk",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "whistling sound when she breathes",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "he cant breathe properly but he is awake and talking",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "the smoke made him start wheezing",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she's struggling to breathe and sitting hunched forward",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "my dad has copd and cant breathe",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "breathing difficulty",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she cant breathe but shes awake and talking",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "he says he can't breathe, he's sitting up and wheezing",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "she is breathing badly but she can answer me",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "he is struggling for air but not choking on anything",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she has trouble breathing, nothing in her mouth",
+   "facts": {
+    "trouble_breathing": "yes"
+   }
+  },
+  {
+   "text": "she can't catch her breath but she's talking",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  },
+  {
+   "text": "he is having an asthma attack",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he's having an asmatic attack and needs his inhaler",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "my son has asthma and is wheezing badly",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she is gasping for air but she is awake",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she's short of breath and wheezing",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he can barely breathe, his inhaler isn't helping",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "she's panting and can't get enough air",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "he is out of breath and his chest feels tight",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes"
+   }
+  },
+  {
+   "text": "i can't breathe properly, i have asthma",
+   "facts": {
+    "trouble_breathing": "yes",
+    "awake": "yes",
+    "can_talk_or_cough": "yes"
+   }
+  }
+ ]
+}

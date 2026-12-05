@@ -1,0 +1,264 @@
+{
+ "id": "heat_illness",
+ "title": "Heat stroke or heat exhaustion",
+ "urgent": true,
+ "facts": {
+  "too_hot": "yes"
+ },
+ "examples": [
+  {
+   "text": "he collapsed from the heat",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "she has heat stroke",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he's been in the sun all day and is dizzy and hot",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "my friend is overheating and stopped sweating",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "heat exhaustion",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he's red hot and confused after working outside",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "she fainted at the beach in the sun",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "his skin is burning hot and dry",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "heatstroke",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he was running in the heat and now he's throwing up and dizzy",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "it's 40 degrees and my grandma is weak and sweating",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he got sunstroke",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "she's dehydrated and overheated",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "my son was in a hot car and is very red and sleepy",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he is very hot and has a bad headache after the sun",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "she's sweating a lot and feels faint in the heat",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "the worker collapsed on the construction site in the sun",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he has heat cramps and is very hot",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he is overheating",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "she has a heat stroke and is confused",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "his body is very hot and he is not making sense",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he passed out playing football in the heat",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "the heat got to him, he is pale and sweaty",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "she was in the sauna too long and feels sick",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "my dad was gardening in the heat and now hes confused",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "too much sun, he is vomiting",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "heat stroke, very hot skin",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he is burning up from the sun and dizzy",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "she feels hot and weak, it's very hot outside",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "my child was left in the car in the sun",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "hes got heat exhaustion",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "she is hot and not sweating anymore",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he ran a marathon in the heat and collapsed",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "the sun made her dizzy and she fell",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he has been working all day in the heat without water",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he is very hot and red and his heart is racing",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "heat stroke and seizure",
+   "facts": {
+    "too_hot": "yes",
+    "seizing": "yes"
+   }
+  },
+  {
+   "text": "sunstroke and confused",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "she is overheated and has a headache",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he's hot, sweaty and dizzy after the hike",
+   "facts": {
+    "too_hot": "yes"
+   }
+  },
+  {
+   "text": "he has heat stroke from the sun, his face is fine",
+   "facts": {
+    "too_hot": "yes",
+    "stroke_signs": "no"
+   }
+  },
+  {
+   "text": "she is overheated and confused after the beach",
+   "facts": {
+    "too_hot": "yes"
+   }
+  }
+ ]
+}

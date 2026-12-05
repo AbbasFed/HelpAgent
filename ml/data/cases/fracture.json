@@ -1,0 +1,326 @@
+{
+ "id": "fracture",
+ "title": "Broken bone",
+ "urgent": false,
+ "facts": {
+  "limb_injury": "yes",
+  "heavy_bleeding": "no"
+ },
+ "examples": [
+  {
+   "text": "he broke his arm",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "i think her leg is broken",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "his ankle is twisted and swollen",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she fell and her wrist looks bent",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "my son fell off the trampoline and his arm looks weird",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he twisted his knee playing football",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "broken bone",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "her finger is bent the wrong way",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he can't walk on his foot after jumping",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she dislocated her shoulder",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "my dad fell and cant move his hip",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he broke his leg skiing",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "her arm is swollen and very painful after the fall",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he sprained his ankle",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "the bone is sticking out of his leg",
+   "facts": {
+    "limb_injury": "yes",
+    "heavy_bleeding": "yes"
+   }
+  },
+  {
+   "text": "she broke her collarbone",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he fell on his hand and the wrist is swollen",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "my grandma fell and i think she broke her hip",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "his leg is deformed after the motorbike accident",
+   "facts": {
+    "limb_injury": "yes",
+    "spine_risk": "yes"
+   }
+  },
+  {
+   "text": "she twisted her ankle on the stairs",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "broken arm",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "we were playing football and he twisted his ankle",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she fell off her bike and her arm hurts",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "his knee popped out",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he cant move his fingers after the door slammed on them",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "her leg is broken and bleeding a little",
+   "facts": {
+    "limb_injury": "yes",
+    "heavy_bleeding": "no"
+   }
+  },
+  {
+   "text": "he fractured his foot",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "my son fell and his elbow is swollen",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she hurt her leg and cant stand on it",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he broke his wrist",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "the kid fell from the slide and his arm is bent",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he has a broken rib",
+   "facts": {}
+  },
+  {
+   "text": "her toe is broken",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he landed badly and his ankle is huge now",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "i think his shin is broken",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she fell and hurt her shoulder, it looks out of place",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he got kicked in the leg and cant walk",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "broke his leg",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "his arm is broke",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she sprained her wrist",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she fell off her bike and her wrist hurts, she didnt hit her head",
+   "facts": {
+    "limb_injury": "yes",
+    "head_injury": "no"
+   }
+  },
+  {
+   "text": "he twisted his ankle, no head injury",
+   "facts": {
+    "limb_injury": "yes",
+    "head_injury": "no"
+   }
+  },
+  {
+   "text": "he slammed his fingers in the door and cant move them",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she jammed her finger and it is crooked",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "her finger is pointing the wrong direction",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "his ankle gave out when he jumped and he can't walk",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he jumped down the stairs and cant put weight on his foot",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she landed on her foot wrong and it is swelling",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "he hurt his hand in the car door",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "his arm is bent at a weird angle",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "she cant move her wrist after falling",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  },
+  {
+   "text": "i think his foot is broken",
+   "facts": {
+    "limb_injury": "yes"
+   }
+  }
+ ]
+}

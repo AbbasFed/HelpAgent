@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="edu.aub.helpagent.core.FollowUpTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T21:32:00.176Z" hostname="ABBASYASSINELOQ" time="0.019">
+  <properties/>
+  <testcase name="the football conversation from the phone test" classname="edu.aub.helpagent.core.FollowUpTest" time="0.018"/>
+  <testcase name="kinds of update" classname="edu.aub.helpagent.core.FollowUpTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
