@@ -25,7 +25,7 @@ responders. Everything runs on the phone with no internet.
 | **Phone A**: Android 10 or newer, about 200 MB free | Yes | Runs the app. Android 12 or newer is needed for speaking to it (voice input); on older phones you type. |
 | A SIM card in phone A that can make normal calls | Yes, for calling | Calls are ordinary mobile calls, not internet calls. |
 | **Phone B**: any phone with a number you can answer | Yes, for calling | Plays the "dispatcher". Every demo contact in the app rings this one phone. |
-| A computer with a USB cable | Only for the AI model | To copy the model file to phone A (section 4). |
+| A computer with a USB cable | Yes | To copy the AI model file to phone A (section 4). |
 | JDK 17 on a computer | Only for the no-phone tests | Section 9. |
 | Internet | Only to download | The app itself never uses the internet. |
 
@@ -36,15 +36,15 @@ responders. Everything runs on the phone with no internet.
 | What | Where | Size | Needed? |
 |---|---|---|---|
 | **The app** `HelpAgent-1.0.4.apk` | <https://github.com/AbbasFed/HelpAgent/releases/tag/v1.0.4> → *Assets* → `HelpAgent-1.0.4.apk` | about 150 MB (includes the offline map of Lebanon and the animations) | Yes |
-| **The AI model** `gemma-3n-E2B-it-int4.task` (Gemma 3n E2B) | <https://huggingface.co/google/gemma-3n-E2B-it-litert-preview>: sign in to Hugging Face, accept the Gemma licence on that page, then *Files and versions* → `gemma-3n-E2B-it-int4.task` → download | about 3.1 GB | Optional (section 4) |
-| **adb** (Android Platform Tools) | <https://developer.android.com/tools/releases/platform-tools> → download for your computer, unzip | about 15 MB | Only to install the model |
+| **The AI model** `gemma-3n-E2B-it-int4.task` (Gemma 3n E2B) | <https://huggingface.co/google/gemma-3n-E2B-it-litert-preview>: sign in to Hugging Face, accept the Gemma licence on that page, then *Files and versions* → `gemma-3n-E2B-it-int4.task` → download | about 3.1 GB | **Yes** (section 4) |
+| **adb** (Android Platform Tools) | <https://developer.android.com/tools/releases/platform-tools> → download for your computer, unzip | about 15 MB | Yes, to install the model |
 | **JDK 17** | <https://adoptium.net/temurin/releases/?version=17> | about 200 MB | Only for section 9 |
 | The source code | <https://github.com/AbbasFed/HelpAgent> → *Code* → *Download ZIP*, or `git clone` | | For section 9 |
 
 `HelpAgent-1.0.4.apk` SHA-256: `6afa2f8b418513fc81e0125577218d0fe4f652ad80e16a7bcbd23647a6738e8a` (built from tag `v1.0.4`).
 
-The app works fully **without** the AI model. The model only adds topic suggestions for sentences
-the app does not recognise.
+**Install the AI model before testing (section 4).** It is part of the agent: Gemma 3n runs on the
+phone and understands what you say when the app's word list does not ("his puffer isn't working").
 
 ---
 
@@ -82,10 +82,9 @@ the app does not recognise.
 
 ---
 
-## 4. Optional: install the AI model
+## 4. Install the AI model (required)
 
-Skip this section to test the app without a model. Everything in section 6 still works, except the
-model's topic suggestion. Phone A needs about **4.5 GB of free memory** while
+Do this before the test case in section 6. Phone A needs about **4.5 GB of free memory** while
 the model is loaded (in practice a phone with 8 GB of RAM or more).
 
 1. Download `gemma-3n-E2B-it-int4.task` (section 2).
@@ -100,8 +99,8 @@ the model is loaded (in practice a phone with 8 GB of RAM or more).
    adb push gemma-3n-E2B-it-int4.task /data/local/tmp/llm/
    ```
    The copy takes a few minutes. `adb devices` must list the phone as `device`, not `unauthorized`.
-5. In the app: **Settings → AI model file (Gemma 3n)** should say **Model file found**.
-   The app uses Gemma automatically when the file is readable.
+5. In the app: **Settings → AI model file (Gemma 3n)** must say **Model file found**. If it does not,
+   see section 8. The app uses Gemma automatically when the file is readable.
 6. The first time it is used, loading takes some seconds. A suggestion then takes about 3 s.
 
 The model file is not in the repository; the Gemma terms of use apply to it.
@@ -137,7 +136,7 @@ The model file is not in the repository; the Gemma terms of use apply to it.
 | **Handover summary** | A spoken, timed summary for the responders: what happened, location, check answers, observations, the dispatcher's instructions, calls, help status with ETA, unknowns. Reported and verified facts are worded differently. You can add a correction. | **Responders are here**, or **More → Read the handover summary** |
 | **Something changed** | Records a change with its time, for the handover. | **More → Something changed**, or just say it |
 | **Offline map** | Street map of Lebanon with your position (blue) and the GPS accuracy circle, plus the nearest known places. No internet. | **More → Open location map**, or tap the location card |
-| **AI topic suggestion** (optional model) | For a sentence the word list does not know, the model may suggest one topic. Nothing is read until you say Yes. | "Do you need steps for …?" |
+| **AI topic suggestion** (Gemma 3n) | For a sentence the word list does not know, the model may suggest one topic. Nothing is read until you say Yes. | "Do you need steps for …?" |
 | **"Help me, agent"** (optional) | Starts an incident by voice while the app is closed or the phone is locked. | **Settings → Start by voice** |
 | **Survives restarts** | The incident is saved after every change. If the app is killed, it resumes and keeps any pending retry. | "Resuming where we left off" |
 | **Offline voice** | On-device English speech recognition and offline text-to-speech. | Microphone button |
@@ -213,7 +212,7 @@ After that call the app comes back to the open question (step 10).
 | 30 | **A call during a question.** Start a new incident with **Call for help now** and let phone B ring out. Type *my friend collapsed*. At "Do they respond?" **wait** without answering, for about 40 s, then tap **No**. Let phone B ring out again | While the question is open phone B does **not** ring (if you never answer, it rings after 60 s at most). Right after **No** ("…Are they breathing normally?") phone B rings. After it: "Nobody picked up at …" then **"Back to where we were. Are they breathing normally?"**, and the checks go on from there. Tap **End incident**. |
 | 31 | Optional, **"Help me, agent"**: Settings → **Start by voice: on**. A notification says "Say 'Help me, agent' to start". Lock phone A. Say clearly **"Help me, agent"** near it | The app opens over the lock screen (or a "Help Agent is with you" notification appears; tap it) and says "I'm here with you. Tell me what happened." Say *my friend fell and is not moving*: the steps follow, and the call to phone B is placed after this description. See the limits in section 7. |
 | 32 | Optional, **restart**: during an incident waiting for a retry, open Android **Settings → Apps → Help Agent → Force stop**, then reopen the app | "Resuming where we left off." The pending retry is placed once. |
-| 33 | Optional, **AI model** (section 4 done): in a new incident, after the first call, type *he keeps rubbing his chest and looks grey* | "Do you need steps for chest pain?" Nothing is read until you say **Yes**; **No** gives no steps. |
+| 33 | **AI model** (section 4): in a new incident, after the first call, type *he keeps rubbing his chest and looks grey* | "Do you need steps for chest pain?" Nothing is read until you say **Yes**; **No** gives no steps. |
 | 34 | Two new incidents; in each, after the first call, type one of: *his wound looks infected and he has a fever*, *he has a fever and fainted* | First: "I don't have first-aid steps for that. Tell the dispatcher; I've written it down for the responders." No bleeding steps. Second: "fainted" may mean they don't respond, so the checks start: "…Do they respond?" |
 | 35 | Optional, **new guides**: **First aid** (or **More → First aid** after an incident) → open *Severe allergic reaction*, *Asthma attack*, *Nosebleed*, *Eye injury* | Each opens a step-by-step guide with its animation (auto-injector in the thigh, inhaler, pinching the nose, rinsing the eye) and the page of the Canadian Red Cross guide under **Why**. |
 
@@ -277,7 +276,7 @@ After that call the app comes back to the open question (step 10).
 - Retries use exact alarms. If Android denies **Alarms & reminders** for the app, a retry can come
   late while the screen is off.
 
-**AI model (optional)**
+**AI model**
 - About 3.1 GB, installed with adb (section 4). It needs about 4.5 GB of free memory, so Android
   closes other apps. Load takes some seconds, a suggestion about 3 s (median, Galaxy A34).
 - Only Gemma 3n is used. The small Gemma 3 1B was measured (11 of 30 topics right, and a topic

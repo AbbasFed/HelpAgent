@@ -153,7 +153,7 @@ Notes:
 - Calls use the cellular network, not the internet, and go only to allow-listed test numbers. The app sends and reads no text messages.
 - `LlamaServerLlmClient` (HTTP to a local llama-server) exists only for the desktop evaluation suite and is not used in the app.
 
-## Optional on-device model
+## On-device model (Gemma 3n)
 
 - Client: [`MediaPipeLlmClient`](../app/src/main/kotlin/edu/aub/helpagent/llm/MediaPipeLlmClient.kt), MediaPipe LLM Inference with a local `.task` file. It tries the GPU and falls back to the CPU. The context window is 1024 tokens, and a prompt that does not fit throws an ordinary exception.
 - The app uses it whenever the file at `settings.chatModelPath` is readable (default `/data/local/tmp/llm/gemma-3n-E2B-it-int4.task`, Gemma 3n). Otherwise `GuidedAgent` runs with no model.
