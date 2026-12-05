@@ -228,28 +228,39 @@ def report(probs, targets, labels, urgent, threshold):
 
 # ---------------- export ----------------
 
-def export(model, tok, labels, facts, temps, threshold, out, device):
-    import onnx  # noqa: F401  (fail early with a clear message if missing)
-    model.eval().to("cpu")
-    enc = tok(["he collapsed and is not breathing"], return_tensors="pt")
-    path = os.path.join(out, "model.onnx")
-    torch.onnx.export(
-        model, (enc["input_ids"], enc["attention_mask"]), path,
-        input_names=["input_ids", "attention_mask"], output_names=["case_logits", "fact_logits"],
-        dynamic_axes={"input_ids": {0: "batch", 1: "seq"}, "attention_mask": {0: "batch", 1: "seq"},
-                      "case_logits": {0: "batch"}, "fact_logits": {0: "batch"}},
-        opset_version=17,
-    )
-    try:
-        from onnxruntime.quantization import QuantType, quantize_dynamic
-        quantize_dynamic(path, os.path.join(out, "model.int8.onnx"), weight_type=QuantType.QInt8)
-    except Exception as e:  # quantization is optional; the float model still works
-        print("int8 quantization skipped:", e)
-    tok.save_pretrained(out)  # vocab.txt + tokenizer config for the Kotlin WordPiece tokenizer
+def save_meta(tok, labels, facts, temps, threshold, out):
+    tok.save_pretrained(out)  # tokenizer config
+    tok.save_vocabulary(out)  # vocab.txt for the Kotlin WordPiece tokenizer
     json.dump({"cases": labels, "facts": [f["id"] for f in facts], "fact_values": FACT_VALUES,
                "case_temperature": temps[0], "fact_temperature": temps[1], "threshold": threshold,
                "max_len": 128, "input": "description | asked: <question> answer: <reply> ..."},
               open(os.path.join(out, "meta.json"), "w"), indent=1)
+
+
+def export(model, tok, out, device):
+    """ONNX for the phone. Uses the TorchScript exporter (dynamo=False): stable for BERT-style encoders."""
+    import inspect
+    model.eval().to("cpu")
+    enc = tok(["he collapsed and is not breathing"], return_tensors="pt")
+    path = os.path.join(out, "model.onnx")
+    kw = {"dynamo": False} if "dynamo" in inspect.signature(torch.onnx.export).parameters else {}
+    try:
+        torch.onnx.export(
+            model, (enc["input_ids"], enc["attention_mask"]), path,
+            input_names=["input_ids", "attention_mask"], output_names=["case_logits", "fact_logits"],
+            dynamic_axes={"input_ids": {0: "batch", 1: "seq"}, "attention_mask": {0: "batch", 1: "seq"},
+                          "case_logits": {0: "batch"}, "fact_logits": {0: "batch"}},
+            opset_version=17, **kw,
+        )
+    except Exception as e:
+        print("ONNX export FAILED (the trained model.pt is still saved):", repr(e)[:500])
+        model.to(device)
+        return
+    try:
+        from onnxruntime.quantization import QuantType, quantize_dynamic
+        quantize_dynamic(path, os.path.join(out, "model.int8.onnx"), weight_type=QuantType.QInt8)
+    except Exception as e:  # quantization is optional; the float model still works
+        print("int8 quantization skipped:", repr(e)[:300])
     model.to(device)
 
 
@@ -345,9 +356,10 @@ def main():
             print(f"{part}: n={m['n']} top1={m['accuracy_top1']:.3f} top2={m['in_top2']:.3f} ece={m['ece']:.3f} "
                   f"threshold={m['threshold']:.2f} confident={m['answered_confidently']:.3f} "
                   f"confident_wrong={m['confident_and_wrong']:.3f} urgent_confident_wrong={m['urgent_confident_and_wrong']}")
+    save_meta(tok, labels, facts, (t_case, t_fact), threshold, a.out)
     if not a.no_export:
-        export(model, tok, labels, facts, (t_case, t_fact), threshold, a.out, device)
-        print("exported to", a.out)
+        export(model, tok, a.out, device)
+        print("exported to", a.out, sorted(os.listdir(a.out)))
 
 
 if __name__ == "__main__":
