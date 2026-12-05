@@ -1,0 +1,49 @@
+# Messages with several emergencies, or with words that cancel one: "text | case case ..." (nothing after | = none).
+# They teach the multi-label output which emergencies are in a message RIGHT NOW. Random combinations of the single
+# sentences are added automatically by train.py; these are the hand-written tricky ones (time, negation, "but not").
+# ---- several at once
+there was a car crash, he is bleeding a lot from his leg, his arm looks broken and he is not breathing | heavy_bleeding fracture not_breathing
+he fell from the ladder and he isn't breathing | not_breathing head_neck
+my dad burned his hand on the stove and then hit his head on the floor | burn head_neck
+she got stung by a bee, now her lips are swelling and she twisted her ankle | allergic_reaction fracture
+my son swallowed pills and now he is shaking all over | poisoning seizure
+he is choking on food and his face is turning blue | choking
+she cut her arm badly and it is spurting blood and she feels faint | heavy_bleeding dizzy
+he was in the fire, his arms are burned and he is coughing and can't breathe well | burn asthma
+she fell off the horse, she hit her head and her wrist is bent | head_neck fracture
+my grandpa has chest pain and he is very dizzy | chest_pain dizzy
+she has diabetes, she is shaking and confused and now she fainted | diabetic unresponsive
+we pulled him out of the lake, he is not breathing and he is freezing | drowning not_breathing cold
+he got bitten by a snake and he is throwing up | bites_stings vomiting
+the kid drank bleach and is now vomiting | poisoning vomiting
+he is bleeding from his nose and he hit his head | nosebleed head_neck
+she has a burn on her hand and glass in her eye | burn eye_injury
+he collapsed from the heat and now he is having a seizure | heat_illness seizure
+my friend overdosed and he is not breathing | poisoning not_breathing
+he cut his leg deep with the saw and the bone is sticking out | heavy_bleeding fracture
+she is wheezing from her asthma and her lips are swelling after eating nuts | asthma allergic_reaction
+# ---- time: what was, and what is now
+she was not breathing but now she is breathing and her leg is broken | fracture
+he wasn't breathing, I did CPR and now he is breathing again |
+he choked but it came out and he is fine now |
+she had a seizure but it stopped and now she is awake and confused | seizure
+he was bleeding a lot but it stopped with pressure, his arm looks broken | fracture
+she fainted earlier but now she is fine and talking |
+he had chest pain yesterday, today he is ok |
+he was unconscious for a second but now he is awake and his head hurts | head_neck
+# ---- "but not", "no", "nothing"
+there is blood coming from his head but not a lot | head_neck
+he fell but he did not hit his head, his ankle is swollen | fracture
+she got stung but there is no swelling and she is breathing fine | bites_stings
+he is coughing but he can talk and breathe |
+she hit her head, no bleeding, she is awake | head_neck
+he burned his finger a little, nothing serious | burn
+she has a small cut, it's not bleeding much |
+he is not choking, he is just coughing a bit |
+nobody is hurt, we are just scared |
+# ---- filler around one emergency
+we are at a party and everyone is dancing and my friend is fine |
+we were at a wedding, everyone was dancing, and then my father fell down outside and is not breathing | not_breathing
+we were watching the game and eating pizza and suddenly he grabbed his chest | chest_pain
+it was a normal day at school, we had math class and then my friend started shaking on the floor | seizure
+we were cooking dinner for the guests and she cut her hand deep and it won't stop bleeding | heavy_bleeding

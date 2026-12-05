@@ -65,6 +65,59 @@ def split(rows, val_frac, seed):
     return tr, va
 
 
+def load_multi(labels, data_dir=DATA):
+    """Hand-written messages with several (or no) emergencies: src/multi.txt, "text | case case"."""
+    out = []
+    path = os.path.join(data_dir, "src", "multi.txt")
+    if not os.path.exists(path):
+        return out
+    for raw in open(path, encoding="utf-8"):
+        if not raw.strip() or raw.startswith("#"):
+            continue
+        text, _, ids = raw.partition("|")
+        cases = [c for c in ids.split() if c in labels and c != NONE]
+        out.append({"text": text.strip(), "cases": cases})
+    return out
+
+
+CONNECTORS = [" and ", ", and ", ". ", ", ", " and then ", ", then ", ". also ", " plus ", " and now ", ". now "]
+
+
+def combine(rows, rnd, n):
+    """n combined messages from single-case rows: 2-3 different emergencies, or one emergency wrapped in everyday
+    filler ("we were at a party ... and he is not breathing"). Label = the set of cases in it."""
+    by = {}
+    for r in rows:
+        if r["case"] not in (VAGUE,):
+            by.setdefault(r["case"], []).append(r)
+    cases = [c for c in by if c != NONE]
+    out = []
+    for _ in range(n):
+        if rnd.random() < 0.7 and len(cases) >= 2:
+            picked = rnd.sample(cases, rnd.choice([2, 2, 3]))
+            parts = [rnd.choice(by[c])["text"] for c in picked]
+        else:
+            picked = [rnd.choice(cases)]
+            filler = [rnd.choice(by[NONE])["text"] for _ in range(rnd.choice([1, 2]))] if NONE in by else []
+            parts = filler + [rnd.choice(by[picked[0]])["text"]] if rnd.random() < 0.8 else [rnd.choice(by[picked[0]])["text"]] + filler
+        text = parts[0]
+        for p_ in parts[1:]:
+            text += rnd.choice(CONNECTORS) + (p_[0].lower() + p_[1:] if p_ else p_)
+        out.append({"text": text, "cases": picked})
+    return out
+
+
+def multi_sets(rows, multi_rows, labels, seed, val_frac=0.2):
+    """Train / validation messages for the multi-label output. Combined validation messages use only held-out
+    sentences; every third hand-written message is held out. Deterministic, so compare.py rebuilds the same sets."""
+    tr_rows, va_rows = split(rows, val_frac, seed)
+    rnd = random.Random(seed + 1)
+    tr = combine(tr_rows, rnd, 3000) + [m for i, m in enumerate(multi_rows) if i % 3 != 0]
+    va = combine(va_rows, random.Random(seed + 2), 150)
+    hand = [m for i, m in enumerate(multi_rows) if i % 3 == 0]
+    return tr, va, hand
+
+
 # ---------------- augmentation ----------------
 
 KEYBOARD_NEIGHBOURS = "qwertyuiopasdfghjklzxcvbnm"
@@ -171,7 +224,20 @@ def encode_examples(rows, labels, facts, rnd, copies, train, profiles=None):
             dist = [0.0] * len(labels)
             for c, p in (target or {case: 1.0}).items():
                 dist[labels.index(c)] = p
-            out.append((text, dist, [FACT_VALUES.index(fl.get(f, "not_said")) for f in fid]))
+            real = labels[:-1]
+            multi = None if r["case"] == VAGUE else [float(c == r["case"]) for c in real]
+            out.append((text, dist, [FACT_VALUES.index(fl.get(f, "not_said")) for f in fid], multi))
+    return out
+
+
+def encode_multi(msgs, labels, rnd, copies, train):
+    """Combined messages train only the multi-label output (no single case, no fact labels)."""
+    real = labels[:-1]
+    out = []
+    for m in msgs:
+        for k in range(copies if train else 1):
+            text = noisy(m["text"], rnd) if train and k > 0 else m["text"]
+            out.append((text, None, None, [float(c in m["cases"]) for c in real]))
     return out
 
 
@@ -257,6 +323,8 @@ class DecisionModel(nn.Module):
         self.dropout = nn.Dropout(0.1)
         self.case_head = nn.Linear(h, n_cases)
         self.fact_head = nn.Linear(h, n_facts * 3)
+        # Multi-label: one independent yes/no per real case (sigmoid), so a message can hold several emergencies.
+        self.multi_head = nn.Linear(h, n_cases - 1)
         self.n_facts = n_facts
 
     def forward(self, input_ids, attention_mask):
@@ -264,26 +332,38 @@ class DecisionModel(nn.Module):
         m = attention_mask.unsqueeze(-1).to(hs.dtype)
         pooled = (hs * m).sum(1) / m.sum(1).clamp(min=1e-6)       # mean pooling
         pooled = self.dropout(pooled)
-        return self.case_head(pooled), self.fact_head(pooled).view(-1, self.n_facts, 3)
+        return self.case_head(pooled), self.fact_head(pooled).view(-1, self.n_facts, 3), self.multi_head(pooled)
 
 
 def batches(data, tok, bs, shuffle, rnd, max_len):
+    """Yields enc, case target, fact target, multi target, and masks (case/fact, multi) for examples that lack one."""
     idx = list(range(len(data)))
     if shuffle:
         rnd.shuffle(idx)
     for i in range(0, len(idx), bs):
         b = [data[j] for j in idx[i:i + bs]]
         enc = tok([x[0] for x in b], padding=True, truncation=True, max_length=max_len, return_tensors="pt")
-        yield enc, torch.tensor([x[1] for x in b], dtype=torch.float), torch.tensor([x[2] for x in b])
+        nc = next((len(x[1]) for x in b if x[1] is not None), 1)
+        nf = next((len(x[2]) for x in b if x[2] is not None), 1)
+        nm = next((len(x[3]) for x in b if len(x) > 3 and x[3] is not None), 1)
+        cy = torch.tensor([x[1] if x[1] is not None else [0.0] * nc for x in b], dtype=torch.float)
+        fy = torch.tensor([x[2] if x[2] is not None else [2] * nf for x in b])
+        my = torch.tensor([x[3] if len(x) > 3 and x[3] is not None else [0.0] * nm for x in b], dtype=torch.float)
+        cmask = torch.tensor([float(x[1] is not None) for x in b])
+        mmask = torch.tensor([float(len(x) > 3 and x[3] is not None) for x in b])
+        yield enc, cy, fy, my, cmask, mmask
 
 
 @torch.no_grad()
 def logits_for(model, data, tok, device, max_len, bs=64):
     model.eval()
-    cl, fl = [], []
-    for enc, _, _ in batches(data, tok, bs, False, None, max_len):
-        c, f = model(enc["input_ids"].to(device), enc["attention_mask"].to(device))
-        cl.append(c.float().cpu()); fl.append(f.float().cpu())
+    cl, fl, ml = [], [], []
+    for enc, *_ in batches(data, tok, bs, False, None, max_len):
+        c, f, m = model(enc["input_ids"].to(device), enc["attention_mask"].to(device))
+        cl.append(c.float().cpu()); fl.append(f.float().cpu()); ml.append(m.float().cpu())
+    if not cl:
+        return torch.zeros(0), torch.zeros(0)
+    logits_for.multi = torch.cat(ml)   # the multi-label logits of the last call
     return torch.cat(cl), torch.cat(fl)
 
 
@@ -313,6 +393,24 @@ def ece(probs, targets, bins=10):
         if m.any():
             e += m.float().mean().item() * abs(acc[m].mean().item() - conf[m].mean().item())
     return e
+
+
+def multi_report(probs, targets, real, urgent, t, texts):
+    """Multi-label scores: exact set, recall, precision, and above all recall of URGENT cases (target: all found)."""
+    pred, tgt = probs >= t, targets > 0.5
+    n = len(targets)
+    u = torch.tensor([c in urgent for c in real])
+    tp, fp_, fn = (pred & tgt).sum().item(), (pred & ~tgt).sum().item(), (~pred & tgt).sum().item()
+    utp, ufn = (pred & tgt & u).sum().item(), (~pred & tgt & u).sum().item()
+    mistakes = []
+    for i in range(n):
+        if not bool((pred[i] == tgt[i]).all()):
+            mistakes.append({"text": texts[i], "expected": [real[k] for k in tgt[i].nonzero().flatten().tolist()],
+                             "got": [f"{real[k]} {probs[i, k]:.2f}" for k in pred[i].nonzero().flatten().tolist()]})
+    return {"n": n, "threshold": t, "exact_set": round((pred == tgt).all(1).float().mean().item(), 3),
+            "recall": round(tp / max(1, tp + fn), 3), "precision": round(tp / max(1, tp + fp_), 3),
+            "urgent_recall": round(utp / max(1, utp + ufn), 3), "missed_urgent": ufn,
+            "extra_per_message": round(fp_ / max(1, n), 3), "mistakes": mistakes[:40]}
 
 
 def choose_threshold(probs, targets, max_wrong=0.01, vague_probs=None, max_vague_sure=0.1):
@@ -362,7 +460,8 @@ def save_meta(tok, labels, facts, temps, threshold, out, encoder):
         print("vocab.txt not copied:", repr(e)[:200])
     json.dump({"cases": labels, "facts": [f["id"] for f in facts], "fact_values": FACT_VALUES,
                "case_temperature": temps[0], "fact_temperature": temps[1], "threshold": threshold,
-               "max_len": 128, "input": "description | asked: <question> answer: <reply> ..."},
+               "max_len": 128, "input": "description | asked: <question> answer: <reply> ...",
+               "multi_cases": labels[:-1], "multi_threshold": 0.5},
               open(os.path.join(out, "meta.json"), "w"), indent=1)
 
 
@@ -376,9 +475,9 @@ def export(model, tok, out, device):
     try:
         torch.onnx.export(
             model, (enc["input_ids"], enc["attention_mask"]), path,
-            input_names=["input_ids", "attention_mask"], output_names=["case_logits", "fact_logits"],
+            input_names=["input_ids", "attention_mask"], output_names=["case_logits", "fact_logits", "multi_logits"],
             dynamic_axes={"input_ids": {0: "batch", 1: "seq"}, "attention_mask": {0: "batch", 1: "seq"},
-                          "case_logits": {0: "batch"}, "fact_logits": {0: "batch"}},
+                          "case_logits": {0: "batch"}, "fact_logits": {0: "batch"}, "multi_logits": {0: "batch"}},
             opset_version=17, **kw,
         )
     except Exception as e:
@@ -424,6 +523,11 @@ def main():
     tr_rows, va_rows = split(rows, a.val, a.seed)
     train = encode_examples(tr_rows, labels, facts, rnd, a.copies, True, profiles)
     val = encode_examples(va_rows, labels, facts, rnd, 1, False)
+    # Multi-label: combined messages (several emergencies, or one inside everyday filler) + hand-written tricky ones.
+    m_tr, m_va, m_hand = multi_sets(rows, load_multi(labels), labels, a.seed, a.val)
+    train += encode_multi(m_tr, labels, rnd, 2, True)
+    mval, mhand = encode_multi(m_va, labels, rnd, 1, False), encode_multi(m_hand, labels, rnd, 1, False)
+    print(f"multi: train={len(m_tr)} combined val={len(m_va)} hand-written val={len(m_hand)}")
     print(f"device={device} cases={len(labels) - 1} facts={len(facts)} sentences={len(rows)} "
           f"train={len(train)} (augmented) val={len(val)} test={len(test)}")
 
@@ -431,7 +535,7 @@ def main():
     model = DecisionModel(a.encoder, len(labels), len(facts)).to(device)
     opt = torch.optim.AdamW([
         {"params": model.encoder.parameters(), "lr": a.lr},
-        {"params": list(model.case_head.parameters()) + list(model.fact_head.parameters()), "lr": a.head_lr},
+        {"params": list(model.case_head.parameters()) + list(model.fact_head.parameters()) + list(model.multi_head.parameters()), "lr": a.head_lr},
     ], weight_decay=0.01)
     steps = a.epochs * math.ceil(len(train) / a.batch)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=[a.lr, a.head_lr], total_steps=steps, pct_start=0.1)
@@ -439,15 +543,21 @@ def main():
     for ep in range(a.epochs):
         model.train()
         tot = 0.0
-        for enc, cy, fy in batches(train, tok, a.batch, True, rnd, a.max_len):
-            c, f = model(enc["input_ids"].to(device), enc["attention_mask"].to(device))
-            loss = F.cross_entropy(c, cy.to(device), label_smoothing=0.05) + \
-                F.cross_entropy(f.reshape(-1, 3), fy.to(device).reshape(-1))
+        for enc, cy, fy, my, cmask, mmask in batches(train, tok, a.batch, True, rnd, a.max_len):
+            c, f, m = model(enc["input_ids"].to(device), enc["attention_mask"].to(device))
+            cmask, mmask = cmask.to(device), mmask.to(device)
+            # Each output learns only from examples that have its label (combined messages: multi-label only).
+            lc = (F.cross_entropy(c, cy.to(device), label_smoothing=0.05, reduction="none") * cmask).sum() / cmask.sum().clamp(min=1)
+            lf = (F.cross_entropy(f.reshape(-1, 3), fy.to(device).reshape(-1), reduction="none").view(len(cmask), -1).mean(1) * cmask).sum() / cmask.sum().clamp(min=1)
+            lm = (F.binary_cross_entropy_with_logits(m, my.to(device), reduction="none").mean(1) * mmask).sum() / mmask.sum().clamp(min=1)
+            loss = lc + lf + lm
             opt.zero_grad(); loss.backward(); opt.step(); sched.step()
             tot += loss.item()
         vc, _ = logits_for(model, val, tok, device, a.max_len)
         acc = (vc.argmax(1) == torch.tensor([x[1] for x in val]).argmax(1)).float().mean().item() if val else float("nan")
-        print(f"epoch {ep + 1}/{a.epochs} loss={tot:.2f} val_accuracy={acc:.3f}")
+        logits_for(model, mval, tok, device, a.max_len)
+        mexact = ((torch.sigmoid(logits_for.multi) >= 0.5) == (torch.tensor([x[3] for x in mval]) > 0.5)).all(1).float().mean().item()
+        print(f"epoch {ep + 1}/{a.epochs} loss={tot:.2f} val_accuracy={acc:.3f} multi_exact={mexact:.3f}")
 
     # Calibration on the validation set.
     vc, vf = logits_for(model, val, tok, device, a.max_len)
@@ -468,6 +578,13 @@ def main():
         if vp[i].argmax().item() != vy[i].item():
             metrics["validation"]["mistakes"].append({"text": val[i][0], "expected": labels[vy[i]], "got": labels[vp[i].argmax()],
                                                       "p": round(vp[i].max().item(), 3)})
+
+    # Multi-label output: which emergencies are in the message. Threshold 0.5 per case for now.
+    real = labels[:-1]
+    for name, data in [("multi_singles", [x for x in val if x[3] is not None]), ("multi_combined", mval), ("multi_handwritten", mhand)]:
+        if data:
+            logits_for(model, data, tok, device, a.max_len)
+            metrics[name] = multi_report(torch.sigmoid(logits_for.multi), torch.tensor([x[3] for x in data]), real, urgent, 0.5, [x[0] for x in data])
 
     if test:
         te = [(t["text"], [float(l == t["case"]) for l in labels], [2] * len(facts)) for t in test if t["case"] in labels]
@@ -501,6 +618,11 @@ def main():
             print(f"{part}: n={m['n']} top1={m['accuracy_top1']:.3f} top2={m['in_top2']:.3f} ece={m['ece']:.3f} "
                   f"threshold={m['threshold']:.2f} confident={m['answered_confidently']:.3f} "
                   f"confident_wrong={m['confident_and_wrong']:.3f} urgent_confident_wrong={m['urgent_confident_and_wrong']}")
+    for part in ["multi_singles", "multi_combined", "multi_handwritten"]:
+        if part in metrics:
+            m = metrics[part]
+            print(f"{part}: n={m['n']} exact_set={m['exact_set']} recall={m['recall']} precision={m['precision']} "
+                  f"urgent_recall={m['urgent_recall']} missed_urgent={m['missed_urgent']} extra_per_message={m['extra_per_message']}")
     for part in ["dialogue_validation", "dialogue_vague", "dialogue_test"]:
         if part in metrics:
             m = metrics[part]
