@@ -228,9 +228,14 @@ def report(probs, targets, labels, urgent, threshold):
 
 # ---------------- export ----------------
 
-def save_meta(tok, labels, facts, temps, threshold, out):
+def save_meta(tok, labels, facts, temps, threshold, out, encoder):
     tok.save_pretrained(out)  # tokenizer config
-    tok.save_vocabulary(out)  # vocab.txt for the Kotlin WordPiece tokenizer
+    try:  # the encoder's own vocab.txt, for the Kotlin WordPiece tokenizer
+        import shutil
+        from huggingface_hub import hf_hub_download
+        shutil.copy(hf_hub_download(encoder, "vocab.txt"), os.path.join(out, "vocab.txt"))
+    except Exception as e:
+        print("vocab.txt not copied:", repr(e)[:200])
     json.dump({"cases": labels, "facts": [f["id"] for f in facts], "fact_values": FACT_VALUES,
                "case_temperature": temps[0], "fact_temperature": temps[1], "threshold": threshold,
                "max_len": 128, "input": "description | asked: <question> answer: <reply> ..."},
@@ -356,7 +361,7 @@ def main():
             print(f"{part}: n={m['n']} top1={m['accuracy_top1']:.3f} top2={m['in_top2']:.3f} ece={m['ece']:.3f} "
                   f"threshold={m['threshold']:.2f} confident={m['answered_confidently']:.3f} "
                   f"confident_wrong={m['confident_and_wrong']:.3f} urgent_confident_wrong={m['urgent_confident_and_wrong']}")
-    save_meta(tok, labels, facts, (t_case, t_fact), threshold, a.out)
+    save_meta(tok, labels, facts, (t_case, t_fact), threshold, a.out, a.encoder)
     if not a.no_export:
         export(model, tok, a.out, device)
         print("exported to", a.out, sorted(os.listdir(a.out)))
