@@ -89,7 +89,12 @@ class GuidedAgent(
             val s = ctx.store.current
             val open = s.location.status !in setOf(LocationStatus.GPS_FIX, LocationStatus.RESOLVED)
             val namesLandmark = PlaceResolver.resolve(text, ctx.config.landmarks.landmarks).isNotEmpty()
-            if (open && (namesLandmark || (s.pendingQuestion?.kind == QuestionKind.LOCATION && GuidanceMatcher.match(text, topics).isEmpty()))) {
+            // A weak GPS fix (worse than 50 m) is less exact than a known place the person names ("we're at AUB Bechtel"):
+            // the named place becomes the location. A good fix later (30 m or better) takes over again.
+            // Only a name that matches exactly one known place: "the main gate" (several) stays a note next to the GPS.
+            val weakGps = s.location.status == LocationStatus.GPS_FIX && (s.location.accuracyM ?: 0.0) > 50
+            val namesOnePlace = PlaceResolver.resolve(text, ctx.config.landmarks.landmarks).size == 1
+            if ((weakGps && namesOnePlace) || (open && (namesLandmark || (s.pendingQuestion?.kind == QuestionKind.LOCATION && GuidanceMatcher.match(text, topics).isEmpty())))) {
                 run(ToolNames.RESOLVE_PLACE, "query" to text)
                 if (ctx.store.current.location.status == LocationStatus.AMBIGUOUS) return ControllerOutcome(steps = results.size, toolResults = results)
             }
@@ -122,6 +127,22 @@ class GuidedAgent(
         // A condition the app has no steps for ("I think he has an infection"): one honest fixed line, kept in the
         // record, instead of a guessed topic or a round of questions. Never when a topic matched (urgent first).
         val noTopic = ctx.config.cards.noTopic?.takeIf { n -> matchedHere.isEmpty() && !StatusAnswers.isQuestion(text) && n.names(text) }
+        // Not about anyone being hurt or unwell ("we're playing tennis"): say what the app is for, instead of
+        // starting the checks or noting it. The model decides when it is loaded; a fixed word list otherwise.
+        val offTopic = matchedHere.isEmpty() && noTopic == null && placeNote == null && !onlyPlace && !clarified &&
+            !StatusAnswers.isQuestion(text) && !isNextStepQuestion(text) && isOffTopic(text)
+        // Not an emergency, so not "what happened": it is not read to the responders, and "Tell me what happened"
+        // stays open (nothing that waits for a description, like the place follow-up, starts from it).
+        if (offTopic) ctx.store.update { st ->
+            val tookAsReport = sinceEvent.any { it.type == "observation" && it.text == "what happened: $text" }
+            st.copy(
+                described = if (tookAsReport) false else st.described,
+                observations = st.observations.filterNot { o -> o.source == edu.aub.helpagent.core.model.ObservationSource.USER && o.text == text },
+                // Kept in the log, but no longer as an observation the handover timeline would read out.
+                journal = st.journal.map { j -> if (j.type == "observation" && j.text == "what happened: $text") j.copy(type = "agent", text = "not an emergency: $text") else j },
+                pendingQuestion = if (tookAsReport) st.pendingQuestion ?: PendingQuestion(QuestionKind.DESCRIBE, OFF_TOPIC) else st.pendingQuestion,
+            ).withJournal(ctx.clock.now(), "agent", "not an emergency: not kept as an observation")
+        }
         // Said only when this sentence is what told us the place.
         val located = if (!clarified && locationBefore != LocationStatus.RESOLVED && state.location.status == LocationStatus.RESOLVED) "Got it, you're at ${state.location.label}." else null
         val spoken: String? = when {
@@ -129,6 +150,7 @@ class GuidedAgent(
             checked != null || wantsSteps -> located
             StatusAnswers.isQuestion(text) -> StatusAnswers.answer(text, state, ctx.config, ctx.clock.now())
             noTopic != null -> listOfNotNull(located, noTopic.say).joinToString(" ")
+            offTopic -> OFF_TOPIC
             located != null -> located
             placeNote != null -> "Got it. I'll tell the responders where you are: ${placeNote.trim().trimEnd('.')}."
             clarified || acknowledged -> null
@@ -171,7 +193,7 @@ class GuidedAgent(
         //    (IncidentCoordinator.speakHeldSteps), and the user's answer then starts the checks.
         val inCall = ctx.store.current.activeCall != null
         val free = ctx.store.current.pendingQuestion == null && !inCall
-        val vague = willCheck(text, matchedHere, placeNote, onlyPlace, duringCall = inCall)
+        val vague = !offTopic && willCheck(text, matchedHere, placeNote, onlyPlace, duringCall = inCall)
         when {
             checked != null && free -> return out + startChecks(checked.check!!, text)
             checked != null && inCall -> { holdUntilCallEnds(checked.say); ctx.store.journal("guidance", checked.id) }
@@ -184,8 +206,23 @@ class GuidedAgent(
         if (free && vague) return out + startChecks(flow!!.start, text)
         // 7. After the checks: let the model suggest a topic, and ask.
         //    Not for a condition the app knows it has no steps for: any topic the model named would be a wrong answer.
-        if (matched.isEmpty() && checked == null && noTopic == null && !vague && !StatusAnswers.isQuestion(text) && llm != null && !questionOpenBefore) out += suggest(text)
+        if (matched.isEmpty() && checked == null && noTopic == null && !offTopic && !vague && !StatusAnswers.isQuestion(text) && llm != null && !questionOpenBefore) out += suggest(text)
         return out
+    }
+
+    /** True when the sentence is about something other than an emergency. Never when it has a sign of one. */
+    private suspend fun isOffTopic(text: String): Boolean {
+        val lower = text.lowercase()
+        // Any sign of an emergency, or nothing that sounds like everyday talk: never off-topic, and the model is not asked.
+        if (EMERGENCY_CUE.containsMatchIn(lower) || !EVERYDAY.containsMatchIn(lower)) return false
+        // Everyday talk ("my friend is playing football"): the model, when loaded, has the last word.
+        llm?.let { m ->
+            val r = try { m.complete(LlmRequest("", offTopicPrompt(text), maxTokens = 4, freeText = true)) } catch (e: Exception) { null }
+            val word = r?.text?.trim()?.lowercase()?.split(Regex("[^a-z_]+"))?.firstOrNull { it.isNotBlank() }
+            ctx.store.journal("agent", "model on off-topic: ${word ?: "no answer"}")
+            if (word == "emergency") return false
+        }
+        return true
     }
 
     /** An unrecognised statement about the person, before the checks have run: the checks find out what applies. */
@@ -383,6 +420,29 @@ class GuidedAgent(
         private val NEXT_STEP = listOf("what should i do", "what do i do", "what can i do", "what do we do", "what should we do", "what now", "help me", "how do i help", "how can i help")
 
         const val PHOTO_PROMPT = "Describe only what is clearly visible in this photo, in one or two short plain sentences. Do not guess, do not give advice."
+
+        const val OFF_TOPIC = "I can only help with a medical emergency. If someone is hurt or unwell, tell me what happened."
+        /** Any sign that someone may be hurt or unwell: such a sentence is never called off-topic. */
+        private val EMERGENCY_CUE = Regex(
+            "\\b(hurt\\w*|pain\\w*|injur\\w*|fell|fall\\w*|collaps\\w*|faint\\w*|pass(ed)? out|blood\\w*|bleed\\w*|breath\\w*|unconscious|" +
+                "not ok\\w*|not well|unwell|sick|ill|vomit\\w*|throw\\w* up|seiz\\w*|shak\\w*|chok\\w*|burn\\w*|cut|broke\\w*|dizzy|weak|help|" +
+                "emergency|accident|hit|crash\\w*|stroke|heart|chest|allerg\\w*|swell\\w*|drown\\w*|attack\\w*|stab\\w*|shot|dead|dying|die\\w*|" +
+                "wak\\w*|moving|respond\\w*|fever|sugar|diabet\\w*|pregnan\\w*|poison\\w*|overdose|swallow\\w*|drunk|cold|hot|pale|blue|scream\\w*|cry\\w*|wrong)\\b",
+        )
+        /** Everyday activities and small talk. Only these are ever called off-topic, and only with no sign of an emergency. */
+        private val EVERYDAY = Regex(
+            "\\b(play\\w*|football|soccer|tennis|basketball|volleyball|game|match|movie|film|music|song|weather|homework|study\\w*|" +
+                "shopping|cooking|dinner|lunch|breakfast|joke|tv|party|holiday|vacation|capital|president|hello|how are you|thanks|thank you)\\b",
+        )
+
+        fun offTopicPrompt(text: String): String = buildString {
+            appendLine("Is this sentence from a bystander about someone who is hurt, unwell or in danger? Answer with exactly one word: emergency or other.")
+            appendLine("\"my friend fell off his bike\" -> emergency")
+            appendLine("\"he looks pale and is sweating\" -> emergency")
+            appendLine("\"my friend is playing football\" -> other")
+            appendLine("\"what is the capital of France\" -> other")
+            append("\"" + text.replace("\"", "'").take(200) + "\" ->")
+        }
 
         fun classifyPrompt(text: String, topics: List<GuidanceTopic>): String = buildString {
             appendLine("Pick the first-aid topic for what a bystander says. Answer with exactly one word from this list: " + topics.joinToString(", ") { it.id } + ", none.")
