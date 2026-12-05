@@ -30,9 +30,13 @@ object FollowUp {
     private fun norm(text: String) = " " + text.lowercase().replace('’', '\'').replace(Regex("[^a-z0-9' ]"), " ").replace(Regex("\\s+"), " ").trim() + " "
     private fun String.hasAny(ps: List<String>) = ps.any { " $it " in this }
 
+    /** Whole replies that only mean "go on" (after a list of several emergencies: "tell me next"). */
+    private val GO_ON = setOf("next", "next one", "ok next", "okay next", "done", "its done", "it's done", "done next", "ok done", "okay done", "finished")
+
     fun kind(text: String): Kind? {
         val t = norm(text)
         return when {
+            t.trim() in GO_ON -> Kind.NEXT
             t.hasAny(ARRIVED) -> Kind.ARRIVED
             t.hasAny(WORSE) -> Kind.WORSE
             t.hasAny(BETTER) -> Kind.BETTER
@@ -40,6 +44,16 @@ object FollowUp {
             t.hasAny(NEXT) -> Kind.NEXT
             else -> null
         }
+    }
+
+    /**
+     * Several emergencies were listed, most urgent first, and [next] is the first one not yet given. "Better" or
+     * "next" moves on to it; worse, alone or arrived are answered as usual. [more]: another one comes after it.
+     */
+    fun nextInPlan(kind: Kind, next: GuidanceTopic, more: Boolean): String? = when (kind) {
+        Kind.BETTER, Kind.NEXT -> ((if (kind == Kind.BETTER) "That's good. " else "") + "Next, ${next.title.lowercase()}: ${next.say} " +
+            (if (more) "Tell me \"next\" when that is done." else "Tell me when that is done, or if anything changes.")).replace(Regex("\\s+"), " ").trim()
+        else -> null
     }
 
     private val REVIVED = setOf("not_breathing", "unresponsive", "drowning")

@@ -454,11 +454,23 @@ private fun TalkBar(vm: MainViewModel, state: IncidentState, onPhoto: (() -> Uni
         state.pendingQuestion?.kind == QuestionKind.LOCATION -> "Type a place"
         else -> "Type a message"
     }
+    // The decision model was trained on short descriptions: past MAX_WORDS it is less reliable, and a shorter message
+    // is realistic to ask for (GUIDE.md, "How to describe what happened"). Typing stops at the limit; a note says why.
+    val maxWords = edu.aub.helpagent.core.guidance.ModelMatcher.MAX_WORDS
+    val words = typed.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
+    Column(Modifier.fillMaxWidth()) {
+    if (words >= maxWords - 15) Text(
+        "$words/$maxWords words. Keep it short: who is hurt, and what you see now (awake? breathing? bleeding?).",
+        fontSize = 12.sp, color = if (words >= maxWords) Palette.Red else Palette.Grey, modifier = Modifier.padding(start = 8.dp, bottom = 4.dp),
+    )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onPhoto != null) IconButton(onClick = onPhoto) { Icon(Icons.Default.PhotoCamera, "Take a photo", tint = Palette.Grey) }
         OutlinedTextField(
             value = typed,
-            onValueChange = { typed = it },
+            onValueChange = { new ->
+                val n = new.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
+                typed = if (n <= maxWords) new else new.trim().split(Regex("\\s+")).take(maxWords).joinToString(" ")
+            },
             modifier = Modifier.weight(1f),
             singleLine = true,
             placeholder = { Text(hint, fontSize = 15.sp, maxLines = 1) },
@@ -486,6 +498,7 @@ private fun TalkBar(vm: MainViewModel, state: IncidentState, onPhoto: (() -> Uni
             }
             Icon(icon, when { canSend -> "Send"; listening -> "Stop listening"; else -> "Speak" })
         }
+    }
     }
 }
 

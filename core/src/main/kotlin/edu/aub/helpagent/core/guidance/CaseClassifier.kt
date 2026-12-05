@@ -8,6 +8,12 @@ import java.text.Normalizer
  */
 fun interface CaseClassifier {
     fun classify(text: String): List<Pair<String, Float>>
+
+    /**
+     * Every emergency in the message right now (the multi-label output: one yes/no per case, so "car crash, bleeding,
+     * arm broken, not breathing" can name three). Empty when the model has no such output.
+     */
+    fun several(text: String): List<String> = emptyList()
 }
 
 /**
@@ -15,7 +21,9 @@ fun interface CaseClassifier {
  *  - one case at [SURE] or more: that guide;
  *  - otherwise, when the top two together reach [PAIR] (and the top one at least [MIN]): "it's one of these two",
  *    the urgent one first;
- *  - otherwise the model does not know, and the old word matcher and guided checks decide, as before.
+ *  - several emergencies named at once (multi-label output): all of them, the most urgent first;
+ *  - otherwise the model is unsure. The agent asks once for a short, clear description; if the top case is below
+ *    [VERY_LOW] it does not ask (no time lost) and the safety checks start. The word matcher's hit is kept as a hint.
  * "none" on top (not an emergency) gives no guide.
  */
 object ModelMatcher {
@@ -23,6 +31,16 @@ object ModelMatcher {
     const val PAIR = 0.80f
     const val MIN = 0.35f
     const val NONE = "none"
+    /** Below this the model has no idea: asking again would only cost time, so the safety checks start at once. */
+    const val VERY_LOW = 0.35f
+    /** Messages longer than this are cut in the app: the model was trained on short descriptions. */
+    const val MAX_WORDS = 50
+
+    /** Most urgent first: what to do first when one message names several emergencies (breathing, then bleeding, ...). */
+    val PRIORITY = listOf("not_breathing", "choking", "drowning", "unresponsive", "heavy_bleeding", "allergic_reaction", "asthma",
+        "chest_pain", "stroke", "seizure", "poisoning", "diabetic", "heat_illness", "cold", "head_neck", "burn", "fracture",
+        "bites_stings", "eye_injury", "nosebleed", "vomiting", "dizzy")
+    fun urgentFirst(ts: List<GuidanceTopic>) = ts.sortedBy { t -> PRIORITY.indexOf(t.id).let { if (it < 0) PRIORITY.size else it } }
 
     /**
      * A long story ("we were at a wedding, the drive took three hours, ... and now my father is not breathing") puts
@@ -44,11 +62,14 @@ object ModelMatcher {
         val top = ranked.getOrNull(0) ?: return Decision(GuidanceMatcher.match(text, topics), "no answer", ranked)
         val second = ranked.getOrNull(1)
         val one = byId[top.first]
+        val several = runCatching { classifier.several(text) }.getOrDefault(emptyList()).mapNotNull { byId[it] }.distinct()
         return when {
             top.first == NONE && top.second >= 0.5f -> Decision(emptyList(), "not a case", ranked)
+            several.size >= 2 -> Decision(urgentFirst(several), "several", ranked)
             one != null && top.second >= SURE -> Decision(listOf(one), "sure", ranked)
             one != null && second != null && byId[second.first] != null && top.second >= MIN && top.second + second.second >= PAIR ->
                 Decision(listOf(one, byId.getValue(second.first)).sortedByDescending { it.urgent }, "one of two", ranked)
+            top.first != NONE && top.second < VERY_LOW -> Decision(GuidanceMatcher.match(text, topics), "unsure: very low", ranked)
             else -> Decision(GuidanceMatcher.match(text, topics), "unsure: word matcher", ranked)
         }
     }

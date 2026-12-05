@@ -42,8 +42,10 @@ class WordPieceTokenizerTest {
     }
 
     @Test fun lostFallsBackToTheWordMatcher() {
-        val d = ModelMatcher.decide("nosebleed", topics, fixed("unresponsive" to 0.3f, "not_breathing" to 0.2f, "none" to 0.2f))
+        val d = ModelMatcher.decide("nosebleed", topics, fixed("unresponsive" to 0.4f, "not_breathing" to 0.2f, "none" to 0.2f))
         assertEquals("unsure: word matcher", d.kind)
         assertEquals(listOf("nosebleed"), d.topics.map { it.id })
+        // Below VERY_LOW the model has no idea: the agent goes straight to the safety checks (ModelDecisionsTest).
+        assertEquals("unsure: very low", ModelMatcher.decide("nosebleed", topics, fixed("unresponsive" to 0.3f, "not_breathing" to 0.2f, "none" to 0.2f)).kind)
     }
 }

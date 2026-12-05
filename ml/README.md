@@ -118,8 +118,13 @@ unit tests, and the question engine that uses it. The current fixed guide stays 
 - **The model reads one sentence at a time.** It decides "is this a new emergency, and which one". The memory of the
   incident (what was said, which checks were answered, which guides were given) is the app's incident record, which
   also feeds the handover. A new emergency mid-way switches guide (urgent first); an update is answered from the record.
-- **No "I don't know" guide yet.** When the model is unsure (top case under 85%, top two under 80% together) the old
-  word matcher and fixed safety questions decide. What to do for those is still being decided from phone tests.
+- **When the model is not sure** (top case under 85%, top two under 80% together): the app asks ONCE for a short,
+  clear description (GUIDE.md, "How to describe what happened"); still unsure, or "I don't know": the fixed safety
+  checks (responding? breathing?). Top case under 35% (VERY_LOW): no extra question, the safety checks at once.
+- **Several emergencies in one message**: the multi-label output (one yes/no per case; urgent cases at 0.3, others
+  at 0.5) lists them, the most urgent first (`ModelMatcher.PRIORITY`); one guide at a time, "next" or "better" moves on.
+  Wrong extras happen (about 0.25 per message on test messages), so a listed guide may not apply: the person sees it.
+- **Messages are capped at 50 words** in the app (counter from 35). Long spoken stories are read from the end.
 - **One incident = one emergency, one person.** When the situation is under control (or help arrives) the app says
   "This case is handled for now" and tells the person to tap End incident and start a new one for a different person
   or a new emergency. A second emergency in the same incident still switches guide, but the report gets mixed.
@@ -129,3 +134,15 @@ unit tests, and the question engine that uses it. The current fixed guide stays 
   Still weak: a long story whose emergency is only in the middle; a bleach story read as choking (needs more data).
 - **Retelling.** "He wasn't breathing, I did CPR, now he's breathing again" names the old case; when the guide was
   already given and the sentence is an update (better, worse, what now), it is answered as an update, not restarted.
+
+## Model versions (kept in ml/models, only scores and meta in git; the shipped model is app/src/main/assets/decision)
+
+`python ml/compare.py ml/models/v1-softmax ml/models/v2-multi ml/models/v3-natural` (held-out sets, same seed):
+
+| | v1 softmax | v2 multi-label | **v3 natural (shipped)** |
+|---|---|---|---|
+| single: top-1 / sure-and-wrong | 94.6% / 2.7% | 95.5% / 1.8% | **96.4% / 0.9%** |
+| vague openers read as sure (lower is better) | 59% | 59% | 55% |
+| several emergencies, random mix: urgent found | 51% | 88% | 87% |
+| several emergencies, natural messages: urgent found | 51% | 84% | **89%** |
+| hand-written tricky messages: all found | 60% | 100% | 100% |
