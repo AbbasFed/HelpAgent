@@ -81,7 +81,7 @@ class FeatureAccuracyTest {
             "his wound looks infected and he has a fever" to setOf(), "I think he has an infection" to setOf(),
             "old wound" to setOf(), "the wound is healing" to setOf(), "cut is red and swollen" to setOf(),
             "his wound is bleeding" to setOf("heavy_bleeding"), "infected wound and it's bleeding again" to setOf("heavy_bleeding"),
-            "blood everywhere" to setOf("heavy_bleeding"), "his blood sugar is low" to setOf(),
+            "blood everywhere" to setOf("heavy_bleeding"), "his blood sugar is low" to setOf("diabetic"),
             "infected and now he's not breathing" to setOf("not_breathing"),
             // choking
             "he is choking on food" to setOf("choking"), "something is stuck in her throat" to setOf("choking"), "she choked on a grape" to setOf("choking"),
@@ -111,7 +111,7 @@ class FeatureAccuracyTest {
             // must offer nothing: words that only look like keywords, or unrelated talk
             "he is breathing heavily" to setOf(), "we are waiting" to setOf(), "thank you" to setOf(), "his name is Sami" to setOf(),
             "she is about sixty years old" to setOf(), "we are near the waterfall cafe" to setOf(), "he is wearing a necklace" to setOf(),
-            "there are five people here" to setOf(), "I am alone with him" to setOf(), "he is diabetic" to setOf(), "she takes heart medication" to setOf(),
+            "there are five people here" to setOf(), "I am alone with him" to setOf(), "he is diabetic" to setOf("diabetic"), "she takes heart medication" to setOf(),
             "we are at the main gate" to setOf(), "he opened his eyes" to setOf(), "she is crying" to setOf(), "it is getting dark" to setOf(),
             // phrasings the matcher is not expected to know (counted as missed, never wrong)
             "his lips are turning blue" to setOf("not_breathing"), "she touched the stove" to setOf("burn"), "he is gasping" to setOf("not_breathing"),

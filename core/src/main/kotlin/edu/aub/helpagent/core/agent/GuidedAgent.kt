@@ -427,7 +427,9 @@ class GuidedAgent(
             "\\b(hurt\\w*|pain\\w*|injur\\w*|fell|fall\\w*|collaps\\w*|faint\\w*|pass(ed)? out|blood\\w*|bleed\\w*|breath\\w*|unconscious|" +
                 "not ok\\w*|not well|unwell|sick|ill|vomit\\w*|throw\\w* up|seiz\\w*|shak\\w*|chok\\w*|burn\\w*|cut|broke\\w*|dizzy|weak|help|" +
                 "emergency|accident|hit|crash\\w*|stroke|heart|chest|allerg\\w*|swell\\w*|drown\\w*|attack\\w*|stab\\w*|shot|dead|dying|die\\w*|" +
-                "wak\\w*|moving|respond\\w*|fever|sugar|diabet\\w*|pregnan\\w*|poison\\w*|overdose|swallow\\w*|drunk|cold|hot|pale|blue|scream\\w*|cry\\w*|wrong)\\b",
+                "wak\\w*|moving|respond\\w*|fever|sugar|diabet\\w*|pregnan\\w*|poison\\w*|overdos\\w*|swallow\\w*|drunk|cold|hot|pale|blue|scream\\w*|cry\\w*|wrong|" +
+                "bit|bitten|bite\\w*|sting\\w*|stung|snake\\w*|nose\\w*|eyes?|drown\\w*|pills?|fumes|gas|asthma\\w*|wheez\\w*|inhaler|epi ?pen|" +
+                "heat ?stroke|sunstroke|overheat\\w*)\\b",
         )
         /** Everyday activities and small talk. Only these are ever called off-topic, and only with no sign of an emergency. */
         private val EVERYDAY = Regex(

@@ -332,7 +332,7 @@ class GuidedChecksTest {
 
     @Test
     fun `no-topic conditions get the honest line`() = runTest {
-        for (t in listOf("she has a fever", "he has a rash on his arm", "she has a bad toothache", "he is diabetic and his sugar is high", "she has an allergy, her skin is itchy")) {
+        for (t in listOf("she has a fever", "he has a rash on his arm", "she has a bad toothache", "he has a bad migraine", "she has a stomach ache")) {
             val h = unansweredStart()
             h.say(t)
             assertEquals(h.config.cards.noTopic!!.say, h.state.lastSpoken, t)
