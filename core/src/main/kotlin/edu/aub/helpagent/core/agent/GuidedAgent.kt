@@ -335,7 +335,7 @@ class GuidedAgent(
         val topic = topics.firstOrNull { it.id == answer }
         val latency = response?.latencyMs ?: 0
         val route = topic?.id ?: answer?.takeIf { checkQuestion != null && it in CHECK_REPLY_LABELS }
-        logger.log(StepRecord(ctx.clock.now(), ctx.store.current.incidentId, "classify: ${text.take(60)}", 1, prompt.length, response?.text?.take(80) ?: "", if (response == null) "llm failure" else "ok", "suggested: ${route ?: "none"}", null, null, latency, 0, llm!!.id))
+        logger.log(StepRecord(ctx.clock.now(), ctx.store.current.incidentId, "classify: ${text.take(60)}", 1, prompt.length, response?.text?.take(80) ?: "", if (response == null) "llm failure" else if (checkQuestion != null && route == null) "unrecognised route" else "ok", "suggested: ${route ?: "none"}", null, null, latency, 0, llm!!.id))
         if (topic == null) {
             if (checkQuestion == null || route == "incident_report") {
                 return ControllerOutcome(llmLatencyMs = latency, invalidOutputs = if (response == null) 1 else 0)
@@ -345,8 +345,7 @@ class GuidedAgent(
                 "help_status" -> StatusAnswers.eta(ctx.store.current, ctx.config, ctx.clock.now())
                 else -> "I couldn't tell what happened from that. Please describe what you see."
             }
-            return ControllerOutcome(say("$reply $checkQuestion"), steps = 1, llmLatencyMs = latency,
-                invalidOutputs = if (route == null) 1 else 0)
+            return ControllerOutcome(say("$reply $checkQuestion"), steps = 1, llmLatencyMs = latency)
         }
         if (checkQuestion != null) recordCheckObservation(text)
         val q = "Do you need steps for ${topic.title.lowercase()}?"

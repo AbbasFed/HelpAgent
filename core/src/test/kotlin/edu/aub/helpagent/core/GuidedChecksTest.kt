@@ -290,7 +290,7 @@ class GuidedChecksTest {
         h.say("yes she is awake")
         val observations = h.state.observations
         for ((reply, expected) in listOf(
-            "Could you recommend a comedy film" to "I can help with the incident",
+            "Movie recommendation for tonight" to "I can help with the incident",
             "Any idea how far away the crew is" to "help is not confirmed",
             "Over there, that thing" to "Please describe what you see",
             "Something over there" to "Please describe what you see",
