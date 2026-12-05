@@ -49,14 +49,14 @@ class OnnxCaseClassifier(context: Context) : CaseClassifier {
     }
 
     private var lastText: String? = null
-    private var last: Pair<List<Pair<String, Float>>, List<String>> = emptyList<Pair<String, Float>>() to emptyList()
+    private var last: Pair<List<Pair<String, Float>>, List<Pair<String, Float>>> = emptyList<Pair<String, Float>>() to emptyList()
 
     override fun classify(text: String) = run(text).first
 
     override fun several(text: String) = run(text).second
 
     @Synchronized
-    private fun run(text: String): Pair<List<Pair<String, Float>>, List<String>> {
+    private fun run(text: String): Pair<List<Pair<String, Float>>, List<Pair<String, Float>>> {
         if (text == lastText) return last
         val started = System.nanoTime()
         val ids = tokenizer.encode(text).map { it.toLong() }.toLongArray()
@@ -78,7 +78,7 @@ class OnnxCaseClassifier(context: Context) : CaseClassifier {
                             .filter { (c, p) -> p >= if (c in urgent) urgentLine else multiLine }.sortedByDescending { it.second }
                     }.orElse(emptyList())
                     Log.d("HelpAgentModel", "%.0f ms %s -> %s multi %s".format((System.nanoTime() - started) / 1e6, text.take(80), ranked.take(3), multi))
-                    last = ranked to multi.map { it.first }; lastText = text
+                    last = ranked to multi; lastText = text
                     return last
                 }
             }

@@ -62,7 +62,7 @@ The boundary was moved twice, each time because of a measurement on the phone (d
 | Gemma 3n writing free first-aid replies | The same question got "No, he might choke" in one run and "Yes, give him water right now" in another; it joked at temperature 0.6 | Model removed from writing advice; all guidance is fixed text |
 | Gemma 3n proposing a topic for unmatched sentences | 27/30 right topic, 0 of 8 neutral sentences given a topic, median 3.2 s; Gemma 3 1B 11/30 and 8 of 8 neutral (`eval-out/on-device-results.md`) | Kept, with the user's Yes required |
 
-The legacy ReAct loop still runs in `--suite legacy` with a scripted model. It passes 20/20 but averages 7.2 interactions against 4.5 for the rule-based baseline, and makes 4 invalid tool calls, so it is kept as a comparison only.
+The legacy ReAct loop still runs in `--suite legacy` with a scripted model. It passes 18/18 but averages 6.9 interactions against 4.3 for the rule-based baseline, and makes 4 invalid tool calls, so it is kept as a comparison only.
 
 ## Limits
 

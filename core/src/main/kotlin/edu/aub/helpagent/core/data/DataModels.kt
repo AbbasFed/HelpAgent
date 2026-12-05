@@ -49,8 +49,6 @@ data class Card(
     val taskTitle: String? = null,
     /** How the assistant says this step out loud: one natural sentence or two, not the card read as an article. */
     val say: String? = null,
-    /** The task is a job for a bystander, not the user (who stays with the person). */
-    val forHelpers: Boolean = false,
 ) {
     val spoken: String get() = say ?: body
     /** The card text without the "PLACEHOLDER – to be reviewed." marker (which is shown as a tag, not read out). */
@@ -94,8 +92,6 @@ data class Policy(
     val blockedNumbers: List<String> = emptyList(),
     val shortCodeMaxDigits: Int = 6,
     val maxAgentStepsPerEvent: Int = 6,
-    val defaultHelpersWanted: Int = 2,
-    val helperHeartbeatTimeoutS: Int = 60,
 ) {
     fun cardFor(trigger: String): String? = cardRules.firstOrNull { it.trigger == trigger }?.cardId
 }
@@ -107,9 +103,7 @@ data class Settings(
     val testNumbers: Map<String, String> = emptyMap(),
     val agentMode: AgentMode = AgentMode.LLM,
     val modelPath: String = "/data/local/tmp/llm/gemma3-1b-it-int4.task",
-    /** This phone's own number, so helpers can text it (shown in the "text JOIN" code). */
-    val ownNumber: String = "",
-    /** Larger text + photo model for free conversation (Gemma 3n class). Used when the file exists. */
+    /** Gemma 3n model file for topic suggestions. Used when the file exists. */
     val chatModelPath: String = "/data/local/tmp/llm/gemma-3n-E2B-it-int4.task",
     /**
      * The agent places calls by itself: the first call after the description, the retries, and the call when the

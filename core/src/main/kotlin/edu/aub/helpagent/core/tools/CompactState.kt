@@ -50,11 +50,5 @@ object CompactState {
             }
         })
         s.pendingQuestion?.let { put("pending_question", JsonPrimitive(it.kind.name + ": " + it.text)) }
-        if (s.helperSession != null) {
-            put("helpers", buildJsonArray {
-                s.helpers.forEach { h -> add(JsonPrimitive("${h.id}:${h.name}:${h.status.name}")) }
-            })
-            put("helpers_wanted", JsonPrimitive(s.helperSession.wanted))
-        }
     }
 }

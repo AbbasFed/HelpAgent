@@ -96,18 +96,6 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
                 }
             }
 
-            SectionLabel("This phone's number")
-            Panel(Palette.GreyBg) {
-                var own by remember { mutableStateOf(settings.ownNumber) }
-                OutlinedTextField(
-                    own, { own = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Your number, with country code") },
-                    placeholder = { Text("+961 70 123 456") }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Phone),
-                )
-                LaunchedEffect(own) { delay(700); if (own.trim() != settings.ownNumber) vm.setOwnNumber(own) }
-                VSpace(6)
-                Text("Helpers scan a code that texts JOIN to this number, so they can help from any distance without an app or Wi-Fi.", fontSize = 13.sp, color = Palette.Muted, lineHeight = 18.sp)
-            }
-
             SectionLabel("Start by voice")
             Panel(Palette.GreyBg) {
                 var refused by remember { mutableStateOf(false) }
@@ -138,7 +126,7 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
                 }
             }
 
-            SectionLabel("AI model file (Gemma 3n, text + photos)")
+            SectionLabel("AI model file (Gemma 3n)")
             Panel(Palette.GreyBg) {
                 var cp by remember { mutableStateOf(settings.chatModelPath) }
                 OutlinedTextField(cp, { cp = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Path to the Gemma 3n .task file") })
@@ -146,9 +134,9 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenFeasibility: () 
                 VSpace(6)
                 Text(
                     if (File(settings.chatModelPath).let { it.isFile && it.canRead() }) {
-                        "Model file found. Gemma can suggest a topic for you to confirm and describe photos."
+                        "Model file found. Gemma can suggest a topic for you to confirm."
                     } else {
-                        "Add a readable Gemma 3n model file to enable AI topic suggestions and photo descriptions. Calls, guided checks and fixed guidance are available now."
+                        "Add a readable Gemma 3n model file to enable AI topic suggestions. Calls, guided checks and fixed guidance are available now."
                     },
                     fontSize = 13.sp, color = Palette.Muted, lineHeight = 18.sp,
                 )

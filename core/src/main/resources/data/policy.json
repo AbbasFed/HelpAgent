@@ -13,7 +13,5 @@
   ],
   "blockedNumbers": ["112", "140", "125", "911", "999", "175", "000", "100", "101", "102", "108", "110", "119"],
   "shortCodeMaxDigits": 6,
-  "maxAgentStepsPerEvent": 6,
-  "defaultHelpersWanted": 2,
-  "helperHeartbeatTimeoutS": 60
+  "maxAgentStepsPerEvent": 6
 }

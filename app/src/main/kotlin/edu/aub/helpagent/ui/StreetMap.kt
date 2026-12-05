@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
-import edu.aub.helpagent.core.data.Contact
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.mapsforge.core.graphics.Style
@@ -52,7 +51,7 @@ object StreetMapData {
 }
 
 @Composable
-fun StreetMap(lat: Double, lng: Double, accuracyM: Double?, help: List<Contact>, modifier: Modifier = Modifier, recenter: Int = 0, onUnavailable: @Composable () -> Unit) {
+fun StreetMap(lat: Double, lng: Double, accuracyM: Double?, modifier: Modifier = Modifier, recenter: Int = 0, onUnavailable: @Composable () -> Unit) {
     val context = LocalContext.current
     val file by produceState<File?>(null, context) { value = StreetMapData.file(context) }
     val f = file
@@ -83,9 +82,6 @@ fun StreetMap(lat: Double, lng: Double, accuracyM: Double?, help: List<Contact>,
         val layers = mv.layerManager.layers
         // Keep the street layer (first); redraw the markers on top for the current position.
         while (layers.size() > 1) layers.remove(layers.size() - 1)
-        help.forEach { h ->
-            layers.add(FixedPixelCircle(LatLong(h.lat, h.lng), 11f, paint(0xFFC62828.toInt(), Style.FILL), paint(0xFFFFFFFF.toInt(), Style.STROKE, 4f)))
-        }
         accuracyM?.let { a -> layers.add(Circle(here, a.toFloat(), paint(0x331565C0, Style.FILL), paint(0x991565C0.toInt(), Style.STROKE, 3f))) }
         layers.add(FixedPixelCircle(here, 12f, paint(0xFF1565C0.toInt(), Style.FILL), paint(0xFFFFFFFF.toInt(), Style.STROKE, 5f)))
         // Centre on the person when the position changes or "Back to me" is pressed, not while they look around.

@@ -41,8 +41,6 @@ class GuidedAgent(
     private val ctx: ToolContext,
     private val logger: StepLogger = NoopStepLogger,
     private val sequencer: RuleBasedController = RuleBasedController(ctx, executor),
-    /** True when [llm] can look at photos. */
-    private val vision: Boolean = false,
     /** The decision model (ml/). When set, it picks the guide from what was said; unsure, the word matcher does. */
     private val classifier: edu.aub.helpagent.core.guidance.CaseClassifier? = null,
 ) : Controller {
@@ -102,7 +100,6 @@ class GuidedAgent(
                 topics.firstOrNull { it.id == event.topicId }?.let { outcome(say(it.say)) } ?: ControllerOutcome()
             }
             event is Event.UserSpeech && pending == QuestionKind.CHECK -> checkReply(event.text)
-            event is Event.UserPhoto -> photo(event)
             event is Event.UserSpeech && pending == QuestionKind.TOPIC_CONFIRM -> confirmTopic(event.text)
             // During the call-result question the coordinator only passes on sentences that are not a call result.
             event is Event.UserSpeech && pending !in setOf(QuestionKind.PLACE_CLARIFY, QuestionKind.HANDOVER_CORRECTION) -> speech(event)
@@ -469,22 +466,6 @@ class GuidedAgent(
         }
     }
 
-    /** A photo can only be described, never trusted: the description is labelled and no advice is derived from it. */
-    private suspend fun photo(event: Event.UserPhoto): ControllerOutcome {
-        if (llm == null || !vision) return outcome(say("I can't look at photos on this phone. Tell me what you see instead."))
-        val response = try {
-            llm.complete(LlmRequest("", PHOTO_PROMPT, maxTokens = 80, freeText = true, imagePath = event.path))
-        } catch (e: Exception) { ctx.store.journal("agent", "LLM error: ${e.javaClass.simpleName} ${e.message?.take(100)}"); null }
-        val description = response?.text?.let(::clean)?.takeIf { it.length > 3 }
-        logger.log(StepRecord(ctx.clock.now(), ctx.store.current.incidentId, event.describe(), 1, PHOTO_PROMPT.length, response?.text?.take(300) ?: "", if (description != null) "ok" else "no usable reply", "photo description", null, null, response?.latencyMs ?: 0, 0, llm.id))
-        if (description == null) return outcome(say("I couldn't make out the photo. Tell me what you see instead."), invalid = 1)
-        val r = executor.run(ToolCall(ToolNames.RECORD_OBSERVATION, buildJsonObject {
-            put("text", JsonPrimitive("photo, described by the phone (not verified): $description")); put("source", JsonPrimitive("SYSTEM")); put("confirmed", JsonPrimitive(false))
-        }))
-        val spoken = say("I think the photo shows this, but please check it yourself: $description Tap First aid if you need steps.")
-        return ControllerOutcome(spoken, steps = 2, toolResults = listOf(r), llmLatencyMs = response.latencyMs)
-    }
-
     private fun say(text: String): String {
         ctx.speaker.speak(text)
         ctx.store.update { it.copy(lastSpoken = text).withJournal(ctx.clock.now(), "say", text) }
@@ -497,8 +478,6 @@ class GuidedAgent(
         private val YES = setOf("yes", "yeah", "yep", "ok", "okay", "sure", "yes please")
         private val NO = setOf("no", "nope", "not now", "not yet", "no thanks", "no thank you")
         private val NEXT_STEP = listOf("what should i do", "what do i do", "what can i do", "what do we do", "what should we do", "what now", "help me", "how do i help", "how can i help")
-
-        const val PHOTO_PROMPT = "Describe only what is clearly visible in this photo, in one or two short plain sentences. Do not guess, do not give advice."
 
         /** Asked once when the decision model is not sure: the user guidelines (GUIDE.md) in one line. */
         const val CLARIFY = "I'm not sure I understood. Tell me again in one short sentence, in simple words: who is hurt, and what you see right now. " +
@@ -536,13 +515,6 @@ class GuidedAgent(
             appendLine("\"she touched the stove\" -> burn")
             appendLine("\"he looks pale\" -> none")
             append("\"" + text.replace("\"", "'").take(200) + "\" ->")
-        }
-
-        /** Model text made safe to show and speak: no markup, at most two sentences. */
-        fun clean(raw: String): String {
-            val t = raw.replace(Regex("[*_#`>]"), "").replace(Regex("\\s+"), " ").trim()
-            val sentences = Regex("[^.!?]+[.!?]+").findAll(t).map { it.value.trim() }.toList()
-            return if (sentences.size > 2) sentences.take(2).joinToString(" ") else t
         }
     }
 }

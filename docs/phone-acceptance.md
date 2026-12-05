@@ -64,7 +64,7 @@ call alone rang 54 to 57 s when not answered). Nothing false was said aloud. Tim
 | F1 | A description given while the call question ("Did they confirm…?") is still open is saved as a note but does not count as the description; the next reply ("not sure") was recorded as "what happened" and the yes/no checks started again | The record's "what happened" entry is wrong and the checks repeat. The handover still begins with the real first sentence (it reads the first thing the user said), checked on the code after the run; no call or first-aid step was affected | Agent |
 | F2 | The spoken handover gives the help status but not the call history (it is only in the longer detail); card 1 expected both calls | Responders hear less than the record holds | Design choice to revisit |
 | F3 | The user's place note keeps the rest of the sentence ("near West Hall and he is not answering me") | Wordy note in the handover | Agent (parser) |
-| F4 | After the dispatcher's instructions, the bystander offer is said next, and the guide opens only when all speech ends | The guide opens later than it should | Agent (ordering) |
+| F4 | After the dispatcher's instructions, the bystander offer is said next, and the guide opens only when all speech ends (the bystander offer was later removed with the helpers feature) | The guide opens later than it should | Agent (ordering) |
 | F5 | `am kill` cannot stop the app while an incident runs (foreground service) | Test method C1 does not apply on Android 16; covered by C2 | Test environment |
 
 ## B. Manual baseline on the same cards

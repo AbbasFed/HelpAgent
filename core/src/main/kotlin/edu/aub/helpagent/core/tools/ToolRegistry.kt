@@ -13,7 +13,7 @@ class ToolRegistry(tools: List<Tool>) {
     fun names(): Set<String> = byName.keys
 
     companion object {
-        /** The full v1 + stretch tool set wired to one handover session. */
+        /** The full tool set wired to one handover session. */
         fun standard(handover: HandoverSession): ToolRegistry = ToolRegistry(
             listOf(
                 GetIncidentStateTool(), GetAllowedActionsTool(), RecordObservationTool(), UpdateTaskTool(),
@@ -21,7 +21,6 @@ class ToolRegistry(tools: List<Tool>) {
                 FindAssistanceContactsTool(), CallDemoContactTool(), RequestCallOutcomeTool(), ScheduleRetryTool(), CancelRetryTool(),
                 ShowCardTool(), StartTimerTool(),
                 BuildHandoverTool(handover), SpeakHandoverTool(handover),
-                CreateHelperSessionTool(), AssignTaskTool(), RequestMoreHelpersTool(),
             )
         )
 

@@ -20,7 +20,7 @@ Assumptions: an unanswered call rings 30 s, an answered call lasts 45 s, the use
 | 50% answer, max 5 attempts | 30 s | 5 | 911/1000 (91.1%) | 89.2 to 92.7% | 92.2% | 110 s | 250 s | 2.35 | 2.58 | 2.36 |
 | 30% answer, max 2 attempts | 30 s | 2 | 437/1000 (43.7%) | 40.7 to 46.8% | 42.2% | 50 s | 110 s | 1.76 | 4.03 | 3.56 |
 | 30% answer, max 5 attempts | 30 s | 5 | 729/1000 (72.9%) | 70.1 to 75.6% | 74.6% | 110 s | 290 s | 3.19 | 4.38 | 2.63 |
-| 70% answer, no signal for 120 s | 30 s | 3 | 908/1000 (90.8%) | 88.8 to 92.4% | 91.5% | 170 s | 290 s | 1.61 | 1.78 | 2.35 |
+| 70% answer, no signal for 120 s | 30 s | 3 | 908/1000 (90.8%) | 88.8 to 92.4% | 91.5% | 230 s | 390 s | 1.61 | 1.78 | 2.35 |
 
 With no call limit (the shipped policy) each incident is followed for 10 minutes of simulated time; a call due after that is not placed, and help not confirmed by then counts as not confirmed. The closed form does not apply there, because the number of attempts depends on how long each call takes.
 

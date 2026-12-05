@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="edu.aub.helpagent.core.FirstAidBatch2Test" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:55:59.495Z" hostname="ABBASYASSINELOQ" time="0.065">
+  <properties/>
+  <testcase name="sentences that must not open these guides" classname="edu.aub.helpagent.core.FirstAidBatch2Test" time="0.01"/>
+  <testcase name="poisoning - away from it without danger, keep the container, never make them vomit, CPR if not breathing, no naloxone advice" classname="edu.aub.helpagent.core.FirstAidBatch2Test" time="0.002"/>
+  <testcase name="a sign of these emergencies is never answered as off-topic" classname="edu.aub.helpagent.core.FirstAidBatch2Test" time="0.014"/>
+  <testcase name="eye injury - no pressure, chemicals rinsed 15 minutes away from the other eye, an object is never pulled out" classname="edu.aub.helpagent.core.FirstAidBatch2Test" time="0.002"/>
+  <testcase name="every new step cites its page, and every guide defers to the dispatcher" classname="edu.aub.helpagent.core.FirstAidBatch2Test" time="0.002"/>
+  <testcase name="the dispatcher's words open the new guides" classname="edu.aub.helpagent.core.FirstAidBatch2Test" time="0.011"/>
+  <testcase name="bite or sting - no catching the animal, scrape a stinger, wash, snakebite level with the heart, watch for anaphylaxis" classname="edu.aub.helpagent.core.FirstAidBatch2Test" time="0.001"/>
+  <testcase name="drowning - never go in untrained, talk throw reach, CPR if not breathing, warm if the water was cold" classname="edu.aub.helpagent.core.FirstAidBatch2Test" time="0.001"/>
+  <testcase name="what people say opens the right guide" classname="edu.aub.helpagent.core.FirstAidBatch2Test" time="0.019"/>
+  <testcase name="nosebleed - head forward never back, pinch 10 to 15 minutes, not after a head injury" classname="edu.aub.helpagent.core.FirstAidBatch2Test" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

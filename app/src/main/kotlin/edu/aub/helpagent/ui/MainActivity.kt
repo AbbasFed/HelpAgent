@@ -46,8 +46,7 @@ class MainActivity : ComponentActivity() {
             buildList {
                 add(Manifest.permission.CALL_PHONE); add(Manifest.permission.ACCESS_FINE_LOCATION); add(Manifest.permission.RECORD_AUDIO)
                 add(Manifest.permission.READ_PHONE_STATE); add(Manifest.permission.READ_CALL_LOG)
-                add(Manifest.permission.SEND_SMS); add(Manifest.permission.RECEIVE_SMS); add(Manifest.permission.READ_PHONE_NUMBERS)
-                if (Build.VERSION.SDK_INT >= 33) { add(Manifest.permission.POST_NOTIFICATIONS); add(Manifest.permission.NEARBY_WIFI_DEVICES) }
+                if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
             }.toTypedArray()
         )
         handleShortcut(intent)
@@ -100,7 +99,6 @@ class MainActivity : ComponentActivity() {
                         Screen.MAIN -> MainScreen(
                             vm,
                             onOpenSettings = openSettings,
-                            onOpenHelpers = { screen = Screen.HELPERS },
                             onOpenMap = { screen = Screen.MAP },
                             onOpenGuide = openGuide,
                             onOpenChat = { screen = Screen.CHAT },
@@ -120,7 +118,6 @@ class MainActivity : ComponentActivity() {
                         )
                         Screen.DEBUG -> DebugScreen(vm, onBack = { screen = Screen.SETTINGS })
                         Screen.FEASIBILITY -> FeasibilityScreen(vm, onBack = { screen = Screen.SETTINGS })
-                        Screen.HELPERS -> HelperScreen(vm, onBack = { screen = Screen.MAIN })
                         Screen.MAP -> MapScreen(vm, onBack = { screen = Screen.MAIN })
                     }
                 }
@@ -129,6 +126,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Screen { MAIN, SETTINGS, DEBUG, FEASIBILITY, HELPERS, GUIDE, CHAT, MAP, ANIMATIONS }
+enum class Screen { MAIN, SETTINGS, DEBUG, FEASIBILITY, GUIDE, CHAT, MAP, ANIMATIONS }
 
 const val ACTION_START_INCIDENT = "edu.aub.helpagent.START_INCIDENT"

@@ -8,8 +8,6 @@ activityCompose = "1.11.0"
 lifecycle = "2.9.4"
 coreKtx = "1.17.0"
 mediapipeGenai = "0.10.27"
-zxing = "3.5.3"
-nanohttpd = "2.3.1"
 junit = "4.13.2"
 
 [libraries]
@@ -30,9 +28,6 @@ compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-material-icons = { module = "androidx.compose.material:material-icons-extended" }
 mediapipe-tasks-genai = { module = "com.google.mediapipe:tasks-genai", version.ref = "mediapipeGenai" }
 mediapipe-tasks-core = { module = "com.google.mediapipe:tasks-core", version = "0.10.26" }
-zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
-nanohttpd = { module = "org.nanohttpd:nanohttpd", version.ref = "nanohttpd" }
-nanohttpd-websocket = { module = "org.nanohttpd:nanohttpd-websocket", version.ref = "nanohttpd" }
 junit = { module = "junit:junit", version.ref = "junit" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }

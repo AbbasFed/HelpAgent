@@ -170,6 +170,7 @@ class AndroidSpeaker(private val context: Context, private val preferredVoice: (
     private val _speaking = kotlinx.coroutines.flow.MutableStateFlow(false)
     /** True while the phone is talking; the UI shows a speaking indicator and a stop button. */
     val speaking: kotlinx.coroutines.flow.StateFlow<Boolean> = _speaking
+    override fun isSpeaking(): Boolean = _speaking.value
     private val _voices = kotlinx.coroutines.flow.MutableStateFlow<List<VoiceInfo>>(emptyList())
     /** Offline English voices available on this phone, best first. */
     val voices: kotlinx.coroutines.flow.StateFlow<List<VoiceInfo>> = _voices

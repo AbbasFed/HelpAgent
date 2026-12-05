@@ -5,7 +5,6 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.SignalCellularAlt
@@ -23,7 +22,6 @@ sealed class ChatItem {
     /** Something the user did with a button rather than by talking. */
     data class UserAction(val label: String, override val ts: Long) : ChatItem()
     data class Step(val card: Card, override val ts: Long) : ChatItem()
-    data class Photo(val path: String, override val ts: Long) : ChatItem()
     /** Offered under a guidance answer: opens the illustrated steps for these topics. */
     data class GuideLink(val topics: List<Pair<String, String>>, override val ts: Long) : ChatItem()
     /** What the phone or the policy did: calls, location, timers. */
@@ -48,7 +46,7 @@ object Chat {
                 t.startsWith("user said: ") -> ChatItem.User(t.removePrefix("user said: ").trim('"'), e.timestamp)
                 t.startsWith("user pressed ") -> ChatItem.UserAction(buttonLabels[t.removePrefix("user pressed ")] ?: t.removePrefix("user pressed "), e.timestamp)
                 t.startsWith("user chose topic ") -> ChatItem.UserAction("First aid: " + (config.cards.topic(t.removePrefix("user chose topic "))?.title ?: "topic"), e.timestamp)
-                t == "user sent a photo" || t.startsWith("user opened steps") -> null
+                t.startsWith("user opened steps") -> null
                 t.startsWith("call outcome for ") -> {
                     val result = t.substringAfter(": ").substringBefore(",")
                     val eta = t.substringAfter(", eta ", "").takeIf { it.isNotBlank() }
@@ -56,7 +54,6 @@ object Chat {
                 }
                 else -> null
             }
-            "photo" -> ChatItem.Photo(e.text, e.timestamp)
             "guidance" -> ChatItem.GuideLink(t.split(",").mapNotNull { id -> config.cards.topic(id.trim())?.let { it.id to it.title } }, e.timestamp).takeIf { it.topics.isNotEmpty() }
             "guide" -> ChatItem.Note(Icons.Default.CheckCircle, "Steps opened — $t", e.timestamp)
             "say", "ask" -> if (t == "re-asked call outcome" || t.isBlank()) null else ChatItem.Assistant(t, e.timestamp)
@@ -68,9 +65,7 @@ object Chat {
             "signal" -> ChatItem.Note(Icons.Default.SignalCellularAlt, pretty(t), e.timestamp)
             "timer" -> ChatItem.Note(Icons.Default.Timer, pretty(t), e.timestamp)
             "phase" -> ChatItem.Note(Icons.Default.Flag, pretty(t), e.timestamp)
-            // The photo description is already shown as the assistant's reply right below it.
-            "observation" -> if (t.startsWith("photo, ") || t.startsWith("what happened:")) null else ChatItem.Note(Icons.Default.EditNote, "Recorded — $t", e.timestamp)
-            "helpers" -> ChatItem.Note(Icons.Default.Groups, pretty(t), e.timestamp)
+            "observation" -> if (t.startsWith("what happened:")) null else ChatItem.Note(Icons.Default.EditNote, "Recorded — $t", e.timestamp)
             "task" -> ChatItem.Note(Icons.Default.CheckCircle, "Task — " + t.replace("IN_PROGRESS", "accepted").replace("DONE", "done").replace("BLOCKED", "could not do it").replace("PENDING", "waiting").replace("->", "is now"), e.timestamp)
             else -> null
         }

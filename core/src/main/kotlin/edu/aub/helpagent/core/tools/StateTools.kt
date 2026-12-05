@@ -34,7 +34,7 @@ class RecordObservationTool : Tool {
         ArgSpec("text", "string", true, "what was observed, in the user's words"),
         ArgSpec("field", "string", false, "optional structured field, e.g. 'breathing', 'location', 'people_count'"),
         ArgSpec("value", "string", false, "optional value for the field"),
-        ArgSpec("source", "string", true, "USER | GPS | HELPER | SYSTEM", listOf("USER", "GPS", "HELPER", "SYSTEM")),
+        ArgSpec("source", "string", true, "USER | GPS | SYSTEM", listOf("USER", "GPS", "SYSTEM")),
         ArgSpec("confirmed", "boolean", true, "true only if the user explicitly confirmed it"),
     )
 
@@ -54,12 +54,12 @@ class RecordObservationTool : Tool {
 
 class UpdateTaskTool : Tool {
     override val name = ToolNames.UPDATE_TASK
-    override val description = "Updates a task's status/assignee. DONE is only allowed when the user or a helper confirmed it."
+    override val description = "Updates a task's status/assignee. DONE is only allowed when the user confirmed it."
     override val args = listOf(
         ArgSpec("task_id", "string", true, "id of an existing task"),
         ArgSpec("status", "string", true, "SUGGESTED | PENDING | IN_PROGRESS | DONE | BLOCKED | UNKNOWN", TaskStatus.entries.map { it.name }),
-        ArgSpec("assignee", "string", false, "'user' or a helper id"),
-        ArgSpec("confirmed_by", "string", false, "'user' or helper id; required for DONE"),
+        ArgSpec("assignee", "string", false, "'user'"),
+        ArgSpec("confirmed_by", "string", false, "'user'; required for DONE"),
     )
 
     override suspend fun execute(args: JsonObject, ctx: ToolContext): JsonObject {
@@ -69,7 +69,7 @@ class UpdateTaskTool : Tool {
         val assignee = args.str("assignee")
         val confirmedBy = args.str("confirmed_by")
         if (status == TaskStatus.DONE && confirmedBy == null) {
-            throw ToolException("DONE requires confirmed_by (user or helper id); the agent may not infer completion")
+            throw ToolException("DONE requires confirmed_by (user); the agent may not infer completion")
         }
         val state = ctx.store.current
         if (state.tasks.none { it.id == taskId }) throw ToolException("unknown task $taskId")

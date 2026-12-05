@@ -16,8 +16,6 @@ data class LlmRequest(
     val maxTokens: Int = 256,
     /** false = the reply is one JSON object (generation stops when it is complete); true = ordinary sentences. */
     val freeText: Boolean = false,
-    /** A photo to look at (file path); only models with vision use it. */
-    val imagePath: String? = null,
     /**
      * Non-null = one running conversation: a client that can keep context reads [system] once and
      * then only each new [user] turn, instead of the whole prompt every time.

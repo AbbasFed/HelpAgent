@@ -15,9 +15,9 @@ class ScenarioSuiteTest {
     private val dir = listOf(File("../scenarios"), File("scenarios")).first { it.isDirectory }
 
     @Test
-    fun `scenario files load and there are at least 20`() {
+    fun `scenario files load and there are at least 18`() {
         val scenarios = ScenarioRunner.load(dir)
-        assertTrue(scenarios.size >= 20, "found ${scenarios.size}")
+        assertTrue(scenarios.size >= 18, "found ${scenarios.size}")
         assertEquals(scenarios.map { it.id }.toSet().size, scenarios.size)
     }
 

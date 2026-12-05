@@ -69,7 +69,6 @@ dependencies {
     implementation(libs.mediapipe.tasks.genai)
     // Image classes (MPImage) for sending a photo to a vision-capable model.
     implementation(libs.mediapipe.tasks.core)
-    implementation(libs.zxing.core)
     // The decision model (ml/): ONNX Runtime runs assets/decision/model.int8.onnx offline.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
     // Offline street map (OpenStreetMap data in assets/maps/*.map, drawn on the phone; no network).
@@ -79,8 +78,6 @@ dependencies {
     implementation("org.mapsforge:mapsforge-themes:0.25.0")
     implementation("org.mapsforge:mapsforge-map-android:0.25.0")
     implementation("com.caverock:androidsvg:1.4")
-    implementation(libs.nanohttpd)
-    implementation(libs.nanohttpd.websocket)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)

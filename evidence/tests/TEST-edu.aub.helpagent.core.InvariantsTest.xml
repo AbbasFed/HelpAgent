@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.InvariantsTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:45:08.733Z" hostname="ABBASYASSINELOQ" time="0.182">
+<testsuite name="edu.aub.helpagent.core.InvariantsTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:56:00.021Z" hostname="ABBASYASSINELOQ" time="0.022">
   <properties/>
-  <testcase name="unknown stays unknown - no GPS means location UNKNOWN" classname="edu.aub.helpagent.core.InvariantsTest" time="0.012"/>
-  <testcase name="timer durations come from cards only" classname="edu.aub.helpagent.core.InvariantsTest" time="0.022"/>
-  <testcase name="a call returns INITIATED and outcome only via request_call_outcome" classname="edu.aub.helpagent.core.InvariantsTest" time="0.014"/>
-  <testcase name="agent cannot set ETA or location through say" classname="edu.aub.helpagent.core.InvariantsTest" time="0.016"/>
-  <testcase name="only user confirmation marks a task DONE" classname="edu.aub.helpagent.core.InvariantsTest" time="0.088"/>
-  <testcase name="responder arrival and takeover are user-confirmed, never inferred from ETA" classname="edu.aub.helpagent.core.InvariantsTest" time="0.015"/>
-  <testcase name="showing a card never marks a task DONE" classname="edu.aub.helpagent.core.InvariantsTest" time="0.013"/>
+  <testcase name="unknown stays unknown - no GPS means location UNKNOWN" classname="edu.aub.helpagent.core.InvariantsTest" time="0.003"/>
+  <testcase name="timer durations come from cards only" classname="edu.aub.helpagent.core.InvariantsTest" time="0.005"/>
+  <testcase name="a call returns INITIATED and outcome only via request_call_outcome" classname="edu.aub.helpagent.core.InvariantsTest" time="0.002"/>
+  <testcase name="agent cannot set ETA or location through say" classname="edu.aub.helpagent.core.InvariantsTest" time="0.002"/>
+  <testcase name="only user confirmation marks a task DONE" classname="edu.aub.helpagent.core.InvariantsTest" time="0.003"/>
+  <testcase name="responder arrival and takeover are user-confirmed, never inferred from ETA" classname="edu.aub.helpagent.core.InvariantsTest" time="0.004"/>
+  <testcase name="showing a card never marks a task DONE" classname="edu.aub.helpagent.core.InvariantsTest" time="0.003"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

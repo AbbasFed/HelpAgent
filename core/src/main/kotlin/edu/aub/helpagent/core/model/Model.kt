@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class TaskStatus { SUGGESTED, PENDING, IN_PROGRESS, DONE, BLOCKED, UNKNOWN }
 
-/** A thing somebody should do. Only user/helper confirmation moves it to DONE (see invariants). */
+/** A thing somebody should do. Only the user's confirmation moves it to DONE (see invariants). */
 @Serializable
 data class Task(
     val id: String,
@@ -17,6 +17,7 @@ data class Task(
     val cardId: String? = null,
 )
 
+/** HELPER is no longer recorded; it stays so that incidents saved by older versions still load. */
 @Serializable
 enum class ObservationSource { USER, GPS, HELPER, SYSTEM }
 
@@ -78,18 +79,6 @@ data class ContactAttempt(
 enum class HelpStatus { NOT_STARTED, ATTEMPTING, PENDING_NO_SIGNAL, REACHED_NOT_CONFIRMED, CONFIRMED }
 
 @Serializable
-enum class HelperStatus { JOINED, ACTIVE, LEFT }
-
-@Serializable
-data class Helper(
-    val id: String,
-    val name: String,
-    val joinedAt: Long,
-    val lastHeartbeat: Long,
-    val status: HelperStatus = HelperStatus.JOINED,
-)
-
-@Serializable
 enum class IncidentPhase {
     ACTIVE, RESPONDER_ARRIVED, HANDED_OVER, ENDED;
 
@@ -124,15 +113,6 @@ data class PendingQuestion(val kind: QuestionKind, val text: String, val options
 data class JournalEntry(val timestamp: Long, val type: String, val text: String)
 
 @Serializable
-data class HelperSessionInfo(
-    val ssid: String,
-    val passphrase: String,
-    val url: String,
-    val startedAt: Long,
-    val wanted: Int,
-)
-
-@Serializable
 data class IncidentState(
     val incidentId: String,
     val startedAt: Long,
@@ -143,7 +123,6 @@ data class IncidentState(
     val tasks: List<Task> = emptyList(),
     val observations: List<Observation> = emptyList(),
     val contactAttempts: List<ContactAttempt> = emptyList(),
-    val helpers: List<Helper> = emptyList(),
     val activeCardId: String? = null,
     val timers: List<TimerState> = emptyList(),
     val retry: RetryPlan? = null,
@@ -153,9 +132,6 @@ data class IncidentState(
     val lastSpoken: String? = null,
     val etaMin: Int? = null,
     val confirmedContactId: String? = null,
-    val helperSession: HelperSessionInfo? = null,
-    /** Jobs for which the user was already told that a bystander could do them (said once each). */
-    val helperOffers: List<String> = emptyList(),
     /** The user was asked once for a shop, building or street nearby because GPS was imprecise. */
     val placeDetailAsked: Boolean = false,
     val journal: List<JournalEntry> = emptyList(),
@@ -177,6 +153,10 @@ data class IncidentState(
     val dispatcherInstructions: List<String> = emptyList(),
     /** An illustrated guide to show now (e.g. CPR after "they told me to do CPR"); the screen opens it once the voice stops. */
     val guideRequest: GuideRequest? = null,
+    /** The conversation question that was open when a call started ("Are they breathing normally?"): asked again after the call. */
+    val resumeQuestion: PendingQuestion? = null,
+    /** When a due retry started waiting for the current question or step to finish; null when no retry is held. */
+    val retryHeldSince: Long? = null,
 ) {
     val hasStarted: Boolean
         get() = described || phase != IncidentPhase.ACTIVE || contactAttempts.isNotEmpty() ||

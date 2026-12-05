@@ -14,17 +14,16 @@ The objects are wired by hand in [`AppGraph.kt`](../app/src/main/kotlin/edu/aub/
 ```mermaid
 flowchart TD
     subgraph adapters["Android adapters (app)"]
-        UI["MainViewModel / screens<br/>buttons, call result, topic, photo"]
+        UI["MainViewModel / screens<br/>buttons, call result, topic"]
         STT["SpeechInput<br/>(on-device SpeechRecognizer)"]
         CW["CallWatcher<br/>(call state + call log)"]
         GPS["GpsWatcher"]
         SIG["IncidentService<br/>(service-state listener)"]
         SCH["AndroidScheduler + AlarmReceiver"]
-        SMS["HelperSmsReceiver / AndroidHelperHub<br/>(SMS + local hotspot page)"]
     end
 
-    UI & STT & CW & GPS & SIG & SCH & SMS -->|Event| Q["IncidentCoordinator<br/>event queue, one event at a time"]
-    Q --> PRE["preprocess()<br/>deterministic effects: call outcome, retry,<br/>signal, buttons, phase, helper updates"]
+    UI & STT & CW & GPS & SIG & SCH -->|Event| Q["IncidentCoordinator<br/>event queue, one event at a time"]
+    Q --> PRE["preprocess()<br/>deterministic effects: call outcome, retry,<br/>signal, buttons, phase"]
     PRE -->|event or null| CTRL{"Controller"}
     CTRL --> GA["GuidedAgent (app)<br/>+ RuleBasedController as sequencer"]
     CTRL -.-> RB["RuleBasedController<br/>(baseline / comparator)"]
@@ -33,7 +32,7 @@ flowchart TD
     PRE & GA & RB & AL -->|ToolCall| EX["ToolExecutor"]
     EX --> VAL["ActionValidator<br/>+ PolicyEngine.allowedActions"]
     VAL --> TOOLS["Tools (ToolRegistry.standard)"]
-    TOOLS --> PORTS["Ports: Dialer, Speaker, LocationProvider,<br/>SignalMonitor, Scheduler, HelperHub, Clock, IdGenerator"]
+    TOOLS --> PORTS["Ports: Dialer, Speaker, LocationProvider,<br/>SignalMonitor, Scheduler, Clock, IdGenerator"]
     TOOLS --> STORE["IncidentStore<br/>state + journal"]
     PRE --> STORE
     STORE --> DB["SqlitePersistence<br/>(incident.db)"]
@@ -46,7 +45,8 @@ Order of work for one event, in [`IncidentCoordinator.process`](../core/src/main
 2. The event is written to the journal.
 3. `preprocess()` applies the safety-critical effects without any model. It returns the event for the controller, or `null` when it handled the event completely.
 4. The controller (`Controller.handle`) chooses what to say and which tools to run.
-5. `matchHelpers()` gives a waiting bystander job to a free helper, or tells the user once that a bystander could do it. `askPlaceDetail()` asks once for a nearby shop, building or street when the GPS fix is worse than 50 m.
+5. `askPlaceDetail()` asks once for a nearby shop, building or street when the GPS fix is worse than 50 m. An open guided-check or topic question is then said again so that it is the last thing heard.
+6. If a due retry was held for the open question (`retryHeldSince`) and this event was the person's answer (speech, a button or a chosen topic), the call is placed now.
 
 Every tool call, from the coordinator or a controller, goes through `ToolExecutor.run`. The executor gets the allowed set from `PolicyEngine.allowedActions(state)`, runs `ActionValidator.validate` and then the tool. It journals rejections and tool errors and turns them into result objects. A tool error never crashes the loop.
 
@@ -61,7 +61,7 @@ Every tool call, from the coordinator or a controller, goes through `ToolExecuto
 
 ## Who decides what
 
-"The person" means the bystander using the phone, or a helper for helper tasks.
+"The person" means the bystander using the phone.
 
 | Decision | Decided by | Where in code | What the person must do or approve |
 |---|---|---|---|
@@ -70,6 +70,7 @@ Every tool call, from the coordinator or a controller, goes through `ToolExecuto
 | Whether a number may be dialled | Deterministic rule | `NumberSafety.check` in `CallDemoContactTool` and again in `AndroidDialer.dial` | Nothing at call time. Emergency and short codes are always refused. |
 | Whether another call is allowed | Deterministic rule | `PolicyEngine.canCall`, `canCallAutomatically`, `retryEligibility`, `limitReached` (no limit unless `policy.json` sets `maxAttemptsTotal`) | The person can turn the agent's own calls off in Settings. |
 | Retry timing | Deterministic rule | `PolicyEngine.applyOutcome` sets `scheduleRetry`; `IncidentCoordinator.applyOutcome` schedules at `policy.retry.afterS` (30 s) | The person can stop retries (`ButtonKind.CANCEL` / `Event.CancelRetries` sets `retryCancelledByUser`). |
+| A retry due in the middle of the conversation | Deterministic rule | `IncidentCoordinator.handleRetryDue`: when a conversation question is open (`CHECK`, `TOPIC_CONFIRM`; not `DESCRIBE` or the place questions, which are often left open and are asked again after the call anyway) the retry is re-armed and `retryHeldSince` set; it goes out right after the answer, or at most 60 s after it came due (`HOLD_MAX_MS`). While `Speaker.isSpeaking()` it looks again every 3 s. `rememberConversation` keeps the open question in `resumeQuestion` when a call starts; `resumeConversation` asks it again after the call ("Back to where we were. …") unless the person reported instructions from the call, which clear it | Answer the question, or let the 60 s pass. **Stop automatic calls** also stops a held call. |
 | Result of a call | The person | `Event.CallOutcome`; spoken answers parsed by `SpeechParsers.outcome` in `interpretSpeech` | The person must report it (buttons or voice). Exception: when the call log shows 0 connected seconds, `handleCallEnded` records `NO_ANSWER` without asking. |
 | Help confirmed | The person | `PolicyEngine.applyOutcome`: only `AttemptResult.ACCEPTED` sets `HelpStatus.CONFIRMED` | The person reports "accepted". The ETA is kept only with ACCEPTED and only for 1 to 600 minutes. |
 | Which first-aid text is said | Deterministic rule (fixed text) | `GuidanceMatcher.match` on `cards.json` keywords, in `GuidedAgent.speech`; or `Event.TopicChosen` | None for a keyword match. No model writes or rewrites first-aid text. |
@@ -77,16 +78,13 @@ Every tool call, from the coordinator or a controller, goes through `ToolExecuto
 | When first-aid text is said | Deterministic rule | Call first: when the description starts a call, `GuidedAgent.speech` holds the steps in `IncidentState.deferredSpeech`; `IncidentCoordinator.speakHeldSteps` reads them when an unanswered call ends, after the user says there were no instructions from an answered one, or at once when there is no signal | None. |
 | Instructions from an answered call | The person, then a deterministic rule | `IncidentCoordinator.applyOutcome` asks (`QuestionKind.DISPATCH_INSTRUCTIONS`); `DispatcherInstructions.steps` repeats the user's report as numbered steps (lead-in removed, nothing added); `DispatcherInstructions.topics` picks the illustrated guide (`IncidentState.guideRequest`), never for a negated action | The person reports what was said, or answers no. A new sign said instead is handled as a report, not an instruction. |
 | Topic suggestion for unmatched speech | Model suggestion | `GuidedAgent.suggest`: the model may only answer one topic id from the list | The person must answer yes (`GuidedAgent.confirmTopic`: a reply in the YES set and no `?`). "No" gives a fixed sentence; anything else is handled as new speech. |
-| Photo description | Model suggestion | `GuidedAgent.photo` | Stored as an unconfirmed `SYSTEM` observation labelled "not verified". No advice is derived from it. |
 | Location | Deterministic rule | `GetLocationTool` (GPS), `ResolvePlaceTool` / `PlaceResolver` (landmark list), `gpsUpdate` | When several landmarks match, the person picks one (`QuestionKind.PLACE_CLARIFY`). No GPS fix leaves the location `UNKNOWN`. |
 | Responders arrived | The person | `ButtonKind.RESPONDER_ARRIVED` in `handleButton`; speech like "the ambulance is here" (`SpeechParsers.respondersHere`) only asks `RESPONDER_CONFIRM` | Press "Responders are here", or answer yes to "Are the responders with you now?". It is never inferred from the ETA. |
 | Handover content | Deterministic template | `HandoverBuilder`, `BuildHandoverTool`, `SpeakHandoverTool` | The person can add a correction by voice ("correction ...", "actually ...") after responders arrive. |
-| Incident closed | The person | `ButtonKind.HANDED_OVER` (phase `HANDED_OVER`) or `ButtonKind.END_INCIDENT` (phase `ENDED`) | Press the button. Both stop speech, cancel retries and timers, and stop the helper hub. |
-| Task completion | The person or a helper | `ButtonKind.DONE` sets the active task `DONE` with source `user`; `Event.HelperUpdate` sets it with source `helper:<id>`; `UpdateTaskTool` refuses `DONE` without `confirmed_by`; `ShowCardTool` only creates `SUGGESTED` tasks | Confirm with Done, or the helper replies "done". |
-| Helper session | The person | UI runs `create_helper_session` (`HelperScreen`, `DashboardView`) | The person opens it. Bystanders join by scanning a code and texting JOIN, or by opening the hotspot page. |
-| Helper task assignment | Deterministic rule | `IncidentCoordinator.matchHelpers` with `HelperAdvice.waitingTask` / `freeHelper`; `RuleBasedController` on `HelperJoined` / `HelperLeft` | The helper accepts, finishes or declines (`1`, `2`, `3` by SMS, or the web page). |
+| Incident closed | The person | `ButtonKind.HANDED_OVER` (phase `HANDED_OVER`) or `ButtonKind.END_INCIDENT` (phase `ENDED`) | Press the button. Both stop speech and cancel retries and timers. |
+| Task completion | The person | `ButtonKind.DONE` sets the active task `DONE` with source `user`; `UpdateTaskTool` refuses `DONE` without `confirmed_by`; `ShowCardTool` only creates `SUGGESTED` tasks | Confirm with Done. |
 
-These rules are checked by tests. [`InvariantsTest`](../core/src/test/kotlin/edu/aub/helpagent/core/InvariantsTest.kt) covers: showing a card never marks a task DONE; only user confirmation marks a task DONE; a call returns INITIATED and gets its outcome only through `request_call_outcome`; responder arrival and takeover are user-confirmed, never inferred from the ETA; no GPS means location UNKNOWN; the agent cannot set ETA or location through `say`; timer durations come from cards only. `ScenarioRunner` also checks invariants after every scenario (see [API.md](API.md#scenario-files)).
+These rules are checked by tests. [`InvariantsTest`](../core/src/test/kotlin/edu/aub/helpagent/core/InvariantsTest.kt) covers: showing a card never marks a task DONE; only user confirmation marks a task DONE; a call returns INITIATED and gets its outcome only through `request_call_outcome`; responder arrival and takeover are user-confirmed, never inferred from the ETA; no GPS means location UNKNOWN; the agent cannot set ETA or location through `say`; timer durations come from cards only. `ScenarioRunner` also checks invariants after every scenario (see [API.md](API.md#7-scenario-files)).
 
 ## Events
 
@@ -96,7 +94,6 @@ Defined in [`events/Event.kt`](../core/src/main/kotlin/edu/aub/helpagent/core/ev
 |---|---|---|
 | `Start(goal)` | UI, "Help me, agent" phrase or "Start now" shortcut (`QuickStart`), debug | A new incident starts. |
 | `UserSpeech(text)` | Speech or typed text | Something the user said. Trimmed to 500 characters by the coordinator. |
-| `UserPhoto(path)` | Camera | A photo file private to the app. |
 | `TopicChosen(topicId)` | UI | The user picked a first-aid topic. |
 | `GuideOpened(topicId)` | UI | The user opened illustrated steps. Journaled only. |
 | `Button(kind)` | UI | One of `REPEAT`, `DONE`, `NOT_DONE`, `SOMETHING_CHANGED`, `CALL_HELP`, `PREPARE_HANDOVER`, `RESPONDER_ARRIVED`, `HANDED_OVER`, `CANCEL`, `END_INCIDENT`. |
@@ -106,9 +103,6 @@ Defined in [`events/Event.kt`](../core/src/main/kotlin/edu/aub/helpagent/core/ev
 | `RetryDue(contactId)` | Scheduler / `AlarmReceiver` | A scheduled retry is due. |
 | `SignalChanged(available)` | `IncidentService`, debug toggle | Cellular service lost or back. |
 | `GpsUpdate(lat, lng, accuracyM)` | `GpsWatcher` | A better or moved GPS position. |
-| `HelperJoined(helperId, name)` | SMS router, hotspot page | A helper joined. |
-| `HelperUpdate(helperId, taskId, status)` | SMS router, hotspot page | A helper reports on a task. |
-| `HelperLeft(helperId)` | SMS "0", heartbeat timeout (60 s) | A helper left; their open tasks go back to `PENDING` with no assignee. |
 | `Restored` | `IncidentCoordinator.restore` | The process restarted during an incident. |
 | `CancelRetries` | UI | The user stopped automatic calls. |
 
@@ -145,25 +139,25 @@ Notes:
 ## Persistence and restore
 
 - [`IncidentStore`](../core/src/main/kotlin/edu/aub/helpagent/core/store/IncidentStore.kt) is the only source of truth. Every `update` saves synchronously through the `Persistence` port. The journal keeps the last 300 entries (`IncidentState.MAX_JOURNAL`).
-- [`SqlitePersistence`](../app/src/main/kotlin/edu/aub/helpagent/platform/SqlitePersistence.kt) writes the whole state as one JSON row in `incident.db` (format in [`IncidentCodec`](../core/src/main/kotlin/edu/aub/helpagent/core/store/IncidentCodec.kt)). It also mirrors observations, tasks, contact attempts and helpers into tables for inspection. Each save is one transaction. Unreadable JSON decodes to `null`, and the app starts a fresh incident.
-- On start, `MainViewModel` checks `store.restored`, `hasStarted` and that the phase is not closed. It then starts `IncidentService` and calls `IncidentCoordinator.restore()`. That restarts the helper hub if a session was open. It re-arms the pending retry and unfinished timers, or fires them at once if they are overdue. Then it processes `Event.Restored`.
+- [`SqlitePersistence`](../app/src/main/kotlin/edu/aub/helpagent/platform/SqlitePersistence.kt) writes the whole state as one JSON row in `incident.db` (format in [`IncidentCodec`](../core/src/main/kotlin/edu/aub/helpagent/core/store/IncidentCodec.kt)). It also mirrors observations, tasks and contact attempts into tables for inspection. Each save is one transaction. Unreadable JSON decodes to `null`, and the app starts a fresh incident. Records saved by older versions that still hold helper fields load; the fields are ignored (`PersistenceRestoreTest`).
+- On start, `MainViewModel` checks `store.restored`, `hasStarted` and that the phase is not closed. It then starts `IncidentService` and calls `IncidentCoordinator.restore()`. That re-arms the pending retry and unfinished timers, or fires them at once if they are overdue. Then it processes `Event.Restored`.
 - `AndroidScheduler` uses coroutine timers in a foreground service plus an `AlarmManager` alarm for the retry. Both only submit events and never touch the model.
-- Settings (test numbers, mode, model paths, voice, own number) are stored as JSON in SharedPreferences (`SettingsRepository`). The defaults come from `settings.json`.
+- Settings (test numbers, mode, model paths, voice) are stored as JSON in SharedPreferences (`SettingsRepository`). The defaults come from `settings.json`.
 - Agent step records are appended as JSONL to `files/logs/agent-steps.jsonl` (`JsonlStepLogger`). The scenario runner also writes per-event traces (`events.jsonl`).
 
 ## Offline guarantees
 
-- The app makes no internet calls. The manifest declares `INTERNET` only because Android ties every socket to it, including the helper web page served on the phone's own hotspot (NanoHTTPD on port 8080, see `AndroidHelperHub`). `usesCleartextTraffic` is `false`.
+- The app makes no internet calls. The manifest does not declare `INTERNET`, so Android lets it open no socket at all. `usesCleartextTraffic` is `false`.
 - `app/build.gradle.kts` excludes `com.google.android.datatransport` from every configuration. Its `checkNoTelemetry` task runs before `preBuild` and fails the build if `debugRuntimeClasspath` contains `datatransport`, `firebase-analytics`, `firebase-crashlytics`, `play-services-measurement` or `firebase-installations`.
 - Speech recognition uses the on-device recognizer (`createOnDeviceSpeechRecognizer`, API 31+). Text-to-speech uses only offline voices (`AndroidSpeaker` filters out voices that need the network).
-- Calls and SMS use the cellular network, not the internet. Calls go only to allow-listed test numbers.
+- Calls use the cellular network, not the internet, and go only to allow-listed test numbers. The app sends and reads no text messages.
 - `LlamaServerLlmClient` (HTTP to a local llama-server) exists only for the desktop evaluation suite and is not used in the app.
 
-## Optional on-device model
+## On-device model (Gemma 3n)
 
 - Client: [`MediaPipeLlmClient`](../app/src/main/kotlin/edu/aub/helpagent/llm/MediaPipeLlmClient.kt), MediaPipe LLM Inference with a local `.task` file. It tries the GPU and falls back to the CPU. The context window is 1024 tokens, and a prompt that does not fit throws an ordinary exception.
-- The app uses it whenever the file at `settings.chatModelPath` is readable (default `/data/local/tmp/llm/gemma-3n-E2B-it-int4.task`, Gemma 3n with vision). Otherwise `GuidedAgent` runs with no model.
+- The app uses it whenever the file at `settings.chatModelPath` is readable (default `/data/local/tmp/llm/gemma-3n-E2B-it-int4.task`, Gemma 3n). Otherwise `GuidedAgent` runs with no model.
 - The model may:
   - suggest one topic id from the guidance list for a sentence the word matcher does not know (`maxTokens = 12`); the user must confirm it;
-  - describe a photo in at most two sentences (`maxTokens = 80`); this is stored as an unverified observation.
+  - say whether everyday talk is about an emergency ("emergency" or "other"), only when the words have no sign of one.
 - The model may not write or rephrase first-aid text, place or decide calls, set a call outcome, ETA, location or phase, or complete tasks. It produces no tool calls in `GuidedAgent`. Model errors are journaled, and the agent continues without the model.

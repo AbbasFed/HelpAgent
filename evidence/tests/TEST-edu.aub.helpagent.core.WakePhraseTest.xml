@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.WakePhraseTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:45:13.135Z" hostname="ABBASYASSINELOQ" time="0.004">
+<testsuite name="edu.aub.helpagent.core.WakePhraseTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:56:01.083Z" hostname="ABBASYASSINELOQ" time="0.005">
   <properties/>
-  <testcase name="the phrase is recognised however the recogniser writes it" classname="edu.aub.helpagent.core.WakePhraseTest" time="0.003"/>
+  <testcase name="the phrase is recognised however the recogniser writes it" classname="edu.aub.helpagent.core.WakePhraseTest" time="0.004"/>
   <testcase name="near misses and everyday sentences do not start an incident" classname="edu.aub.helpagent.core.WakePhraseTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

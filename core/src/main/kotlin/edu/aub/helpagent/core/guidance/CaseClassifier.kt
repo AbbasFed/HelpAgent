@@ -11,9 +11,10 @@ fun interface CaseClassifier {
 
     /**
      * Every emergency in the message right now (the multi-label output: one yes/no per case, so "car crash, bleeding,
-     * arm broken, not breathing" can name three). Empty when the model has no such output.
+     * arm broken, not breathing" can name three), each with its probability.
+     * Empty when the model has no such output.
      */
-    fun several(text: String): List<String> = emptyList()
+    fun several(text: String): List<Pair<String, Float>> = emptyList()
 }
 
 /**
@@ -40,7 +41,25 @@ object ModelMatcher {
     val PRIORITY = listOf("not_breathing", "choking", "drowning", "unresponsive", "heavy_bleeding", "allergic_reaction", "asthma",
         "chest_pain", "stroke", "seizure", "poisoning", "diabetic", "heat_illness", "cold", "head_neck", "burn", "fracture",
         "bites_stings", "eye_injury", "nosebleed", "vomiting", "dizzy")
-    fun urgentFirst(ts: List<GuidanceTopic>) = ts.sortedBy { t -> PRIORITY.indexOf(t.id).let { if (it < 0) PRIORITY.size else it } }
+    fun urgentFirst(ts: List<GuidanceTopic>) = ts.sortedBy { t -> rank(t.id) }
+    private fun rank(id: String) = PRIORITY.indexOf(id).let { if (it < 0) PRIORITY.size else it }
+    /** A more urgent case goes before a case the main output is sure of only when this sure of it itself (ml/README.md). */
+    const val AHEAD = 0.6f
+
+    /**
+     * The order several emergencies are given in. Most urgent first, except that a case the main output is sure of
+     * stays first unless a more urgent one is itself likely (>= [AHEAD]). Tested on held-out messages: single reports
+     * given a wrong first guide 21 -> 9 of 223, while the most urgent real emergency still comes first about as often.
+     * ("Throat closing after peanuts" was choking first, before allergic reaction, by urgency alone.)
+     */
+    fun order(several: List<Pair<GuidanceTopic, Float>>, top: Pair<String, Float>?): List<GuidanceTopic> {
+        val ts = urgentFirst(several.map { it.first })
+        val sure = top?.takeIf { it.second >= SURE }?.first ?: return ts
+        val main = ts.firstOrNull { it.id == sure } ?: return ts
+        val ahead = several.filter { (t, p) -> rank(t.id) < rank(sure) && p >= AHEAD }.map { it.first }
+        val first = urgentFirst(ahead).firstOrNull() ?: main
+        return listOf(first) + ts.filter { it != first }
+    }
 
     /**
      * A long story ("we were at a wedding, the drive took three hours, ... and now my father is not breathing") puts
@@ -62,10 +81,11 @@ object ModelMatcher {
         val top = ranked.getOrNull(0) ?: return Decision(GuidanceMatcher.match(text, topics), "no answer", ranked)
         val second = ranked.getOrNull(1)
         val one = byId[top.first]
-        val several = runCatching { classifier.several(text) }.getOrDefault(emptyList()).mapNotNull { byId[it] }.distinct()
+        val several = runCatching { classifier.several(text) }.getOrDefault(emptyList())
+            .mapNotNull { (id, p) -> byId[id]?.let { it to p } }.distinctBy { it.first.id }
         return when {
             top.first == NONE && top.second >= 0.5f -> Decision(emptyList(), "not a case", ranked)
-            several.size >= 2 -> Decision(urgentFirst(several), "several", ranked)
+            several.size >= 2 -> Decision(order(several, top), "several", ranked)
             one != null && top.second >= SURE -> Decision(listOf(one), "sure", ranked)
             one != null && second != null && byId[second.first] != null && top.second >= MIN && top.second + second.second >= PAIR ->
                 Decision(listOf(one, byId.getValue(second.first)).sortedByDescending { it.urgent }, "one of two", ranked)

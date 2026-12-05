@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="edu.aub.helpagent.core.HandoverAccuracyTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-04T23:45:07.580Z" hostname="ABBASYASSINELOQ" time="0.297">
+<testsuite name="edu.aub.helpagent.core.HandoverAccuracyTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T19:55:59.956Z" hostname="ABBASYASSINELOQ" time="0.05">
   <properties/>
-  <testcase name="a photo description stays marked as not verified" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.082"/>
-  <testcase name="what the user first said is reported as what happened" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.017"/>
-  <testcase name="first-aid steps that were only shown are never listed as done" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.015"/>
-  <testcase name="an incident with nothing recorded invents nothing" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.012"/>
-  <testcase name="a change and a correction both reach the summary that is read" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.026"/>
-  <testcase name="the arrival time is exactly the one given with the confirmation, or unknown" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.032"/>
-  <testcase name="help that was not confirmed is never described as confirmed" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.022"/>
-  <testcase name="GPS, a matched place and an unmatched place are worded differently" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.087"/>
+  <testcase name="what the user first said is reported as what happened" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.005"/>
+  <testcase name="first-aid steps that were only shown are never listed as done" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.004"/>
+  <testcase name="an incident with nothing recorded invents nothing" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.003"/>
+  <testcase name="a change and a correction both reach the summary that is read" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.009"/>
+  <testcase name="the arrival time is exactly the one given with the confirmation, or unknown" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.009"/>
+  <testcase name="help that was not confirmed is never described as confirmed" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.005"/>
+  <testcase name="GPS, a matched place and an unmatched place are worded differently" classname="edu.aub.helpagent.core.HandoverAccuracyTest" time="0.015"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

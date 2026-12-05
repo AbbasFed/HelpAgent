@@ -3,7 +3,6 @@ package edu.aub.helpagent.core
 import edu.aub.helpagent.core.agent.StatusAnswers
 import edu.aub.helpagent.core.coordinator.SpeechParsers
 import edu.aub.helpagent.core.guidance.GuidanceMatcher
-import edu.aub.helpagent.core.helpers.SmsHelperProtocol
 import edu.aub.helpagent.core.model.AttemptResult
 import edu.aub.helpagent.core.model.AttemptResult.ACCEPTED
 import edu.aub.helpagent.core.model.AttemptResult.NO_ANSWER
@@ -44,13 +43,13 @@ class FeatureAccuracyTest {
 
     @Test
     fun `measure every feature and write the report`() {
-        val guidance = guidance(); val outcome = outcome(); val eta = eta(); val place = places(); val question = questions(); val sms = sms(); val numbers = numbers()
+        val guidance = guidance(); val outcome = outcome(); val eta = eta(); val place = places(); val question = questions(); val numbers = numbers()
         report.append(details)
         File("../eval-out").mkdirs()
         File("../eval-out/feature-accuracy.md").writeText(report.toString())
         println(report)
         // Nothing may be WRONG anywhere; what is tolerated is only "not recognised".
-        listOf("guidance" to guidance, "call outcome" to outcome, "arrival time" to eta, "landmarks" to place, "questions" to question, "helper texts" to sms, "number safety" to numbers)
+        listOf("guidance" to guidance, "call outcome" to outcome, "arrival time" to eta, "landmarks" to place, "questions" to question, "number safety" to numbers)
             .forEach { (name, r) -> assertTrue(r.second.isEmpty(), "$name WRONG: ${r.second}") }
         assertTrue(guidance.first.size <= 6, "guidance misses too many: ${guidance.first}")
         assertTrue(outcome.first.size <= 3, "outcome misses too many: ${outcome.first}")
@@ -231,15 +230,6 @@ class FeatureAccuracyTest {
         val wrong = cases.filter { (t, e) -> StatusAnswers.isQuestion(t) && !e }.map { "\"${it.first}\" treated as a question about the incident" }
         val missed = cases.filter { (t, e) -> !StatusAnswers.isQuestion(t) && e }.map { "\"${it.first}\" not recognised as a question" }
         row("Question about the incident", cases.size, missed, wrong)
-        return missed to wrong
-    }
-
-    private fun sms(): Pair<List<String>, List<String>> {
-        val cases = listOf("JOIN" to "Join", "join Rami" to "Join", "1" to "Reply", "ok" to "Reply", "2" to "Reply", "done" to "Reply", "3" to "Reply", "0" to "Leave", "stop" to "Leave",
-            "where should I stand?" to "Unknown", "12" to "Unknown", "" to "Unknown", "one" to "Unknown", "call me" to "Unknown")
-        val wrong = cases.filter { (t, e) -> SmsHelperProtocol.parse(t)::class.simpleName != e && e == "Unknown" }.map { "\"${it.first}\" acted on as ${SmsHelperProtocol.parse(it.first)::class.simpleName}" }
-        val missed = cases.filter { (t, e) -> SmsHelperProtocol.parse(t)::class.simpleName != e && e != "Unknown" }.map { "\"${it.first}\" expected ${it.second}" }
-        row("Helper text message", cases.size, missed, wrong)
         return missed to wrong
     }
 

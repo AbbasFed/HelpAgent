@@ -4,8 +4,6 @@ import edu.aub.helpagent.core.agent.StatusAnswers
 import edu.aub.helpagent.core.events.ButtonKind
 import edu.aub.helpagent.core.events.Event
 import edu.aub.helpagent.core.model.AttemptResult
-import edu.aub.helpagent.core.model.Helper
-import edu.aub.helpagent.core.model.HelperStatus
 import edu.aub.helpagent.core.model.HelpStatus
 import edu.aub.helpagent.core.model.IncidentPhase
 import edu.aub.helpagent.core.model.IncidentState
@@ -17,7 +15,6 @@ import edu.aub.helpagent.core.model.QuestionKind
 import edu.aub.helpagent.core.model.RetryPlan
 import edu.aub.helpagent.core.model.TaskStatus
 import edu.aub.helpagent.core.policy.PolicyEngine
-import edu.aub.helpagent.core.helpers.HelperAdvice
 import edu.aub.helpagent.core.tools.CallDemoContactTool
 import edu.aub.helpagent.core.tools.RequestCallOutcomeTool
 import edu.aub.helpagent.core.tools.HandoverSession
@@ -101,8 +98,6 @@ class IncidentCoordinator(
     suspend fun restore(): ControllerOutcome {
         val s = store.current
         if (s.phase.isClosed || !s.hasStarted) return ControllerOutcome()
-        // Helpers who joined before the restart must still be able to reach the phone.
-        if (s.helperSession != null && !ctx.helperHub.isRunning()) ctx.helperHub.start()
         s.retry?.let { if (it.dueAt > ctx.clock.now()) ctx.scheduler.scheduleRetry(it.dueAt, it.contactId) else submit(Event.RetryDue(it.contactId)) }
         s.timers.filter { !it.finished }.forEach { t ->
             if (t.endsAt > ctx.clock.now()) ctx.scheduler.scheduleTimer(t.timerId, t.endsAt) else submit(Event.TimerFinished(t.timerId))
@@ -127,19 +122,30 @@ class IncidentCoordinator(
         }
         val current = store.current
         val spokenByController = current.lastSpoken
+        // The no-signal card is said by the show_card tool, which does not change lastSpoken.
+        var noSignalNotice = false
         if (event is Event.UserSpeech && !initial.described && current.described && policy.automaticCalls &&
             current.phase == IncidentPhase.ACTIVE && !current.signalAvailable && current.helpStatus == HelpStatus.NOT_STARTED
         ) {
             handleSignalLoss(ctx.clock.now())
+            noSignalNotice = true
         }
-        matchHelpers()
         askPlaceDetail()
         // A guided-check or topic question ("Do they respond?") must be the last thing heard, not buried under notices said after it.
         store.current.let { after ->
             val q = after.pendingQuestion
-            if ((q?.kind == QuestionKind.CHECK || q?.kind == QuestionKind.TOPIC_CONFIRM) && after.lastSpoken != spokenByController) {
+            if ((q?.kind == QuestionKind.CHECK || q?.kind == QuestionKind.TOPIC_CONFIRM) && (noSignalNotice || after.lastSpoken != spokenByController)) {
                 ctx.speaker.speak(q.text)
                 store.update { it.copy(lastSpoken = q.text) }
+            }
+        }
+        // A call was waiting for the person to answer the current question. They answered: it goes out now,
+        // and whatever the app asks next is asked again after the call.
+        store.current.let { c ->
+            val retry = c.retry
+            if (c.retryHeldSince != null && retry != null && (event is Event.UserSpeech || event is Event.Button || event is Event.TopicChosen)) {
+                ctx.scheduler.cancelRetry()
+                handleRetryDue(retry.contactId, ctx.clock.now(), force = true)
             }
         }
         interactions += countInteractions(outcome)
@@ -213,53 +219,12 @@ class IncidentCoordinator(
 
             is Event.UserSpeech -> interpretSpeech(event, now)
 
-            is Event.UserPhoto -> { store.journal("photo", event.path); event }
 
             is Event.TopicChosen -> event
 
             is Event.GuideOpened -> {
                 ctx.config.cards.topic(event.topicId)?.let { store.journal("guide", it.title) }
                 null
-            }
-
-            is Event.HelperJoined -> {
-                store.update { s ->
-                    val existing = s.helpers.firstOrNull { it.id == event.helperId }
-                    val h = existing?.copy(status = HelperStatus.ACTIVE, lastHeartbeat = now, name = event.name)
-                        ?: Helper(event.helperId, event.name, now, now, HelperStatus.ACTIVE)
-                    s.copy(helpers = s.helpers.filter { it.id != event.helperId } + h).withJournal(now, "helpers", "${event.name} joined")
-                }
-                event
-            }
-
-            is Event.HelperUpdate -> {
-                // Only a helper who is still taking part can report, and only on their own task. A
-                // task that is done stays done: a late or repeated reply cannot reopen it.
-                val helper = store.current.helpers.firstOrNull { it.id == event.helperId }
-                if (helper == null || helper.status == HelperStatus.LEFT) {
-                    store.journal("helpers", "ignored a message from ${event.helperId}: not an active helper"); return null
-                }
-                store.update { s ->
-                    var n = s.copy(helpers = s.helpers.map { if (it.id == event.helperId) it.copy(lastHeartbeat = now, status = HelperStatus.ACTIVE) else it })
-                    if (event.taskId != null && n.tasks.any { it.id == event.taskId && it.assignee == event.helperId && it.status != TaskStatus.DONE }) {
-                        // Helper confirmation is a legitimate completion source (invariant: user/helper only).
-                        n = n.setTask(event.taskId, event.status, null, now, "helper:${event.helperId}")
-                    }
-                    n
-                }
-                event
-            }
-
-            is Event.HelperLeft -> {
-                store.update { s ->
-                    s.copy(
-                        helpers = s.helpers.map { if (it.id == event.helperId) it.copy(status = HelperStatus.LEFT, lastHeartbeat = now) else it },
-                        tasks = s.tasks.map { t ->
-                            if (t.assignee == event.helperId && t.status != TaskStatus.DONE) t.copy(assignee = null, status = TaskStatus.PENDING, updatedAt = now, source = "helper_left") else t
-                        },
-                    ).withJournal(now, "helpers", "${event.helperId} left; tasks unassigned")
-                }
-                event
             }
 
             Event.Restored -> event
@@ -317,7 +282,6 @@ class IncidentCoordinator(
                 ctx.speaker.stop()
                 cancelRetries(now, byUser = false)
                 ctx.scheduler.cancelAll()
-                if (ctx.helperHub.isRunning()) ctx.helperHub.stop()
                 val phase = if (handedOver) IncidentPhase.HANDED_OVER else IncidentPhase.ENDED
                 val record = if (handedOver) "handed over (user confirmed)" else "incident ended by user"
                 store.update { it.copy(phase = phase, pendingQuestion = null).withJournal(now, "phase", record) }
@@ -361,38 +325,12 @@ class IncidentCoordinator(
         if (s.helpStatus == HelpStatus.CONFIRMED) { speak("Help is already on the way. " + edu.aub.helpagent.core.agent.StatusAnswers.eta(s, ctx.config, now)); return }
         val contact = policy.nextContact(s, s.retry?.contactId)
         if (contact == null || !policy.canCall(s)) { speak(policy.noCallReason(s) ?: "I can't place a call right now."); return }
+        rememberConversation(now)
         val r = runTool(ToolNames.CALL_DEMO_CONTACT, "contact_id" to contact.id)
         val attemptId = (r?.output?.get("attempt_id") as? JsonPrimitive)?.content
         if (attemptId != null && r.ok) runTool(ToolNames.REQUEST_CALL_OUTCOME, "attempt_id" to attemptId)
         // Refused before dialling (e.g. the number is no longer allowed): the tool said nothing yet.
         else if (r == null || !r.ok) speak(CallDemoContactTool.notPlaced(contact.name))
-    }
-
-    /**
-     * A job meant for a bystander (e.g. guiding the responders in) is never left to the user to
-     * notice: a free helper gets it at once; with nobody to give it to, the user is told once that
-     * people nearby could do it. The same rule for every controller.
-     */
-    private suspend fun matchHelpers() {
-        val s = store.current
-        // Explain first: nothing else is asked of the user before they have said what happened.
-        if (!s.described) return
-        val task = HelperAdvice.waitingTask(s, ctx.config) ?: return
-        val free = HelperAdvice.freeHelper(s)
-        if (free != null) {
-            if (runTool(ToolNames.ASSIGN_TASK, "helper_id" to free.id, "task_id" to task.id)?.ok == true) {
-                speak("I've given ${free.name} a job: ${HelperAdvice.job(task)}. I'll tell you when it's done.")
-            }
-            return
-        }
-        if (task.id in s.helperOffers) return
-        // Offered after the user has said what they were told on the call, not in the middle of it.
-        if (s.pendingQuestion?.kind == QuestionKind.DISPATCH_INSTRUCTIONS) return
-        store.update { it.copy(helperOffers = it.helperOffers + task.id) }
-        speak(
-            if (s.helperSession == null) "Are there people near you? One of them could ${HelperAdvice.job(task)}. Tap \"Show the code\" and let them scan it; I'll text them the job."
-            else "The next person who scans the code will get this job: ${HelperAdvice.job(task)}."
-        )
     }
 
     /**
@@ -480,8 +418,8 @@ class IncidentCoordinator(
         } else {
             // Nobody answered (or nobody to ask): the held steps follow the result.
             speakHeldSteps(now)
-            // Called before anything was said: now is the time to ask, while the retry waits.
-            if (result != AttemptResult.ACCEPTED || store.current.pendingQuestion == null) askWhatHappened(now)
+            // Back to the question that was open when the call started; otherwise, if nothing was said yet, ask now.
+            if (!resumeConversation(now) && (result != AttemptResult.ACCEPTED || store.current.pendingQuestion == null)) askWhatHappened(now)
         }
     }
 
@@ -506,6 +444,8 @@ class IncidentCoordinator(
         store.update {
             it.copy(
                 pendingQuestion = null,
+                // Their instructions take over from what the app was asking before the call.
+                resumeQuestion = null,
                 dispatcherInstructions = it.dispatcherInstructions + steps,
                 guideRequest = guide?.let { g -> edu.aub.helpagent.core.model.GuideRequest(g.id, now) } ?: it.guideRequest,
                 // Their instructions replace the app's general steps, which stay on screen as tiles.
@@ -564,6 +504,24 @@ class IncidentCoordinator(
         store.current.pendingQuestion?.takeIf { it.kind == QuestionKind.TOPIC_CONFIRM }?.let { ctx.speaker.speak(it.text) }
     }
 
+    /** The conversation question open as a call starts is kept, so it can be asked again after the call. */
+    private fun rememberConversation(now: Long) {
+        val q = store.current.pendingQuestion?.takeIf { it.kind in CONVERSATION } ?: return
+        store.update { it.copy(resumeQuestion = q).withJournal(now, "agent", "call placed during: ${q.text}") }
+    }
+
+    /** Asks again the question that was open when the call started. True when it did. */
+    private fun resumeConversation(now: Long): Boolean {
+        val s = store.current
+        val q = s.resumeQuestion ?: return false
+        if (s.pendingQuestion != null || s.phase != IncidentPhase.ACTIVE || s.activeCall != null) return false
+        val say = "Back to where we were. ${q.text}"
+        // Journalled once, as a question, so the chat shows it once.
+        store.update { it.copy(resumeQuestion = null, pendingQuestion = q, lastSpoken = say).withJournal(now, "ask", say) }
+        ctx.speaker.speak(say); interactions++
+        return true
+    }
+
     private fun speakHeldSteps(now: Long) {
         val text = store.current.deferredSpeech ?: return
         store.update { it.copy(deferredSpeech = null, lastSpoken = text).withJournal(now, "say", text) }
@@ -581,7 +539,7 @@ class IncidentCoordinator(
         }
     }
 
-    private suspend fun handleRetryDue(contactId: String?, now: Long) {
+    private suspend fun handleRetryDue(contactId: String?, now: Long, force: Boolean = false) {
         val s = store.current
         store.update { it.copy(retry = null) }
         when (val d = policy.retryEligibility(store.current)) {
@@ -594,6 +552,21 @@ class IncidentCoordinator(
                 }
             }
             PolicyEngine.RetryDecision.Eligible -> {
+                // In the middle of the conversation (a question waiting for an answer, or a step being read aloud):
+                // finish only that, then call. Never longer than HOLD_MAX_MS, so help is not delayed for long.
+                val cur = store.current
+                val questionOpen = cur.pendingQuestion?.kind in CONVERSATION
+                val speaking = ctx.speaker.isSpeaking()
+                val heldSince = cur.retryHeldSince ?: now
+                if (!force && (questionOpen || speaking) && now - heldSince < HOLD_MAX_MS) {
+                    val recheck = if (questionOpen) heldSince + HOLD_MAX_MS else now + SPEAKING_RECHECK_MS
+                    ctx.scheduler.scheduleRetry(recheck, contactId)
+                    store.update { it.copy(retry = RetryPlan(recheck, contactId), retryHeldSince = heldSince) }
+                    if (cur.retryHeldSince == null) store.journal("retry", "call due: waiting for the current " + if (questionOpen) "question to be answered" else "step to be read")
+                    return
+                }
+                store.update { it.copy(retryHeldSince = null) }
+                rememberConversation(now)
                 val contact = policy.nextContact(store.current, contactId) ?: return
                 store.journal("retry", "trying ${contact.name} again")
                 val r = runTool(ToolNames.CALL_DEMO_CONTACT, "contact_id" to contact.id)
@@ -701,7 +674,9 @@ class IncidentCoordinator(
                     store.update { it.copy(pendingQuestion = null).withJournal(now, "dispatcher", "no instructions given") }
                     // No instructions from the call: now the app's own steps, held since the call started.
                     when {
-                        store.current.deferredSpeech != null -> speakHeldSteps(now)
+                        store.current.deferredSpeech != null -> { speakHeldSteps(now); resumeConversation(now) }
+                        // Back to what we were doing before the call.
+                        resumeConversation(now) -> Unit
                         // Called before anything was said: ask now.
                         !store.current.described -> askWhatHappened(now)
                         else -> speak("Okay.")
@@ -856,6 +831,17 @@ class IncidentCoordinator(
 
 /** Longer than anyone says in one breath; protects the record and the model prompt. */
 private const val MAX_SPEECH_CHARS = 500
+
+/**
+ * Questions in the middle of the first-aid guidance: a due call waits for the answer, then goes out. Only these:
+ * "Tell me what happened" and the place questions are often left open while nothing else is going on, and a call for
+ * help must not wait for them (they are asked again after the call anyway).
+ */
+private val CONVERSATION = setOf(QuestionKind.CHECK, QuestionKind.TOPIC_CONFIRM)
+/** A due call never waits longer than this for the current question or step. */
+private const val HOLD_MAX_MS = 60_000L
+/** While a step is being read aloud, how often to look again whether it has finished. */
+private const val SPEAKING_RECHECK_MS = 3_000L
 
 // Recognize clear requests for unrelated generated content before storing the text as an incident report.
 private val UNRELATED_CHAT_REQUEST = Regex(

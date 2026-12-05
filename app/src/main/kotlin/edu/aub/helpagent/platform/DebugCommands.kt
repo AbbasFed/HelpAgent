@@ -37,11 +37,8 @@ object DebugCommands {
             }
         }
         intent.getStringExtra("button")?.let { graph.coordinator.submit(Event.Button(edu.aub.helpagent.core.events.ButtonKind.valueOf(it))) }
-        // "number|text": replays an incoming helper text without the radio.
-        intent.getStringExtra("sms_in")?.let { graph.helperHub.sms.onIncoming(it.substringBefore("|"), it.substringAfter("|")) }
         intent.getStringExtra("tool")?.let { t -> graph.scope.launch { graph.executor.run(edu.aub.helpagent.core.tools.ToolCall(t.substringBefore("|"), kotlinx.serialization.json.Json.parseToJsonElement(t.substringAfter("|", "{}")) as kotlinx.serialization.json.JsonObject)) } }
         intent.getStringExtra("guide")?.let { guide.value = it }
-        intent.getStringExtra("photo")?.let { graph.coordinator.submit(Event.UserPhoto(it)) }
         intent.getStringExtra("say")?.let { graph.coordinator.submit(Event.UserSpeech(it)) }
     }
 

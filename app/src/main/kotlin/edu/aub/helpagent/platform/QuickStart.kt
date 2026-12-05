@@ -15,7 +15,7 @@ object QuickStart {
 
     /**
      * An incident is under way: not handed over, and something really happened in it recently. Only
-     * real activity counts (reports, calls, tasks, helpers); the app reopening or the signal coming back
+     * real activity counts (reports, calls, tasks); the app reopening or the signal coming back
      * also write to the record, and would otherwise keep an old incident "running" forever.
      */
     fun inProgress(graph: AppGraph): Boolean {
@@ -26,7 +26,6 @@ object QuickStart {
             s.observations.maxOfOrNull { it.timestamp },
             s.contactAttempts.maxOfOrNull { it.endedAt ?: it.startedAt },
             s.tasks.maxOfOrNull { it.updatedAt },
-            s.helpers.maxOfOrNull { it.lastHeartbeat },
         ).max()
         return graph.clock.now() - last < STALE_MS
     }

@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
  * The model is replaced by fixed answers so only the app's side is tested.
  */
 class ModelDecisionsTest {
-    private class Fake(val answers: Map<String, List<Pair<String, Float>>>, val multi: Map<String, List<String>> = emptyMap()) : CaseClassifier {
+    private class Fake(val answers: Map<String, List<Pair<String, Float>>>, val multi: Map<String, List<Pair<String, Float>>> = emptyMap()) : CaseClassifier {
         override fun classify(text: String) = answers[text] ?: listOf("none" to 0.95f, "dizzy" to 0.05f)
         override fun several(text: String) = multi[text].orEmpty()
     }
@@ -40,7 +40,7 @@ class ModelDecisionsTest {
 
     @Test fun `several emergencies are listed most urgent first and given one at a time`() = runTest {
         val h = app(Fake(mapOf(crash to listOf("heavy_bleeding" to 0.6f, "not_breathing" to 0.3f, "fracture" to 0.1f)),
-            mapOf(crash to listOf("fracture", "heavy_bleeding", "not_breathing"))))
+            mapOf(crash to listOf("fracture" to 0.9f, "heavy_bleeding" to 0.95f, "not_breathing" to 0.8f))))
         h.start()
         val first = h.say(crash)
         assertTrue("I see 3 problems: not breathing, bleeding, broken bone" in first, first)
@@ -87,6 +87,17 @@ class ModelDecisionsTest {
         assertFalse(GuidedAgent.CLARIFY in said, said)
         // The first safety check, held while the call rang and said when it ended.
         assertTrue("Do they respond?" in said, said)
+    }
+
+    @Test fun `a sure case stays first unless a more urgent one is likely too`() {
+        val topics = ConfigLoader.fromResources(TEST_SETTINGS).cards.guidance
+        val throat = "he ate peanuts and his throat is closing"
+        fun first(multi: List<Pair<String, Float>>) = edu.aub.helpagent.core.guidance.ModelMatcher.decide(throat, topics,
+            Fake(mapOf(throat to listOf("allergic_reaction" to 0.93f)), mapOf(throat to multi))).topics.map { it.id }
+        // Choking only a possibility (0.4): the sure case, allergic reaction, goes first.
+        assertEquals(listOf("allergic_reaction", "choking"), first(listOf("allergic_reaction" to 0.95f, "choking" to 0.4f)))
+        // Choking likely too (0.8): the most urgent first.
+        assertEquals(listOf("choking", "allergic_reaction"), first(listOf("allergic_reaction" to 0.95f, "choking" to 0.8f)))
     }
 
     @Test fun `a sure single case is not affected`() = runTest {
