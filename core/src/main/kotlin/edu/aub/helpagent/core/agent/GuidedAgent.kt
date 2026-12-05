@@ -142,9 +142,18 @@ class GuidedAgent(
         // A condition the app has no steps for ("I think he has an infection"): one honest fixed line, kept in the
         // record, instead of a guessed topic or a round of questions. Never when a topic matched (urgent first).
         val noTopic = ctx.config.cards.noTopic?.takeIf { n -> matchedHere.isEmpty() && !StatusAnswers.isQuestion(text) && n.names(text) }
+        // A guide was already given and this is an update or question about it ("he's better", "what now?",
+        // "there's no help"): answered from the record and the current guide, not as a new report (FollowUp).
+        val givenIds = state.journal.filter { it.type == "guidance" }.flatMap { it.text.split(",") }.map { it.trim() }.filter { it.isNotEmpty() }
+        val followUp = if (matchedHere.isEmpty() && noTopic == null && givenIds.isNotEmpty() && !clarified && !onlyPlace)
+            FollowUp.kind(text)?.let { k ->
+                val given = givenIds.distinct().let { ids -> ids.sortedBy { givenIds.lastIndexOf(it) } }.mapNotNull { id -> topics.firstOrNull { it.id == id } }
+                val mayMentionCall = state.contactAttempts.isEmpty() && state.journal.none { it.type == "say" && "tap Call help once" in it.text }
+                FollowUp.reply(k, given, mayMentionCall)
+            } else null
         // Not about anyone being hurt or unwell ("we're playing tennis"): say what the app is for, instead of
         // starting the checks or noting it. The model decides when it is loaded; a fixed word list otherwise.
-        val offTopic = matchedHere.isEmpty() && noTopic == null && placeNote == null && !onlyPlace && !clarified &&
+        val offTopic = matchedHere.isEmpty() && noTopic == null && followUp == null && placeNote == null && !onlyPlace && !clarified &&
             !StatusAnswers.isQuestion(text) && !isNextStepQuestion(text) && isOffTopic(text)
         // Not an emergency, so not "what happened": it is not read to the responders, and "Tell me what happened"
         // stays open (nothing that waits for a description, like the place follow-up, starts from it).
@@ -162,6 +171,7 @@ class GuidedAgent(
         val located = if (!clarified && locationBefore != LocationStatus.RESOLVED && state.location.status == LocationStatus.RESOLVED) "Got it, you're at ${state.location.label}." else null
         val spoken: String? = when {
             matched.isNotEmpty() -> listOfNotNull(located, GuidanceMatcher.say(matched)).joinToString(" ")
+            followUp != null -> listOfNotNull(located, followUp).joinToString(" ")
             checked != null || wantsSteps -> located
             StatusAnswers.isQuestion(text) -> StatusAnswers.answer(text, state, ctx.config, ctx.clock.now())
             noTopic != null -> listOfNotNull(located, noTopic.say).joinToString(" ")
@@ -208,7 +218,7 @@ class GuidedAgent(
         //    (IncidentCoordinator.speakHeldSteps), and the user's answer then starts the checks.
         val inCall = ctx.store.current.activeCall != null
         val free = ctx.store.current.pendingQuestion == null && !inCall
-        val vague = !offTopic && willCheck(text, matchedHere, placeNote, onlyPlace, duringCall = inCall)
+        val vague = !offTopic && followUp == null && willCheck(text, matchedHere, placeNote, onlyPlace, duringCall = inCall)
         when {
             checked != null && free -> return out + startChecks(checked.check!!, text)
             checked != null && inCall -> { holdUntilCallEnds(checked.say); ctx.store.journal("guidance", checked.id) }

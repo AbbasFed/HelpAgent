@@ -109,3 +109,14 @@ unit tests, and the question engine that uses it. The current fixed guide stays 
 3. Training script, first training run on Colab, first results.
 4. The remaining cases, the human test set, threshold choice.
 5. ONNX on the phone, Kotlin interface and question engine, testing on the phone.
+
+## Limits (on purpose)
+
+- **Not an open chatbot.** The app handles: the description, up to three yes/no questions, the steps until help
+  arrives, then updates about the same situation ("he's better", "he's worse", "what now?", "there's no help",
+  "the ambulance is here", see `core/.../agent/FollowUp.kt`) and a clear wrap-up. Long free conversation is out of scope.
+- **The model reads one sentence at a time.** It decides "is this a new emergency, and which one". The memory of the
+  incident (what was said, which checks were answered, which guides were given) is the app's incident record, which
+  also feeds the handover. A new emergency mid-way switches guide (urgent first); an update is answered from the record.
+- **No "I don't know" guide yet.** When the model is unsure (top case under 85%, top two under 80% together) the old
+  word matcher and fixed safety questions decide. What to do for those is still being decided from phone tests.
