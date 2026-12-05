@@ -124,4 +124,15 @@ class CallResumeTest {
         h.send(Event.Button(edu.aub.helpagent.core.events.ButtonKind.CANCEL))
         assertEquals(dialled, h.dialer.dialed.size)
     }
+
+    @Test
+    fun `an unanswered tell-me-what-happened does not hold the call`() = runTest {
+        val h = app()
+        h.send(Event.Start(callNow = true))
+        h.send(Event.CallEnded(h.state.activeCall!!.id, totalS = 25, connectedS = 0))
+        assertEquals(QuestionKind.DESCRIBE, h.state.pendingQuestion?.kind)
+        val dialled = h.dialer.dialed.size
+        h.clock.advance(31_000); h.send(Event.RetryDue(h.state.retry?.contactId))
+        assertEquals(dialled + 1, h.dialer.dialed.size, "the retry goes out on time")
+    }
 }

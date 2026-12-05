@@ -832,8 +832,11 @@ class IncidentCoordinator(
 /** Longer than anyone says in one breath; protects the record and the model prompt. */
 private const val MAX_SPEECH_CHARS = 500
 
-/** Questions that are part of the conversation with the person (not about a call): a due call waits for the answer. */
-private val CONVERSATION = setOf(QuestionKind.CHECK, QuestionKind.TOPIC_CONFIRM, QuestionKind.DESCRIBE, QuestionKind.LOCATION, QuestionKind.PLACE_CLARIFY, QuestionKind.FREE_TEXT)
+/**
+ * Questions in the middle of the conversation (not about a call): a due call waits for the answer. Not "Tell me what
+ * happened": that one is often left open while nothing is going on, and it is asked again after the call anyway.
+ */
+private val CONVERSATION = setOf(QuestionKind.CHECK, QuestionKind.TOPIC_CONFIRM, QuestionKind.LOCATION, QuestionKind.PLACE_CLARIFY, QuestionKind.FREE_TEXT)
 /** A due call never waits longer than this for the current question or step. */
 private const val HOLD_MAX_MS = 60_000L
 /** While a step is being read aloud, how often to look again whether it has finished. */
