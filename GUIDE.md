@@ -48,13 +48,13 @@ Sections 5 (all features), 7 (limitations) and 8 (if something does not work) ar
 
 | What | Where | Size | Needed? |
 |---|---|---|---|
-| **The app** `HelpAgent-1.0.4.apk` | <https://github.com/AbbasFed/HelpAgent/releases/tag/v1.0.4> → *Assets* → `HelpAgent-1.0.4.apk` | about 150 MB (includes the offline map of Lebanon and the animations) | Yes |
+| **The app** `HelpAgent-1.0.5.apk` | <https://github.com/AbbasFed/HelpAgent/releases/tag/v1.0.5> → *Assets* → `HelpAgent-1.0.5.apk` | about 245 MB (includes the offline map of Lebanon, the decision model and the animations) | Yes |
 | **The AI model** `gemma-3n-E2B-it-int4.task` (Gemma 3n E2B) | <https://huggingface.co/google/gemma-3n-E2B-it-litert-preview>: sign in to Hugging Face, accept the Gemma licence on that page, then *Files and versions* → `gemma-3n-E2B-it-int4.task` → download | about 3.1 GB | **Yes** (section 4) |
 | **adb** (Android Platform Tools) | <https://developer.android.com/tools/releases/platform-tools> → download for your computer, unzip | about 15 MB | Yes, to install the model |
 | **JDK 17** | <https://adoptium.net/temurin/releases/?version=17> | about 200 MB | Only for section 9 |
 | The source code | <https://github.com/AbbasFed/HelpAgent> → *Code* → *Download ZIP*, or `git clone` | | For section 9 |
 
-`HelpAgent-1.0.4.apk` SHA-256: `6afa2f8b418513fc81e0125577218d0fe4f652ad80e16a7bcbd23647a6738e8a` (built from tag `v1.0.4`).
+`HelpAgent-1.0.5.apk` SHA-256: `57578adfd84f8fb637ccc01649b8b0b32ce3376bca2beb713bd3f8761721f54e` (built from tag `v1.0.5`).
 
 **Install the AI model before testing (section 4).** It is part of the agent: Gemma 3n runs on the
 phone and understands what you say when the app's word list does not ("his puffer isn't working").
@@ -63,7 +63,7 @@ phone and understands what you say when the app's word list does not ("his puffe
 
 ## 3. Install the app on phone A
 
-1. Copy `HelpAgent-1.0.4.apk` to phone A (USB, email to yourself, or download it on the phone from
+1. Copy `HelpAgent-1.0.5.apk` to phone A (USB, email to yourself, or download it on the phone from
    the release page).
 2. Open the file on the phone (from *Files* or *Downloads*). Android asks once to **allow installing
    apps from this source**: allow it, go back, tap **Install**, then **Open**.

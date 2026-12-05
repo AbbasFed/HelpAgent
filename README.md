@@ -47,7 +47,7 @@ results, limitations, troubleshooting) are in **[GUIDE.md](GUIDE.md)**. The shor
 you can answer (yours or a friend's) lets you see the calling features; everything else
 works with one phone.
 
-1. **Install:** copy `HelpAgent-1.0.4.apk` (from the submission or the GitHub release `v1.0.4`) to the phone and
+1. **Install:** copy `HelpAgent-1.0.5.apk` (from the submission or the GitHub release `v1.0.5`) to the phone and
    open it. Android asks to allow installing from this source once: allow it, then tap **Install**.
 2. **First start:** allow the permissions it asks for (calls, location, microphone,
    notifications). Each one is explained in the app; nothing is sent to the internet.
